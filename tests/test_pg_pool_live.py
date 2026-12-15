@@ -402,9 +402,18 @@ class TestLivePoolConcurrentUsage:
                         cur.execute("SELECT * FROM sentinel_pool_missing_table_xyz;")
 
             # Both connections went back to the pool: nothing stays checked out.
-            stats = pool.get_stats()
-            assert stats["pool_available"] == stats["pool_size"]
-            assert stats["requests_waiting"] == 0
+            # psycopg_pool recycles a connection broken by a database error in a
+            # background thread (reconnect + reset), so pool_available catches up
+            # to pool_size asynchronously. Poll with a bounded wait instead of
+            # asserting immediately, which would race the recycler.
+            assert _wait_until(
+                lambda: pool.get_stats()["pool_available"] == pool.get_stats()["pool_size"],
+                timeout=10.0,
+            ), (
+                f"pool did not return all connections within 10 s: "
+                f"{pool.get_stats()!r}"
+            )
+            assert pool.get_stats()["requests_waiting"] == 0
 
             # The pool is still healthy and usable through the repository.
             repo.probe()

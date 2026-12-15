@@ -343,7 +343,7 @@ def test_nested_service_files_allowed(incidents_root: Path):
     resp = _post(client, incident_id="inc_nested", files=files)
 
     assert resp.status_code == 201
-    assert (incidents_root / "inc_nested" / "service/pkg/module.py").read_text() == "x = 1\n"
+    assert (incidents_root / "inc_nested" / "service/pkg/module.py").read_text(encoding="utf-8") == "x = 1\n"
 
 
 # ===========================================================================
@@ -522,7 +522,7 @@ def test_multibyte_utf8_within_limit_succeeds(incidents_root: Path):
     resp = _post(client, incident_id="inc_mb_ok", files={"logs/application.log": content})
 
     assert resp.status_code == 201
-    assert (incidents_root / "inc_mb_ok" / "logs/application.log").read_text() == content
+    assert (incidents_root / "inc_mb_ok" / "logs/application.log").read_text(encoding="utf-8") == content
 
 
 def test_request_body_limit_enforced_via_content_length(incidents_root: Path):
@@ -657,7 +657,7 @@ def test_within_limit_request_without_content_length_succeeds(incidents_root: Pa
 
     assert status == 201
     assert json.loads(body)["incident_id"] == "inc_ok_stream"
-    assert (incidents_root / "inc_ok_stream" / "logs/application.log").read_text() == VALID_LOG
+    assert (incidents_root / "inc_ok_stream" / "logs/application.log").read_text(encoding="utf-8") == VALID_LOG
 
 
 # ===========================================================================
@@ -767,7 +767,7 @@ def test_overwrite_true_with_invalid_bundle_still_rejected(incidents_root: Path)
 
     assert resp.status_code == 409
     assert resp.json()["error"] == "overwrite_not_supported"
-    assert (incidents_root / "inc_keep2" / "logs/application.log").read_text() == \
+    assert (incidents_root / "inc_keep2" / "logs/application.log").read_text(encoding="utf-8") == \
         original["logs/application.log"]
     assert [p.name for p in incidents_root.iterdir()] == ["inc_keep2"]
 
@@ -852,7 +852,7 @@ def test_concurrent_same_id_different_content_single_winner(incidents_root: Path
     assert [p.name for p in incidents_root.iterdir()] == ["inc_race_diff"]
     bundle = incidents_root / "inc_race_diff"
     published = {
-        p.relative_to(bundle).as_posix(): p.read_text()
+        p.relative_to(bundle).as_posix(): p.read_text(encoding="utf-8")
         for p in bundle.rglob("*") if p.is_file()
     }
     # The published bundle exactly equals one submission — never a mixture.
@@ -917,7 +917,7 @@ def test_cross_process_same_id_exclusive_publish(incidents_root: Path, monkeypat
     assert [p.name for p in incidents_root.iterdir()] == [incident_id]
     bundle = incidents_root / incident_id
     published = {
-        p.relative_to(bundle).as_posix(): p.read_text()
+        p.relative_to(bundle).as_posix(): p.read_text(encoding="utf-8")
         for p in bundle.rglob("*") if p.is_file()
     }
     assert published in (files_a, files_b)
