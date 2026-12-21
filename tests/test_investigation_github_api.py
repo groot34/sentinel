@@ -333,6 +333,17 @@ def _no_inherited_token(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture(autouse=True)
+def _dummy_groq_key(monkeypatch: pytest.MonkeyPatch):
+    """Provide the same placeholder key CI exports.
+
+    The orchestrator constructs a real ``GroqLLMClient`` even when every agent
+    is mocked, so a ``GROQ_API_KEY`` must exist. Tests must not depend on a
+    developer's local ``.env`` for it.
+    """
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-used")
+
+
+@pytest.fixture(autouse=True)
 def _clean_active_registry():
     with _ACTIVE_LOCK:
         _ACTIVE_INVESTIGATIONS.clear()

@@ -23,6 +23,18 @@ INCIDENTS = sorted([d for d in (REPO / "incidents").iterdir()
                     if d.is_dir() and d.name.startswith("inc_")])
 
 
+@pytest.fixture(autouse=True)
+def _dummy_groq_key(monkeypatch: pytest.MonkeyPatch):
+    """Provide the same placeholder key CI exports.
+
+    ``IncidentOrchestrator._run_evidence_stage`` builds a real
+    ``GroqLLMClient`` for token accounting even though every LLM call is
+    mocked, so a ``GROQ_API_KEY`` must exist. Tests must not depend on a
+    developer's local ``.env`` for it.
+    """
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-used")
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
