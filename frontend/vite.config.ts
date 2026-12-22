@@ -12,6 +12,7 @@ const backendOrigin = process.env.SENTINEL_API_URL ?? "http://127.0.0.1:8000";
 const proxiedPrefixes = [
   "/health",
   "/ready",
+  "/auth",
   "/incidents",
   "/investigations",
   "/integrations",

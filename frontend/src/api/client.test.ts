@@ -4,8 +4,13 @@ import {
   ApiError,
   createInvestigation,
   getInvestigation,
+  getSession,
   listInvestigations,
+  login,
+  logout,
+  register,
   submitApproval,
+  UNAUTHORIZED_EVENT,
 } from "./client";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -157,5 +162,119 @@ describe("submitApproval", () => {
       status: 409,
       code: "proposal_already_reviewed",
     });
+  });
+});
+
+/* ── Mission 28.1.3.3 — cookie-session auth endpoints ─────────────────── */
+
+describe("credentials mode", () => {
+  it("sends credentials: include on every request", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ investigations: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listInvestigations();
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.credentials).toBe("include");
+  });
+});
+
+describe("auth endpoints", () => {
+  it("getSession returns the user profile and session expiry", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          user: { user_id: "u_1", email: "a@b.c", display_name: null, role: "user" },
+          session: { expires_at: "2030-01-01T00:00:00Z" },
+        }),
+      ),
+    );
+
+    const me = await getSession();
+    expect(me.user.email).toBe("a@b.c");
+    expect(me.session.expires_at).toBe("2030-01-01T00:00:00Z");
+  });
+
+  it("login posts email+password and returns the safe user", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        user: { user_id: "u_1", email: "a@b.c", display_name: null, role: "user" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const user = await login("a@b.c", "secret-pass");
+    expect(user.user_id).toBe("u_1");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/auth/login");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({
+      email: "a@b.c",
+      password: "secret-pass",
+    });
+    expect(init.credentials).toBe("include");
+  });
+
+  it("register sends display_name only when provided", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(
+        {
+          user: { user_id: "u_2", email: "c@d.e", display_name: "Cee", role: "user" },
+        },
+        201,
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await register("c@d.e", "secret-pass", "Cee");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]!.body))).toEqual({
+      email: "c@d.e",
+      password: "secret-pass",
+      display_name: "Cee",
+    });
+  });
+
+  it("logout tolerates the 204 empty response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
+    );
+    await expect(logout()).resolves.toBeUndefined();
+  });
+
+  it("dispatches sentinel:unauthorized on a 401 response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({ error: "unauthorized", detail: "expired" }, 401),
+      ),
+    );
+    const listener = vi.fn();
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
+    try {
+      await expect(listInvestigations()).rejects.toBeInstanceOf(ApiError);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(UNAUTHORIZED_EVENT, listener);
+    }
+  });
+
+  it("does not dispatch the event for non-401 errors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({ error: "boom", detail: "nope" }, 500),
+      ),
+    );
+    const listener = vi.fn();
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
+    try {
+      await expect(listInvestigations()).rejects.toBeInstanceOf(ApiError);
+      expect(listener).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(UNAUTHORIZED_EVENT, listener);
+    }
   });
 });

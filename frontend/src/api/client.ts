@@ -10,6 +10,9 @@
 import type {
   AcceptedInvestigation,
   ApprovalSnapshotResponse,
+  AuthMeResponse,
+  AuthUser,
+  AuthUserResponse,
   ConnectRepositoryRequest,
   DisconnectConnectionResponse,
   EventHistoryResponse,
@@ -71,10 +74,21 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, detail);
 }
 
+/**
+ * Window event dispatched whenever the API answers 401. The auth provider
+ * listens for it to drop the in-memory session, so an expired/revoked cookie
+ * returns the user to the login screen instead of leaving stale UI around.
+ * It never triggers a redirect by itself — routing stays declarative.
+ */
+export const UNAUTHORIZED_EVENT = "sentinel:unauthorized";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), init);
+    // credentials: "include" attaches the HttpOnly session cookie to
+    // same-origin requests (and to the configured cross-origin base URL).
+    // No token is ever read or stored by frontend code.
+    response = await fetch(apiUrl(path), { credentials: "include", ...init });
   } catch {
     throw new ApiError(
       0,
@@ -83,7 +97,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
     throw await toApiError(response);
+  }
+  // 204 (e.g. POST /auth/logout) carries no body.
+  if (response.status === 204) {
+    return undefined as T;
   }
   return (await response.json()) as T;
 }
@@ -262,4 +283,56 @@ export function disconnectGitHubConnection(
     `/integrations/github/connections/${encodeURIComponent(connectionId)}`,
     { method: "DELETE" },
   );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Cookie-session authentication endpoints (Mission 28.1.3.3).
+ *
+ * The browser manages the HttpOnly `sentinel_session` cookie; these helpers
+ * only ever send credentials *to* the backend and receive the safe user
+ * profile back. Session tokens and password hashes never reach this layer.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** `GET /auth/me` — validate the current session cookie. */
+export function getSession(): Promise<AuthMeResponse> {
+  return request<AuthMeResponse>("/auth/me");
+}
+
+/** `POST /auth/login` — exchange email/password for a session cookie. */
+export async function login(
+  email: string,
+  password: string,
+): Promise<AuthUser> {
+  const data = await request<AuthUserResponse>("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  return data.user;
+}
+
+/**
+ * `POST /auth/register` — create an account and start a session.
+ *
+ * Registration may be disabled server-side; the backend then answers 403 with
+ * `error: "registration_disabled"`, surfaced to the caller as an ApiError.
+ */
+export async function register(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<AuthUser> {
+  const body: Record<string, string> = { email, password };
+  if (displayName) body.display_name = displayName;
+  const data = await request<AuthUserResponse>("/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return data.user;
+}
+
+/** `POST /auth/logout` — revoke the session and clear the cookie (204). */
+export async function logout(): Promise<void> {
+  await request<void>("/auth/logout", { method: "POST" });
 }

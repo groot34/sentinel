@@ -1147,3 +1147,31 @@ a:hover {
     white-space: normal;
   }
 }
+
+/* ── Authentication ──────────────────────────────────────────────────── */
+
+.nav__account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav__user {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth__links {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.app__logout-error {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 8px 14px;
+}

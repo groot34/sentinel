@@ -412,3 +412,34 @@ export interface GitHubAssociation {
   connection_id?: string | null;
   ref?: string | null;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Cookie-session authentication (Mission 28.1.3.3).
+ *
+ * These mirror the backend /auth/* response models. Only safe user fields are
+ * ever returned — no password hashes, token material or session internals.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** Safe public projection of a user (`AuthUserResponse`). */
+export interface AuthUser {
+  user_id: string;
+  email: string | null;
+  display_name: string | null;
+  role: string;
+}
+
+/** Session metadata returned by `GET /auth/me` (`AuthSessionInfoResponse`). */
+export interface AuthSessionInfo {
+  expires_at: string;
+}
+
+/** `GET /auth/me` response (`AuthMeResponse`). */
+export interface AuthMeResponse {
+  user: AuthUser;
+  session: AuthSessionInfo;
+}
+
+/** `POST /auth/login` / `POST /auth/register` response body. */
+export interface AuthUserResponse {
+  user: AuthUser;
+}
