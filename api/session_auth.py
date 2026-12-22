@@ -206,14 +206,16 @@ def _header_values(scope: Scope, name: bytes):
 
 
 def _extract_session_cookie(scope: Scope, cookie_name: str):
-    """Return ``(present, token)`` for the session cookie.
+    """Return ``(present, tokens)`` for the session cookie.
 
     ``present`` is True whenever a cookie pair named ``cookie_name`` appears —
     even with an empty or malformed value — so a presented-but-invalid cookie
-    is always distinguishable from no cookie at all. ``token`` is the stripped
-    value (possibly ``""``/None when malformed) and is only meaningful when
-    ``present`` is True.
+    is always distinguishable from no cookie at all. ``tokens`` is the list of
+    *all* stripped values for that name across every Cookie header: more than
+    one entry means the client sent duplicate session cookies, which the
+    middleware rejects as ambiguous rather than silently picking one.
     """
+    tokens = []
     for raw in _header_values(scope, b"cookie"):
         try:
             text = raw.decode("latin-1")
@@ -222,8 +224,8 @@ def _extract_session_cookie(scope: Scope, cookie_name: str):
         for part in text.split(";"):
             name, sep, value = part.partition("=")
             if name.strip() == cookie_name:
-                return True, (value.strip() if sep else "")
-    return False, None
+                tokens.append(value.strip() if sep else "")
+    return bool(tokens), tokens
 
 
 def _has_authorization_header(scope: Scope) -> bool:
@@ -284,7 +286,7 @@ class SessionAuthMiddleware:
             return
 
         state = scope.setdefault("state", {})
-        cookie_present, cookie_token = _extract_session_cookie(
+        cookie_present, cookie_tokens = _extract_session_cookie(
             scope, self.config.cookie_name
         )
         has_authorization = _has_authorization_header(scope)
@@ -297,6 +299,17 @@ class SessionAuthMiddleware:
             await _reject(
                 scope, receive, send, 401, "ambiguous_credentials",
                 "Session cookie and API credentials cannot be combined.",
+            )
+            return
+
+        # Duplicate session cookies are ambiguous too: which value is
+        # authoritative is client-controlled, so the request is rejected
+        # outright rather than silently picking the first match. No identity
+        # is established and no value is inspected or echoed.
+        if len(cookie_tokens) > 1:
+            await _reject(
+                scope, receive, send, 401, "ambiguous_credentials",
+                "Duplicate session cookies are not allowed.",
             )
             return
 
@@ -318,7 +331,7 @@ class SessionAuthMiddleware:
             await self.app(scope, receive, send)
             return
 
-        result = await self._validate(cookie_token or "")
+        result = await self._validate(cookie_tokens[0])
         if result is None:
             state[SESSION_INVALID_SCOPE_KEY] = True
             await self.app(scope, receive, send)

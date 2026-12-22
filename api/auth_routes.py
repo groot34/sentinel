@@ -273,10 +273,17 @@ async def logout(request: Request) -> Response:
     ``SessionAuthMiddleware`` for this path.
     """
     config = _session_config(request)
-    cookie_present, token = _extract_session_cookie(request.scope, config.cookie_name)
-    if cookie_present and token and config.session_store is not None:
+    cookie_present, cookie_tokens = _extract_session_cookie(
+        request.scope, config.cookie_name
+    )
+    if (
+        cookie_present
+        and len(cookie_tokens) == 1
+        and cookie_tokens[0]
+        and config.session_store is not None
+    ):
         try:
-            digest = hash_session_token(token)
+            digest = hash_session_token(cookie_tokens[0])
             await asyncio.to_thread(config.session_store.revoke_session, digest)
         except Exception:  # noqa: BLE001 - logout must never fail on store errors
             pass
