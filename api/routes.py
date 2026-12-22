@@ -48,6 +48,13 @@ from api.errors import (
     sanitize_error_message,
     sanitize_validation_error,
 )
+from api.identity import (
+    current_user_id,
+    owned_connection,
+    owned_investigation,
+    owner_matches,
+    provision_user,
+)
 from api.models import (
     _SAFE_ID_REGEX,
     _PROPOSAL_ID_REGEX,
@@ -251,6 +258,7 @@ def _run_investigation_background(
     llm_client: Optional[Any],
     worker_id: Optional[str] = None,
     github_context: Optional[GitHubContextSource] = None,
+    owner_user_id: Optional[str] = None,
 ) -> None:
     """Background task: run the investigation pipeline and persist final state.
 
@@ -274,6 +282,7 @@ def _run_investigation_background(
             repository=repository,
             worker_id=worker_id,
             github_context=github_context,
+            owner_user_id=owner_user_id,
         )
         orchestrator.investigate(candidate_path)
     except Exception as exc:
@@ -312,6 +321,7 @@ def _run_resume_background(
     llm_client: Optional[Any],
     worker_id: Optional[str] = None,
     github_context: Optional[GitHubContextSource] = None,
+    owner_user_id: Optional[str] = None,
 ) -> None:
     """Background task: resume an investigation pipeline and persist final state.
 
@@ -325,6 +335,7 @@ def _run_resume_background(
             repository=repository,
             worker_id=worker_id,
             github_context=github_context,
+            owner_user_id=owner_user_id,
         )
         orchestrator.resume(investigation_id=incident_id, incident_dir=candidate_path)
     except Exception as exc:
@@ -1107,6 +1118,13 @@ def create_incident(request: Request) -> JSONResponse:
             "SENTINEL_ALLOW_INCIDENT_INGESTION=true to enable it.",
         )
 
+    # Ownership boundary (Mission 28.1.2): ingestion is a user-facing
+    # operation, so a trustworthy identity is required even though bundles
+    # themselves carry no owner.
+    _user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
     limits = _get_ingestion_limits(request)
 
     # Early guard: reject an oversized request before reading the body.
@@ -1239,6 +1257,12 @@ def create_investigation(request: Request) -> JSONResponse:
         # ``credential_ref``). sanitize_validation_error strips both.
         return error_json_response(400, "invalid_incident_id", sanitize_validation_error(e))
 
+    # Ownership boundary (Mission 28.1.2): the investigation owner comes from
+    # the authenticated principal only — never from the request body.
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
     incidents_root = Path(getattr(request.app.state, "incidents_root", Path("incidents")))
     candidate_path = incidents_root / incident_id
 
@@ -1270,13 +1294,30 @@ def create_investigation(request: Request) -> JSONResponse:
     github_source: Optional[GitHubContextSource] = None
     if req_model.github_connection_id is not None:
         github_source, github_error = _resolve_github_context(
-            request, req_model.github_connection_id, req_model.github_ref
+            request, req_model.github_connection_id, req_model.github_ref, owner_user_id
         )
         if github_error is not None:
             return github_error
 
     repository = getattr(request.app.state, "repository", None)
     llm_client = getattr(request.app.state, "llm_client", None)
+
+    # PostgreSQL foreign keys require the owner to exist in ``users`` before
+    # any owned record is persisted.
+    provision_error = provision_user(request, owner_user_id)  # type: ignore[arg-type]
+    if provision_error is not None:
+        return provision_error
+
+    # A persisted investigation owned by somebody else must not reveal its
+    # existence through the create path's 409 collision response either.
+    if repository is not None:
+        colliding = repository.load(incident_id)
+        if colliding is not None and not owner_matches(
+            colliding.owner_user_id, owner_user_id  # type: ignore[arg-type]
+        ):
+            return error_json_response(
+                404, "investigation_not_found", f"Investigation '{incident_id}' not found."
+            )
 
     # --- Async opt-in: Prefer: respond-async or ?async=true ---
     prefer_header = request.headers.get("prefer", "").strip().lower()
@@ -1291,7 +1332,9 @@ def create_investigation(request: Request) -> JSONResponse:
         import uuid as _uuid
         worker_id = f"worker-{_uuid.uuid4().hex[:8]}"
         try:
-            initial_state = InvestigationState(incident_id=incident_id)
+            initial_state = InvestigationState(
+                incident_id=incident_id, owner_user_id=owner_user_id
+            )
             if github_source is not None:
                 # Persist the requested association before dispatch so a later
                 # resume re-attaches to the same connection and ref.
@@ -1327,6 +1370,7 @@ def create_investigation(request: Request) -> JSONResponse:
             llm_client,
             worker_id,
             github_source,
+            owner_user_id,
         )
         return _build_accepted_response(incident_id, request, background=bg)
 
@@ -1339,6 +1383,7 @@ def create_investigation(request: Request) -> JSONResponse:
             non_interactive=True,
             repository=repository,
             github_context=github_source,
+            owner_user_id=owner_user_id,
         )
         result = orchestrator.investigate(candidate_path)
     finally:
@@ -1383,6 +1428,20 @@ def resume_investigation(request: Request) -> JSONResponse:
     if repository is None:
         return error_json_response(503, "persistence_unavailable", "Persistence repository is required for resume.")
 
+    # Ownership boundary (Mission 28.1.2): a foreign-owned investigation is
+    # indistinguishable from a missing one. A missing state falls through to
+    # _claim_investigation, which produces the existing 404 semantics.
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+    existing_for_owner = repository.load(safe_id)
+    if existing_for_owner is not None and not owner_matches(
+        existing_for_owner.owner_user_id, owner_user_id  # type: ignore[arg-type]
+    ):
+        return error_json_response(
+            404, "investigation_not_found", f"Investigation '{safe_id}' not found."
+        )
+
     llm_client = getattr(request.app.state, "llm_client", None)
 
     # --- Async opt-in: Prefer: respond-async or ?async=true ---
@@ -1397,7 +1456,9 @@ def resume_investigation(request: Request) -> JSONResponse:
         # Re-attach to the original GitHub association, if any. An association
         # that can no longer be resolved is an explicit client error rather than
         # a silent fall back to bundle-only mode.
-        github_source, github_error = _resume_github_context(request, repository, safe_id)
+        github_source, github_error = _resume_github_context(
+            request, repository, safe_id, owner_user_id
+        )
         if github_error is not None:
             _release_investigation(safe_id)
             return github_error
@@ -1454,6 +1515,7 @@ def resume_investigation(request: Request) -> JSONResponse:
             llm_client,
             worker_id,
             github_source,
+            owner_user_id,
         )
         return _build_accepted_response(safe_id, request, background=bg)
 
@@ -1461,7 +1523,9 @@ def resume_investigation(request: Request) -> JSONResponse:
     _claim_investigation(safe_id, repository, allow_resume=True)
 
     # Re-attach to the original GitHub association, if any (see async branch).
-    github_source, github_error = _resume_github_context(request, repository, safe_id)
+    github_source, github_error = _resume_github_context(
+        request, repository, safe_id, owner_user_id
+    )
     if github_error is not None:
         _release_investigation(safe_id)
         return github_error
@@ -1472,6 +1536,7 @@ def resume_investigation(request: Request) -> JSONResponse:
             non_interactive=True,
             repository=repository,
             github_context=github_source,
+            owner_user_id=owner_user_id,
         )
         result = orchestrator.resume(investigation_id=safe_id, incident_dir=candidate_path)
     finally:
@@ -1509,16 +1574,23 @@ def submit_approval(request: Request) -> JSONResponse:
     if repository is None:
         return error_json_response(503, "persistence_unavailable", "Persistence repository is not configured.")
 
+    # Ownership boundary (Mission 28.1.2): the reviewer is the authenticated
+    # principal — never the client-supplied ``reviewer`` string — and a
+    # foreign-owned investigation is indistinguishable from a missing one.
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    state = repository.load(safe_id)
+    if state is None or not owner_matches(state.owner_user_id, owner_user_id):  # type: ignore[arg-type]
+        return error_json_response(404, "investigation_not_found", f"Investigation '{safe_id}' not found.")
+
     with _ACTIVE_LOCK:
         if safe_id in _ACTIVE_INVESTIGATIONS:
             raise HTTPException(
                 status_code=409,
                 detail="Cannot record approval while investigation is actively running.",
             )
-
-    state = repository.load(safe_id)
-    if state is None:
-        return error_json_response(404, "investigation_not_found", f"Investigation '{safe_id}' not found.")
 
     if state.is_lease_active():
         raise HTTPException(
@@ -1573,7 +1645,7 @@ def submit_approval(request: Request) -> JSONResponse:
     record_dict = _build_approval_record(
         proposal_id=req_model.proposal_id,
         decision=decision_str,
-        approved_by=req_model.reviewer,
+        approved_by=owner_user_id,
         notes=req_model.notes,
     )
     appr_model = ApprovalRecord.from_dict(record_dict)
@@ -1683,9 +1755,9 @@ def get_approval_snapshot(request: Request) -> JSONResponse:
     if repository is None:
         return error_json_response(503, "persistence_unavailable", "Persistence repository is not configured.")
 
-    state = repository.load(safe_id)
-    if state is None:
-        return error_json_response(404, "investigation_not_found", f"Investigation '{safe_id}' not found.")
+    state, _owner_user_id, ownership_error = owned_investigation(request, repository, safe_id)
+    if ownership_error is not None:
+        return ownership_error
 
     approval_record = next(
         (
@@ -1792,9 +1864,9 @@ def get_investigation(request: Request) -> JSONResponse:
     if repository is None:
         return error_json_response(503, "persistence_unavailable", "Persistence repository is not configured.")
 
-    state = repository.load(safe_id)
-    if state is None:
-        return error_json_response(404, "investigation_not_found", f"Investigation '{safe_id}' not found.")
+    state, _owner_user_id, ownership_error = owned_investigation(request, repository, safe_id)
+    if ownership_error is not None:
+        return ownership_error
 
     status_val = (
         state.status.value
@@ -1871,9 +1943,9 @@ def get_investigation_result(request: Request) -> JSONResponse:
     if repository is None:
         return error_json_response(503, "persistence_unavailable", "Persistence repository is not configured.")
 
-    state = repository.load(safe_id)
-    if state is None:
-        return error_json_response(404, "investigation_not_found", f"Investigation '{safe_id}' not found.")
+    state, _owner_user_id, ownership_error = owned_investigation(request, repository, safe_id)
+    if ownership_error is not None:
+        return ownership_error
 
     status_val = (
         state.status.value
@@ -1886,12 +1958,16 @@ def get_investigation_result(request: Request) -> JSONResponse:
 
 
 def list_investigations(request: Request) -> JSONResponse:
-    """GET /investigations - List all stored investigation IDs."""
+    """GET /investigations - List the caller's investigation IDs."""
     repository = getattr(request.app.state, "repository", None)
     if repository is None:
         return error_json_response(503, "persistence_unavailable", "Persistence repository is not configured.")
 
-    ids = repository.list()
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    ids = repository.list(owner_user_id=owner_user_id)
     resp_model = ListInvestigationsResponse(investigations=ids)
     return JSONResponse(status_code=200, content=resp_model.model_dump())
 async def _stream_investigation_events(
@@ -2102,14 +2178,12 @@ def list_investigation_events(request: Request) -> Union[JSONResponse, Streaming
             "Persistence repository is not configured.",
         )
 
-    # Confirm the investigation exists before returning (potentially empty)
-    # event history or starting SSE stream so callers receive 404 on missing investigations.
-    if not repository.exists(safe_id):
-        return error_json_response(
-            404,
-            "investigation_not_found",
-            f"Investigation '{safe_id}' not found.",
-        )
+    # Confirm the investigation exists AND is owned by the caller before
+    # returning (potentially empty) event history or starting the SSE stream,
+    # so foreign-owned investigations yield the same 404 as missing ones.
+    _state, _owner_user_id, ownership_error = owned_investigation(request, repository, safe_id)
+    if ownership_error is not None:
+        return ownership_error
 
     accept_header = request.headers.get("accept", "").lower()
     if "text/event-stream" in accept_header:
@@ -2322,11 +2396,15 @@ def _now_iso() -> str:
     return datetime.now(tz=timezone.utc).isoformat()
 
 
-def _build_connection_id(owner: str, repo: str) -> str:
+def _build_connection_id(
+    owner: str, repo: str, owner_user_id: Optional[str] = None
+) -> str:
     """Derive a deterministic, collision-resistant connection ID.
 
     The identifier keeps a readable, lowercased ``owner-repo`` prefix but adds
-    a short digest of the normalised ``owner``/``repo`` pair. The digest makes
+    a short digest of the normalised ``owner``/``repo`` pair (plus the owning
+    Sentinel user when given, so two users may connect the same GitHub
+    repository without colliding on one connection ID). The digest makes
     distinct coordinates that would otherwise collapse to the same
     hyphen-joined string (e.g. ``a-b``/``c`` vs ``a``/``b-c``) yield different
     IDs, while case variants of the *same* repository still map to the same
@@ -2334,6 +2412,8 @@ def _build_connection_id(owner: str, repo: str) -> str:
     ``-``.
     """
     normalised = f"{owner.lower()}\x00{repo.lower()}"
+    if owner_user_id is not None:
+        normalised += f"\x00{owner_user_id}"
     digest = hashlib.sha256(normalised.encode("utf-8")).hexdigest()[:10]
     base = f"{owner}-{repo}".lower()
     cleaned = "".join(
@@ -2363,15 +2443,21 @@ def _connection_to_response(connection: GitHubConnection) -> Dict[str, Any]:
 
 
 def _get_stored_connection(
-    request: Request, connection_id: str
+    request: Request,
+    connection_id: str,
+    owner_user_id: Optional[str] = None,
 ) -> Tuple[Optional[GitHubConnection], Optional[JSONResponse]]:
-    """Load a persisted connection, or return the mapped error response."""
+    """Load a persisted connection, or return the mapped error response.
+
+    When ``owner_user_id`` is given the lookup is owner-scoped, so a
+    foreign-owned connection is indistinguishable from a missing one.
+    """
     store = _integration_store(request)
     if store is None:
         return None, _integration_unavailable_response()
 
     try:
-        connection = store.get(connection_id)
+        connection = store.get(connection_id, owner_user_id=owner_user_id)
     except IntegrationStoreError as exc:
         return None, error_json_response(503, "integration_store_unavailable", str(exc))
 
@@ -2402,6 +2488,7 @@ def _resolve_github_context(
     request: Request,
     connection_id: str,
     ref: Optional[str],
+    owner_user_id: Optional[str] = None,
 ) -> Tuple[Optional[GitHubContextSource], Optional[JSONResponse]]:
     """Resolve an existing connection into a GitHub enrichment dependency.
 
@@ -2416,7 +2503,7 @@ def _resolve_github_context(
     if store is None or client is None:
         return None, _integration_unavailable_response()
 
-    connection, error = _get_stored_connection(request, connection_id)
+    connection, error = _get_stored_connection(request, connection_id, owner_user_id)
     if error is not None:
         return None, error
 
@@ -2465,6 +2552,7 @@ def _resume_github_context(
     request: Request,
     repository: Optional[PersistenceRepository],
     investigation_id: str,
+    owner_user_id: Optional[str] = None,
 ) -> Tuple[Optional[GitHubContextSource], Optional[JSONResponse]]:
     """Re-attach a resumed investigation to its original GitHub association.
 
@@ -2486,7 +2574,7 @@ def _resume_github_context(
         return None, None
 
     return _resolve_github_context(
-        request, association["connection_id"], association["ref"]
+        request, association["connection_id"], association["ref"], owner_user_id
     )
 
 
@@ -2506,6 +2594,12 @@ def connect_repository(request: Request) -> JSONResponse:
     except Exception as exc:
         return error_json_response(400, "invalid_request", str(exc))
 
+    # Ownership boundary (Mission 28.1.2): the connection owner comes from the
+    # authenticated principal only — never from the request body.
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
     store = _integration_store(request)
     client = _github_client(request)
     if store is None or client is None:
@@ -2516,8 +2610,17 @@ def connect_repository(request: Request) -> JSONResponse:
     except GitHubError as exc:
         return _github_error_response(exc)
 
+    # PostgreSQL foreign keys require the owner to exist in ``users`` before
+    # an owned connection is persisted.
+    provision_error = provision_user(request, owner_user_id)  # type: ignore[arg-type]
+    if provision_error is not None:
+        return provision_error
+
     connection = GitHubConnection(
-        connection_id=_build_connection_id(repo_info.owner, repo_info.name),
+        connection_id=_build_connection_id(
+            repo_info.owner, repo_info.name, owner_user_id
+        ),
+        owner_user_id=owner_user_id,
         label=req_model.label or f"{repo_info.owner}/{repo_info.name}",
         owner=repo_info.owner,
         repo=repo_info.name,
@@ -2543,13 +2646,17 @@ def connect_repository(request: Request) -> JSONResponse:
 
 
 def list_connections(request: Request) -> JSONResponse:
-    """GET /integrations/github/connections — list connected repositories."""
+    """GET /integrations/github/connections — list the caller's connections."""
     store = _integration_store(request)
     if store is None:
         return _integration_unavailable_response()
 
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
     try:
-        connections = store.list()
+        connections = store.list(owner_user_id=owner_user_id)
     except IntegrationStoreError as exc:
         return error_json_response(503, "integration_store_unavailable", str(exc))
 
@@ -2565,7 +2672,7 @@ def get_connection(request: Request) -> JSONResponse:
     if error is not None:
         return error
 
-    connection, error = _get_stored_connection(request, connection_id)  # type: ignore[arg-type]
+    connection, _owner_user_id, error = owned_connection(request, connection_id)  # type: ignore[arg-type]
     if error is not None:
         return error
 
@@ -2594,7 +2701,11 @@ def verify_connection(request: Request) -> JSONResponse:
     if store is None or client is None:
         return _integration_unavailable_response()
 
-    connection, error = _get_stored_connection(request, connection_id)  # type: ignore[arg-type]
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    connection, error = _get_stored_connection(request, connection_id, owner_user_id)  # type: ignore[arg-type]
     if error is not None:
         return error
 
@@ -2650,13 +2761,28 @@ def disconnect_repository(request: Request) -> JSONResponse:
     if store is None:
         return _integration_unavailable_response()
 
+    # Ownership boundary: only a connection owned by the caller may be
+    # deleted. A missing or foreign-owned connection is indistinguishable —
+    # both yield the idempotent ``deleted: false`` response, so existence is
+    # never leaked and the delete contract is preserved.
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+    owned, _owner_id, error = owned_connection(request, connection_id)  # type: ignore[arg-type]
+    if error is not None:
+        # owned_connection maps a missing/foreign connection to 404; for
+        # DELETE that case is the idempotent "nothing deleted" outcome.
+        if getattr(error, "status_code", None) == 404:
+            resp = DisconnectConnectionResponse(connection_id=connection_id, deleted=False)  # type: ignore[arg-type]
+            return JSONResponse(status_code=200, content=resp.model_dump())
+        return error
+
     try:
-        existed = store.exists(connection_id)  # type: ignore[arg-type]
         store.delete(connection_id)  # type: ignore[arg-type]
     except IntegrationStoreError as exc:
         return error_json_response(503, "integration_store_unavailable", str(exc))
 
-    resp = DisconnectConnectionResponse(connection_id=connection_id, deleted=bool(existed))  # type: ignore[arg-type]
+    resp = DisconnectConnectionResponse(connection_id=connection_id, deleted=True)  # type: ignore[arg-type]
     return JSONResponse(status_code=200, content=resp.model_dump())
 
 
@@ -2678,7 +2804,10 @@ def list_repository_branches(request: Request) -> JSONResponse:
         return error
 
     client = _github_client(request)
-    connection, error = _get_stored_connection(request, connection_id)  # type: ignore[arg-type]
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+    connection, error = _get_stored_connection(request, connection_id, owner_user_id)  # type: ignore[arg-type]
     if error is not None:
         return error
     if client is None:
@@ -2726,7 +2855,10 @@ def get_repository_commit(request: Request) -> JSONResponse:
         return error
 
     client = _github_client(request)
-    connection, error = _get_stored_connection(request, connection_id)  # type: ignore[arg-type]
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+    connection, error = _get_stored_connection(request, connection_id, owner_user_id)  # type: ignore[arg-type]
     if error is not None:
         return error
     if client is None:
@@ -2788,7 +2920,10 @@ def list_repository_pull_requests(request: Request) -> JSONResponse:
         return error
 
     client = _github_client(request)
-    connection, error = _get_stored_connection(request, connection_id)  # type: ignore[arg-type]
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+    connection, error = _get_stored_connection(request, connection_id, owner_user_id)  # type: ignore[arg-type]
     if error is not None:
         return error
     if client is None:

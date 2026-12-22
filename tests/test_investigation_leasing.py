@@ -59,7 +59,7 @@ class MockOCCRepository(PersistenceRepository):
     def delete(self, investigation_id: str) -> None:
         self._states.pop(investigation_id, None)
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         return sorted(self._states.keys())
 
 

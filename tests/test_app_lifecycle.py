@@ -50,7 +50,7 @@ class ClosingRepository(PersistenceRepository):
     def delete(self, investigation_id: str) -> None:
         pass
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         return []
 
     def probe(self) -> None:

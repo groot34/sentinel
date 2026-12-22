@@ -72,7 +72,7 @@ class FakeRepository(PersistenceRepository):
     def delete(self, investigation_id: str) -> None:
         self._states.pop(investigation_id, None)
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         return sorted(self._states.keys())
 
     @property
@@ -416,7 +416,18 @@ def test_hmac_compare_digest_is_used(incidents_root: Path, monkeypatch: pytest.M
 def test_read_protection_off_leaves_reads_open(incidents_root: Path):
     client = _enabled_client(incidents_root, protect_reads=False)
     assert client.get("/health").status_code == 200
-    assert client.get("/investigations").status_code == 200
+    # Safe methods still pass the auth middleware, but ownership identity now
+    # fails closed for anonymous callers (Mission 28.1.2.1): the 401 comes
+    # from the identity layer — it carries no WWW-Authenticate challenge,
+    # unlike a middleware rejection.
+    resp = client.get("/investigations")
+    assert resp.status_code == 401
+    assert "www-authenticate" not in resp.headers
+    # An authenticated key-holder still reads normally.
+    assert (
+        client.get("/investigations", headers=_bearer(SECRET_KEY)).status_code
+        == 200
+    )
 
 
 def test_read_protection_on_requires_credential(incidents_root: Path):
@@ -730,10 +741,14 @@ def test_truthy_enable_value_does_not_warn(
 
 def test_safe_methods_are_not_protected_by_default(incidents_root: Path):
     client = _enabled_client(incidents_root, protect_reads=False)
-    # HEAD/OPTIONS are safe methods, so the guard does not reject them even
-    # though the routes themselves may not support them (405) / are public.
-    assert client.head("/investigations").status_code != 401
-    assert client.options("/investigations").status_code != 401
+    # HEAD/OPTIONS are safe methods, so the guard does not reject them at the
+    # middleware layer. On ownership-aware routes the request now reaches the
+    # identity layer instead, which fails closed for anonymous callers
+    # (Mission 28.1.2.1) — distinguishable from a middleware 401 by the
+    # absence of the WWW-Authenticate challenge.
+    for method in ("head", "options"):
+        resp = getattr(client, method)("/investigations")
+        assert resp.status_code != 401 or "www-authenticate" not in resp.headers
     assert client.head("/health").status_code == 200
 
 

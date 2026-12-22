@@ -30,6 +30,17 @@ import os
 
 import pytest
 
+# Mission 28.1.2: API routes resolve request ownership from an explicit
+# identity (SENTINEL_DEFAULT_USER_ID / SENTINEL_API_KEY_USER_ID, or a
+# request.state principal injected by future auth middleware). The
+# pre-existing fixtures in this suite model pre-ownership (legacy) data, so
+# the test deployment opts in to the ``legacy`` identity explicitly — the
+# same trusted mapping an operator configures in production. Ownership
+# tests override this per-app via ``create_app(default_user_id=...)`` or a
+# request.state principal. Set before the baseline snapshot so it is
+# restored around every test like any other baseline variable.
+os.environ.setdefault("SENTINEL_DEFAULT_USER_ID", "legacy")
+
 #: ``os.environ`` captured before any test module (and therefore before the
 #: ``core.llm.groq`` import-time ``load_dotenv()``) can run.
 _BASELINE_ENV: dict[str, str] = dict(os.environ)

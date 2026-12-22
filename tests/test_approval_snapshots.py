@@ -287,7 +287,9 @@ def test_approval_creates_snapshot(repo):
 
     assert body["snapshot_available"] is True
     assert body["decision"] == "approved"
-    assert body["reviewer"] == "alice"
+    # Mission 28.1.2: reviewer is the authenticated principal (the suite's
+    # configured ``legacy`` identity), not the client-supplied string.
+    assert body["reviewer"] == "legacy"
     assert body["snapshot_version"] == 1
     assert body["integrity"]["algorithm"] == "sha256"
     assert body["integrity"]["verified"] is True
@@ -323,7 +325,7 @@ def test_snapshot_content_matches_decision_time_context(repo):
     # Decision context
     assert snapshot["investigation_id"] == inv
     assert snapshot["proposal_id"] == "FIX-001"
-    assert snapshot["decision"]["reviewer"] == "alice"
+    assert snapshot["decision"]["reviewer"] == "legacy"
     assert snapshot["decision"]["timestamp"] == body["decided_at"]
 
     # Proposal context

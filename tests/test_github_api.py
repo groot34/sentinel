@@ -63,7 +63,7 @@ CONNECTIONS = "/integrations/github/connections"
 
 #: The connection ID the API derives for octo/demo. Derived through the same
 #: helper the route uses so the tests never hard-code the digest format.
-OCTO_DEMO_ID = _build_connection_id("octo", "demo")
+OCTO_DEMO_ID = _build_connection_id("octo", "demo", "legacy")
 
 
 # ============================================================================
@@ -88,7 +88,7 @@ class FakeRepository(PersistenceRepository):
     def delete(self, investigation_id: str) -> None:
         self._states.pop(investigation_id, None)
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         return sorted(self._states.keys())
 
 
@@ -818,7 +818,18 @@ class TestAuthenticationConventions:
         client = build_client(
             _handler(_ok_mapping()), auth_enabled=True, api_key=SECRET_KEY
         )
-        assert client.get(CONNECTIONS).status_code == 200
+        # The middleware still lets safe methods through without a key, but
+        # ownership identity fails closed for anonymous callers
+        # (Mission 28.1.2.1): the 401 originates in the identity layer and
+        # carries no WWW-Authenticate challenge.
+        resp = client.get(CONNECTIONS)
+        assert resp.status_code == 401
+        assert "www-authenticate" not in resp.headers
+        # An authenticated key-holder reads normally.
+        assert (
+            client.get(CONNECTIONS, headers={"Authorization": f"Bearer {SECRET_KEY}"}).status_code
+            == 200
+        )
 
     def test_valid_key_passes_through(self, build_client) -> None:
         client = build_client(

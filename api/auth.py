@@ -76,6 +76,14 @@ _BEARER_PREFIX = "bearer "
 
 _UNAUTHORIZED_DETAIL = "Missing or invalid API credentials."
 
+#: Key written into ``scope["state"]`` after *successful* API-key validation.
+#: Consumed by ``api.identity`` to decide whether a request may claim the
+#: configured API-key service identity. It is set only by this middleware —
+#: never from request headers, payloads, or the mere fact that authentication
+#: is enabled — so anonymous safe-method requests allowed through by
+#: ``protect_reads=False`` cannot inherit an authenticated identity.
+AUTHENTICATED_SCOPE_KEY = "sentinel_api_key_authenticated"
+
 
 class AuthConfigurationError(Exception):
     """Raised when authentication is enabled but misconfigured.
@@ -249,8 +257,19 @@ class ApiKeyAuthMiddleware:
         return hmac.compare_digest(provided.encode("utf-8"), self._expected_key)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if self.is_protected(scope) and not self._is_authorised(scope):
+        if scope.get("type") != "http" or not self.config.enabled:
+            await self.app(scope, receive, send)
+            return
+
+        # Validate credentials whenever a key is presented — including on
+        # paths the policy leaves public (safe methods with read protection
+        # off, /health, /ready) — so a *valid* key still earns the
+        # authenticated signal while an invalid one never does.
+        authorised = self._is_authorised(scope)
+        if self.is_protected(scope) and not authorised:
             # Short-circuit: the downstream app (and any body read) never runs.
             await _unauthorized_response()(scope, receive, send)
             return
+        if authorised:
+            scope.setdefault("state", {})[AUTHENTICATED_SCOPE_KEY] = True
         await self.app(scope, receive, send)

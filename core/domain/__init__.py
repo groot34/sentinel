@@ -49,6 +49,7 @@ from core.domain.state import (
 )
 from core.domain.user import (
     LEGACY_USER_ID,
+    effective_owner_user_id,
     ROLE_ADMIN,
     ROLE_LEGACY,
     ROLE_USER,
@@ -109,6 +110,7 @@ __all__ = [
     "InvestigationState",
     # Identity & ownership
     "LEGACY_USER_ID",
+    "effective_owner_user_id",
     "ROLE_ADMIN",
     "ROLE_LEGACY",
     "ROLE_USER",

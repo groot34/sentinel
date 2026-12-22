@@ -63,6 +63,21 @@ def _utcnow_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def effective_owner_user_id(owner_user_id: Optional[str]) -> str:
+    """Return the effective owner, mapping absent owners onto the legacy identity.
+
+    Records created before ownership existed carry ``None``; treating them as
+    ``legacy``-owned keeps one consistent rule across both persistence
+    backends and matches the PostgreSQL migration-007 backfill. This is the
+    single normalisation helper shared by every ownership comparison so the
+    PostgreSQL and filesystem backends cannot diverge.
+    """
+    if owner_user_id is None:
+        return LEGACY_USER_ID
+    stripped = str(owner_user_id).strip()
+    return stripped or LEGACY_USER_ID
+
+
 def validate_user_id(user_id: str) -> str:
     """Validate a Sentinel ``user_id`` and return the stripped value.
 
@@ -165,6 +180,7 @@ class User(BaseDomainModel):
 
 __all__ = [
     "LEGACY_USER_ID",
+    "effective_owner_user_id",
     "ROLE_ADMIN",
     "ROLE_LEGACY",
     "ROLE_USER",

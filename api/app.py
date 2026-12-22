@@ -50,6 +50,7 @@ from agents.bundle_ingest import (
     load_ingestion_limits,
 )
 from agents.bundle_validator import InvalidIncidentBundleError
+from core.domain.user import validate_user_id
 from core.integrations.filesystem_store import FilesystemIntegrationStore
 from core.integrations.github_client import GitHubClient
 from core.integrations.repository_store import IntegrationStore
@@ -123,6 +124,8 @@ def create_app(
     auth_enabled: Optional[bool] = None,
     api_key: Optional[str] = None,
     auth_protect_reads: Optional[bool] = None,
+    default_user_id: Optional[str] = None,
+    api_key_user_id: Optional[str] = None,
     integration_store: Optional[IntegrationStore] = None,
     github_client: Optional[GitHubClient] = None,
 ) -> Starlette:
@@ -144,6 +147,16 @@ def create_app(
             True. When None the flag is read from SENTINEL_API_AUTH_PROTECT_READS
             (disabled by default). /health and /ready stay public for safe
             methods only.
+        default_user_id: Sentinel user identity used for ownership in
+            development mode (auth disabled). When None the value is read from
+            SENTINEL_DEFAULT_USER_ID, falling back to "local". Setting it to
+            "legacy" is the explicit opt-in that grants access to
+            pre-ownership records.
+        api_key_user_id: Sentinel user identity that API-key-authenticated
+            callers map to. When None the value is read from
+            SENTINEL_API_KEY_USER_ID, then falls back to default_user_id. The
+            static key authenticates a trusted client, not an individual —
+            this names the service account it acts as.
         integration_store: Persistence store for GitHub connections. When None a
             filesystem store rooted at the default persistence directory is used
             (the PostgreSQL backend is selected by the entry point via the
@@ -279,6 +292,19 @@ def create_app(
     # Expose a redacted view: enablement state is introspectable, but the
     # secret is retained only inside the middleware, never on app.state.
     app.state.auth_config = auth_config.redacted()
+    # Ownership identity configuration (Mission 28.1.2). None means "resolve
+    # from the environment / built-in default" inside api.identity. Explicitly
+    # supplied identities are validated up front so a malformed value fails
+    # fast at startup rather than surfacing as a per-request 503; environment
+    # values are validated per-request in api.identity for the same reason.
+    for _identity_name, _identity_value in (
+        ("default_user_id", default_user_id),
+        ("api_key_user_id", api_key_user_id),
+    ):
+        if _identity_value is not None:
+            validate_user_id(_identity_value)
+    app.state.default_user_id = default_user_id
+    app.state.api_key_user_id = api_key_user_id
     # The application owns the repository for the duration of its lifespan: an
     # injected repository (created by the entry point) and the default
     # filesystem repository are both released on shutdown. The default is a

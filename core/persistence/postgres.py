@@ -24,7 +24,7 @@ from core.approval_snapshots import (
     verify_integrity,
 )
 from core.domain.state import InvestigationState
-from core.domain.user import LEGACY_USER_ID
+from core.domain.user import LEGACY_USER_ID, effective_owner_user_id
 from core.events.base import DomainEvent
 from core.persistence.outbox import OutboxEvent, OutboxRepository
 from core.persistence.repository import (
@@ -691,11 +691,12 @@ class PostgresRepository(PersistenceRepository):
                             "SELECT investigation_id FROM investigations ORDER BY investigation_id ASC;"
                         )
                     else:
+                        wanted_owner = effective_owner_user_id(owner_user_id)
                         cur.execute(
                             "SELECT investigation_id FROM investigations "
                             "WHERE COALESCE(owner_user_id, %s) = %s "
                             "ORDER BY investigation_id ASC;",
-                            (LEGACY_USER_ID, owner_user_id),
+                            (LEGACY_USER_ID, wanted_owner),
                         )
                     return [row[0] for row in cur.fetchall()]
         except psycopg.Error as e:

@@ -165,7 +165,7 @@ class HarnessRepository(PersistenceRepository):
             self._states.pop(investigation_id, None)
             self._events = [e for e in self._events if e.investigation_id != investigation_id]
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         with self._data_lock:
             return sorted(self._states.keys())
 

@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from core.domain.user import LEGACY_USER_ID, validate_user_id
+from core.domain.user import effective_owner_user_id, validate_user_id
 from core.integrations.github_client import ENV_GITHUB_TOKEN
 from core.persistence.repository import PersistenceError
 
@@ -146,19 +146,6 @@ def _validate_owner_or_repo(value: str, field_name: str) -> str:
     if not _OWNER_REPO_REGEX.match(stripped):
         raise IntegrationStoreError(f"Invalid {field_name} format: {value!r}")
     return stripped
-
-
-def effective_owner_user_id(owner_user_id: Optional[str]) -> str:
-    """Return the effective owner, mapping absent owners onto the legacy identity.
-
-    Records created before ownership existed carry ``None``; treating them as
-    ``legacy``-owned keeps one consistent rule across both persistence
-    backends and matches the PostgreSQL migration-007 backfill.
-    """
-    if owner_user_id is None:
-        return LEGACY_USER_ID
-    stripped = str(owner_user_id).strip()
-    return stripped or LEGACY_USER_ID
 
 
 def _validate_timestamp(value: Optional[str], field_name: str, *, required: bool) -> Optional[str]:

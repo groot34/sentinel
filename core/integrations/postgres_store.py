@@ -19,7 +19,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from core.domain.user import LEGACY_USER_ID
+from core.domain.user import LEGACY_USER_ID, effective_owner_user_id
 from core.integrations.repository_store import (
     DuplicateConnectionError,
     GitHubConnection,
@@ -253,11 +253,12 @@ class PostgresIntegrationStore(IntegrationStore):
                             (safe_id,),
                         )
                     else:
+                        wanted_owner = effective_owner_user_id(owner_user_id)
                         cur.execute(
                             f"SELECT {_SELECT_COLUMNS} FROM github_integrations "
                             "WHERE connection_id = %s "
                             "AND COALESCE(owner_user_id, %s) = %s;",
-                            (safe_id, LEGACY_USER_ID, owner_user_id),
+                            (safe_id, LEGACY_USER_ID, wanted_owner),
                         )
                     row = cur.fetchone()
                     if row is None:
@@ -280,11 +281,12 @@ class PostgresIntegrationStore(IntegrationStore):
                             f"SELECT {_SELECT_COLUMNS} FROM github_integrations ORDER BY connection_id ASC;"
                         )
                     else:
+                        wanted_owner = effective_owner_user_id(owner_user_id)
                         cur.execute(
                             f"SELECT {_SELECT_COLUMNS} FROM github_integrations "
                             "WHERE COALESCE(owner_user_id, %s) = %s "
                             "ORDER BY connection_id ASC;",
-                            (LEGACY_USER_ID, owner_user_id),
+                            (LEGACY_USER_ID, wanted_owner),
                         )
                     return [self._row_to_connection(row) for row in cur.fetchall()]
         except psycopg.Error as e:

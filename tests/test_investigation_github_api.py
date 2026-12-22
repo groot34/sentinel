@@ -53,7 +53,7 @@ CONNECTIONS = "/integrations/github/connections"
 INVESTIGATIONS = "/investigations"
 
 #: The connection ID the API derives for octo/demo (never hard-coded by hand).
-OCTO_DEMO_ID = _build_connection_id("octo", "demo")
+OCTO_DEMO_ID = _build_connection_id("octo", "demo", "legacy")
 
 #: Source content the shared deterministic detectors flag twice.
 PATTERN_SOURCE = "MAX_RETRIES = 7\nTIMEOUT = 60\n"
@@ -85,7 +85,7 @@ class FakeRepository(PersistenceRepository):
     def delete(self, investigation_id: str) -> None:
         self._states.pop(investigation_id, None)
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         return sorted(self._states.keys())
 
     @property

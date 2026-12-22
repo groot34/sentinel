@@ -61,7 +61,7 @@ class MockRepository(PersistenceRepository):
     def delete(self, investigation_id):
         self._states.pop(investigation_id, None)
 
-    def list(self):
+    def list(self, owner_user_id=None):
         return sorted(self._states.keys())
 
     @property

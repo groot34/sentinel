@@ -64,7 +64,7 @@ class MockRepository(PersistenceRepository):
     def delete(self, investigation_id: str) -> None:
         self._states.pop(investigation_id, None)
 
-    def list(self) -> List[str]:
+    def list(self, owner_user_id=None) -> List[str]:
         return sorted(self._states.keys())
 
     @property
@@ -370,7 +370,10 @@ def test_returned_proposal_id_is_accepted_by_approval_endpoint():
     approval_body = approval.json()
     assert approval_body["approval"]["proposal_id"] == "FIX-001"
     assert approval_body["approval"]["decision"] == "approved"
-    assert approval_body["approval"]["approved_by"] == "audit-reviewer"
+    # Mission 28.1.2: the recorded reviewer is the authenticated principal
+    # (the suite's configured ``legacy`` identity), never the client-supplied
+    # ``reviewer`` string.
+    assert approval_body["approval"]["approved_by"] == "legacy"
 
     # The decision is visible on the pre-existing GET response.
     detail = client.get(f"/investigations/{state.incident_id}").json()

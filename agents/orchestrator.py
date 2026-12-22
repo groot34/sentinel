@@ -534,6 +534,7 @@ class IncidentOrchestrator:
         worker_id: Optional[str] = None,
         lease_ttl: int = 300,
         github_context: Optional[GitHubContextSource] = None,
+        owner_user_id: Optional[str] = None,
     ) -> None:
         """
         Args:
@@ -548,6 +549,10 @@ class IncidentOrchestrator:
             github_context: Optional GitHub enrichment dependency (read-only client,
                 validated connection, optional ref). When omitted, investigations run
                 exactly as before and the producer is never called.
+            owner_user_id: Sentinel user that owns investigations created by this
+                orchestrator (Mission 28.1.2). Only applied when a brand-new
+                InvestigationState is created; an existing persisted state's
+                owner is never overwritten.
         """
         self._llm_client = llm_client
         self.sleep_between_stages = float(sleep_between_stages)
@@ -559,6 +564,7 @@ class IncidentOrchestrator:
         self._worker_id = worker_id or f"worker-{uuid.uuid4().hex[:8]}"
         self._lease_ttl = int(lease_ttl)
         self._github_context = github_context
+        self._owner_user_id = owner_user_id
         self._result_schema = _load_result_schema()
         self.state: Optional[InvestigationState] = None
         self.last_state: Optional[InvestigationState] = None
@@ -702,7 +708,9 @@ class IncidentOrchestrator:
 
         if state is None:
             # Create exactly one InvestigationState for this investigation
-            state = InvestigationState(incident_id=incident_id)
+            state = InvestigationState(
+                incident_id=incident_id, owner_user_id=self._owner_user_id
+            )
             # Acquire execution lease
             state.acquire_lease(owner_id=self._worker_id, ttl_seconds=self._lease_ttl)
 
