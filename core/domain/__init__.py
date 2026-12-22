@@ -47,6 +47,15 @@ from core.domain.state import (
     InvestigationState,
     StageTransition,
 )
+from core.domain.user import (
+    LEGACY_USER_ID,
+    ROLE_ADMIN,
+    ROLE_LEGACY,
+    ROLE_USER,
+    USER_ROLES,
+    User,
+    validate_user_id,
+)
 
 __all__ = [
     # Enums
@@ -98,4 +107,12 @@ __all__ = [
     # State
     "StageTransition",
     "InvestigationState",
+    # Identity & ownership
+    "LEGACY_USER_ID",
+    "ROLE_ADMIN",
+    "ROLE_LEGACY",
+    "ROLE_USER",
+    "USER_ROLES",
+    "User",
+    "validate_user_id",
 ]

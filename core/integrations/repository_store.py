@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from core.domain.user import LEGACY_USER_ID, validate_user_id
 from core.integrations.github_client import ENV_GITHUB_TOKEN
 from core.persistence.repository import PersistenceError
 
@@ -147,6 +148,19 @@ def _validate_owner_or_repo(value: str, field_name: str) -> str:
     return stripped
 
 
+def effective_owner_user_id(owner_user_id: Optional[str]) -> str:
+    """Return the effective owner, mapping absent owners onto the legacy identity.
+
+    Records created before ownership existed carry ``None``; treating them as
+    ``legacy``-owned keeps one consistent rule across both persistence
+    backends and matches the PostgreSQL migration-007 backfill.
+    """
+    if owner_user_id is None:
+        return LEGACY_USER_ID
+    stripped = str(owner_user_id).strip()
+    return stripped or LEGACY_USER_ID
+
+
 def _validate_timestamp(value: Optional[str], field_name: str, *, required: bool) -> Optional[str]:
     """Validate that a timestamp field is an ISO-8601 string.
 
@@ -208,6 +222,10 @@ class GitHubConnection:
     last_verified_at: Optional[str] = None
     created_at: str = field(default_factory=_utcnow_iso)
     updated_at: str = field(default_factory=_utcnow_iso)
+    # Sentinel user that owns this connection (Mission 28.1.1). None means the
+    # record predates ownership and is treated as legacy-owned. This is NOT
+    # the GitHub ``owner`` field, which is the repository owner's login.
+    owner_user_id: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.connection_id, str):
@@ -258,6 +276,18 @@ class GitHubConnection:
         _validate_timestamp(self.created_at, "created_at", required=True)
         _validate_timestamp(self.updated_at, "updated_at", required=True)
 
+        if self.owner_user_id is not None:
+            if not isinstance(self.owner_user_id, str):
+                raise IntegrationStoreError("owner_user_id must be a string or None")
+            stripped_owner = self.owner_user_id.strip()
+            if not stripped_owner:
+                self.owner_user_id = None
+            else:
+                try:
+                    self.owner_user_id = validate_user_id(stripped_owner)
+                except ValueError as e:
+                    raise IntegrationStoreError(f"Invalid owner_user_id: {e}") from e
+
     def to_dict(self) -> Dict[str, Any]:
         """Return a JSON-serialisable representation of the connection."""
         return {
@@ -274,6 +304,7 @@ class GitHubConnection:
             "last_verified_at": self.last_verified_at,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "owner_user_id": self.owner_user_id,
         }
 
     @classmethod
@@ -316,6 +347,7 @@ class GitHubConnection:
                 last_verified_at=data.get("last_verified_at"),
                 created_at=data.get("created_at") or _utcnow_iso(),
                 updated_at=data.get("updated_at") or _utcnow_iso(),
+                owner_user_id=data.get("owner_user_id"),
             )
         except IntegrationStoreError:
             raise
@@ -350,8 +382,14 @@ class IntegrationStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def get(self, connection_id: str) -> Optional[GitHubConnection]:
+    def get(
+        self, connection_id: str, owner_user_id: Optional[str] = None
+    ) -> Optional[GitHubConnection]:
         """Retrieve a connection by ID.
+
+        When ``owner_user_id`` is given, the record is returned only if its
+        effective owner matches; otherwise None is returned (the record is
+        treated as not found for that caller).
 
         Returns:
             The stored connection, or None when no such connection exists.
@@ -362,8 +400,13 @@ class IntegrationStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def list(self) -> List[GitHubConnection]:
-        """Return all connections ordered deterministically by connection ID."""
+    def list(self, owner_user_id: Optional[str] = None) -> List[GitHubConnection]:
+        """Return connections ordered deterministically by connection ID.
+
+        When ``owner_user_id`` is given, only connections effectively owned by
+        that user are returned. Records without an owner are treated as
+        legacy-owned.
+        """
         raise NotImplementedError
 
     @abstractmethod

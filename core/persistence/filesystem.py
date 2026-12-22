@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, List, Optional, Tuple, Union
 
 from core.domain.state import InvestigationState
+from core.domain.user import LEGACY_USER_ID
 from core.events.base import DomainEvent
 from core.persistence.outbox import OutboxEvent
 from core.persistence.repository import PersistenceError, PersistenceRepository
@@ -273,8 +274,14 @@ class FilesystemRepository(PersistenceRepository):
         except OSError:
             pass
 
-    def list(self) -> List[str]:
-        """List all investigation IDs with valid state.json, sorted deterministically."""
+    def list(self, owner_user_id: Optional[str] = None) -> List[str]:
+        """List investigation IDs with valid state.json, sorted deterministically.
+
+        When ``owner_user_id`` is given, each candidate's state is loaded and
+        only investigations effectively owned by that user are returned.
+        Records without an owner field (written before ownership existed)
+        are treated as owned by the legacy identity.
+        """
         if not self.persistence_root.exists() or not self.persistence_root.is_dir():
             return []
 
@@ -286,6 +293,10 @@ class FilesystemRepository(PersistenceRepository):
                     if state_path.is_file():
                         try:
                             self._validate_investigation_id(item.name)
+                            if owner_user_id is not None and not self._owned_by(
+                                item.name, owner_user_id
+                            ):
+                                continue
                             ids.append(item.name)
                         except PersistenceError:
                             continue
@@ -293,6 +304,18 @@ class FilesystemRepository(PersistenceRepository):
             raise PersistenceError(f"Failed to list investigations in '{self.persistence_root}': {e}") from e
 
         return sorted(ids)
+
+    def _owned_by(self, investigation_id: str, owner_user_id: str) -> bool:
+        """Return True when the stored state is effectively owned by ``owner_user_id``.
+
+        States written before ownership existed have no ``owner_user_id`` and
+        are treated as legacy-owned, matching the PostgreSQL backfill.
+        """
+        state = self.load(investigation_id)
+        if state is None:
+            return False
+        effective = state.owner_user_id or LEGACY_USER_ID
+        return effective == owner_user_id
 
     # -----------------------------------------------------------------------
     # OutboxRepository compatibility

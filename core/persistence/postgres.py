@@ -24,6 +24,7 @@ from core.approval_snapshots import (
     verify_integrity,
 )
 from core.domain.state import InvestigationState
+from core.domain.user import LEGACY_USER_ID
 from core.events.base import DomainEvent
 from core.persistence.outbox import OutboxEvent, OutboxRepository
 from core.persistence.repository import (
@@ -427,11 +428,11 @@ class PostgresRepository(PersistenceRepository):
                                     INSERT INTO investigations (
                                         investigation_id, status, current_stage, version,
                                         llm_call_count, started_at, completed_at, error,
-                                        state_payload, created_at, updated_at
+                                        state_payload, owner_user_id, created_at, updated_at
                                     ) VALUES (
                                         %s, %s, %s, %s,
                                         %s, %s, %s, %s,
-                                        %s, NOW(), NOW()
+                                        %s, %s, NOW(), NOW()
                                     );
                                     """,
                                     (
@@ -444,6 +445,7 @@ class PostgresRepository(PersistenceRepository):
                                         completed_at,
                                         error,
                                         Jsonb(state_dict),
+                                        state.owner_user_id,
                                     ),
                                 )
                             except psycopg.errors.UniqueViolation as uv_err:
@@ -475,6 +477,7 @@ class PostgresRepository(PersistenceRepository):
                                     completed_at = %s,
                                     error = %s,
                                     state_payload = %s,
+                                    owner_user_id = %s,
                                     updated_at = NOW()
                                 WHERE investigation_id = %s
                                   AND version = %s
@@ -488,6 +491,7 @@ class PostgresRepository(PersistenceRepository):
                                     completed_at,
                                     error,
                                     Jsonb(payload_dict),
+                                    state.owner_user_id,
                                     safe_id,
                                     expected_version,
                                 ),
@@ -587,13 +591,13 @@ class PostgresRepository(PersistenceRepository):
             with self._pool.connection() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT state_payload, version FROM investigations WHERE investigation_id = %s;",
+                        "SELECT state_payload, version, owner_user_id FROM investigations WHERE investigation_id = %s;",
                         (safe_id,),
                     )
                     row = cur.fetchone()
                     if row is None:
                         return None
-                    payload, db_version = row[0], row[1]
+                    payload, db_version, db_owner = row[0], row[1], row[2]
         except psycopg.Error as e:
             raise PersistenceError(f"Database error loading investigation '{safe_id}': {e}") from e
 
@@ -618,6 +622,10 @@ class PostgresRepository(PersistenceRepository):
 
         # Preserve the authoritative database version on the reconstructed state
         state.version = db_version
+        # The owner column is authoritative over the JSON payload copy: rows
+        # written before ownership existed have NULL here and must surface as
+        # unowned (legacy) even if a payload ever carries a stale value.
+        state.owner_user_id = db_owner
         return state
 
     def exists(self, investigation_id: str) -> bool:
@@ -664,8 +672,13 @@ class PostgresRepository(PersistenceRepository):
         except psycopg.Error as e:
             raise PersistenceError(f"Database error deleting investigation '{safe_id}': {e}") from e
 
-    def list(self) -> List[str]:
-        """List all investigation IDs in deterministic alphabetical order.
+    def list(self, owner_user_id: Optional[str] = None) -> List[str]:
+        """List investigation IDs in deterministic alphabetical order.
+
+        When ``owner_user_id`` is given, only investigations effectively owned
+        by that user are returned. Rows with a NULL owner (written before
+        ownership existed or by a pre-ownership binary) are treated as owned
+        by the legacy identity, matching migration 007's backfill semantics.
 
         Returns:
             Sorted list of investigation IDs.
@@ -673,9 +686,17 @@ class PostgresRepository(PersistenceRepository):
         try:
             with self._pool.connection() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(
-                        "SELECT investigation_id FROM investigations ORDER BY investigation_id ASC;"
-                    )
+                    if owner_user_id is None:
+                        cur.execute(
+                            "SELECT investigation_id FROM investigations ORDER BY investigation_id ASC;"
+                        )
+                    else:
+                        cur.execute(
+                            "SELECT investigation_id FROM investigations "
+                            "WHERE COALESCE(owner_user_id, %s) = %s "
+                            "ORDER BY investigation_id ASC;",
+                            (LEGACY_USER_ID, owner_user_id),
+                        )
                     return [row[0] for row in cur.fetchall()]
         except psycopg.Error as e:
             raise PersistenceError(f"Database error listing investigations: {e}") from e

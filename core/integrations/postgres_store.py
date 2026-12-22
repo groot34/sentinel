@@ -19,6 +19,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+from core.domain.user import LEGACY_USER_ID
 from core.integrations.repository_store import (
     DuplicateConnectionError,
     GitHubConnection,
@@ -49,6 +50,7 @@ _COLUMNS = (
     "last_verified_at",
     "created_at",
     "updated_at",
+    "owner_user_id",
 )
 
 _SELECT_COLUMNS = ", ".join(_COLUMNS)
@@ -160,7 +162,7 @@ class PostgresIntegrationStore(IntegrationStore):
 
     @staticmethod
     def _row_to_connection(row: Tuple[Any, ...]) -> GitHubConnection:
-        """Build a GitHubConnection from a 13-column row in ``_COLUMNS`` order."""
+        """Build a GitHubConnection from a 14-column row in ``_COLUMNS`` order."""
         import json
 
         scopes = row[9]
@@ -183,6 +185,7 @@ class PostgresIntegrationStore(IntegrationStore):
             last_verified_at=row[10].isoformat() if row[10] else None,
             created_at=row[11].isoformat() if row[11] else _utcnow_iso(),
             updated_at=row[12].isoformat() if row[12] else _utcnow_iso(),
+            owner_user_id=row[13],
         )
 
     # ------------------------------------------------------------------
@@ -203,7 +206,7 @@ class PostgresIntegrationStore(IntegrationStore):
                         cur.execute(
                             f"""
                             INSERT INTO github_integrations ({_SELECT_COLUMNS})
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
                             """,
                             (
                                 connection.connection_id,
@@ -219,28 +222,43 @@ class PostgresIntegrationStore(IntegrationStore):
                                 _parse_timestamp(connection.last_verified_at),
                                 _parse_timestamp(connection.created_at),
                                 _parse_timestamp(connection.updated_at),
+                                connection.owner_user_id,
                             ),
                         )
         except psycopg.errors.UniqueViolation as e:
             raise DuplicateConnectionError(
-                f"A connection with the same ID or (owner, repo) already exists "
-                f"({connection.owner}/{connection.repo})."
+                f"A connection with the same ID or an (owner, repo) pair for the "
+                f"same Sentinel user already exists ({connection.owner}/{connection.repo})."
             ) from e
         except psycopg.Error as e:
             raise IntegrationStoreError(
                 f"Database error creating connection '{connection.connection_id}': {e}"
             ) from e
 
-    def get(self, connection_id: str) -> Optional[GitHubConnection]:
-        """Retrieve a connection by ID, or None when it does not exist."""
+    def get(
+        self, connection_id: str, owner_user_id: Optional[str] = None
+    ) -> Optional[GitHubConnection]:
+        """Retrieve a connection by ID, or None when it does not exist.
+
+        When ``owner_user_id`` is given, only a record whose effective owner
+        matches is returned; otherwise None (treated as not found).
+        """
         safe_id = validate_connection_id(connection_id)
         try:
             with self._pool.connection() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(
-                        f"SELECT {_SELECT_COLUMNS} FROM github_integrations WHERE connection_id = %s;",
-                        (safe_id,),
-                    )
+                    if owner_user_id is None:
+                        cur.execute(
+                            f"SELECT {_SELECT_COLUMNS} FROM github_integrations WHERE connection_id = %s;",
+                            (safe_id,),
+                        )
+                    else:
+                        cur.execute(
+                            f"SELECT {_SELECT_COLUMNS} FROM github_integrations "
+                            "WHERE connection_id = %s "
+                            "AND COALESCE(owner_user_id, %s) = %s;",
+                            (safe_id, LEGACY_USER_ID, owner_user_id),
+                        )
                     row = cur.fetchone()
                     if row is None:
                         return None
@@ -248,14 +266,26 @@ class PostgresIntegrationStore(IntegrationStore):
         except psycopg.Error as e:
             raise IntegrationStoreError(f"Database error loading connection '{safe_id}': {e}") from e
 
-    def list(self) -> List[GitHubConnection]:
-        """Return all connections ordered deterministically by connection ID."""
+    def list(self, owner_user_id: Optional[str] = None) -> List[GitHubConnection]:
+        """Return connections ordered deterministically by connection ID.
+
+        When ``owner_user_id`` is given, only connections effectively owned by
+        that user are returned; NULL owners count as legacy-owned.
+        """
         try:
             with self._pool.connection() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(
-                        f"SELECT {_SELECT_COLUMNS} FROM github_integrations ORDER BY connection_id ASC;"
-                    )
+                    if owner_user_id is None:
+                        cur.execute(
+                            f"SELECT {_SELECT_COLUMNS} FROM github_integrations ORDER BY connection_id ASC;"
+                        )
+                    else:
+                        cur.execute(
+                            f"SELECT {_SELECT_COLUMNS} FROM github_integrations "
+                            "WHERE COALESCE(owner_user_id, %s) = %s "
+                            "ORDER BY connection_id ASC;",
+                            (LEGACY_USER_ID, owner_user_id),
+                        )
                     return [self._row_to_connection(row) for row in cur.fetchall()]
         except psycopg.Error as e:
             raise IntegrationStoreError(f"Database error listing connections: {e}") from e

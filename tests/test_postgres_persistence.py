@@ -232,7 +232,7 @@ class TestPostgresRepositoryUnit:
         mock_conn.cursor.return_value.__enter__.return_value = mock_cur
 
         # Payload is not a valid dict
-        mock_cur.fetchone.return_value = ("not a dict or json", 1)
+        mock_cur.fetchone.return_value = ("not a dict or json", 1, None)
 
         repo = PostgresRepository(mock_pool)
         with pytest.raises(PersistenceError, match="Malformed JSON|Invalid state format"):
@@ -248,7 +248,7 @@ class TestPostgresRepositoryUnit:
         mock_conn.cursor.return_value.__enter__.return_value = mock_cur
 
         mismatched_payload = {"incident_id": "other_inc", "status": "RUNNING"}
-        mock_cur.fetchone.return_value = (mismatched_payload, 1)
+        mock_cur.fetchone.return_value = (mismatched_payload, 1, None)
 
         repo = PostgresRepository(mock_pool)
         with pytest.raises(PersistenceError, match="Investigation ID mismatch"):

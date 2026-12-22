@@ -27,6 +27,7 @@ from core.integrations.repository_store import (
     IntegrationStoreError,
     _utcnow_iso,
     check_connection_safety,
+    effective_owner_user_id,
     validate_connection_id,
 )
 
@@ -209,9 +210,11 @@ class FilesystemIntegrationStore(IntegrationStore):
 
             owner_key = connection.owner.casefold()
             repo_key = connection.repo.casefold()
+            new_owner = effective_owner_user_id(connection.owner_user_id)
             for other in self.list():
                 if (
                     other.connection_id != safe_id
+                    and effective_owner_user_id(other.owner_user_id) == new_owner
                     and other.owner.casefold() == owner_key
                     and other.repo.casefold() == repo_key
                 ):
@@ -222,13 +225,31 @@ class FilesystemIntegrationStore(IntegrationStore):
 
             self._atomic_write(connection)
 
-    def get(self, connection_id: str) -> Optional[GitHubConnection]:
-        """Retrieve a connection by ID, or None when it does not exist."""
-        safe_id = validate_connection_id(connection_id)
-        return self._load_record(safe_id)
+    def get(
+        self, connection_id: str, owner_user_id: Optional[str] = None
+    ) -> Optional[GitHubConnection]:
+        """Retrieve a connection by ID, or None when it does not exist.
 
-    def list(self) -> List[GitHubConnection]:
-        """Return all connections ordered deterministically by connection ID."""
+        When ``owner_user_id`` is given, the record is returned only if its
+        effective owner matches; otherwise None (treated as not found).
+        """
+        safe_id = validate_connection_id(connection_id)
+        record = self._load_record(safe_id)
+        if record is None:
+            return None
+        if owner_user_id is not None and (
+            effective_owner_user_id(record.owner_user_id)
+            != effective_owner_user_id(owner_user_id)
+        ):
+            return None
+        return record
+
+    def list(self, owner_user_id: Optional[str] = None) -> List[GitHubConnection]:
+        """Return connections ordered deterministically by connection ID.
+
+        When ``owner_user_id`` is given, only connections effectively owned by
+        that user are returned; records without an owner count as legacy-owned.
+        """
         if not self._integrations_dir.is_dir():
             return []
 
@@ -251,6 +272,13 @@ class FilesystemIntegrationStore(IntegrationStore):
                 records.append(record)
 
         records.sort(key=lambda c: c.connection_id)
+        if owner_user_id is not None:
+            wanted = effective_owner_user_id(owner_user_id)
+            records = [
+                c
+                for c in records
+                if effective_owner_user_id(c.owner_user_id) == wanted
+            ]
         return records
 
     def update(

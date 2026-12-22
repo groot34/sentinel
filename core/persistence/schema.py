@@ -76,6 +76,13 @@ _OUTBOX_CLAIM_COLUMNS = {
 }
 _OUTBOX_CLAIM_INDEXES = {"idx_event_outbox_claim"}
 
+# Ownership column/index added to investigations by 007_user_ownership.
+# Tracked separately so schema adoption of a pre-007 investigations table
+# validates the legacy shape and lets the migration upgrade it in place,
+# exactly as _OUTBOX_CLAIM_* does for the 002-era outbox.
+_OWNERSHIP_COLUMNS = {"owner_user_id"}
+_OWNERSHIP_INDEXES = {"idx_investigations_owner"}
+
 # Expected schema definitions for authoritative verification (current shape).
 EXPECTED_TABLES = {
     "schema_migrations": {
@@ -95,12 +102,14 @@ EXPECTED_TABLES = {
             "state_payload",
             "created_at",
             "updated_at",
-        },
+        }
+        | _OWNERSHIP_COLUMNS,
         "indexes": {
             "idx_investigations_status",
             "idx_investigations_current_stage",
             "idx_investigations_started_at",
-        },
+        }
+        | _OWNERSHIP_INDEXES,
     },
     "event_outbox": {
         "columns": {
@@ -156,11 +165,26 @@ EXPECTED_TABLES = {
             "last_verified_at",
             "created_at",
             "updated_at",
-        },
+        }
+        | _OWNERSHIP_COLUMNS,
         "indexes": {
             "idx_github_integrations_owner_repo",
             "idx_github_integrations_status",
+        }
+        | {"idx_github_integrations_owner"},
+    },
+    "users": {
+        "columns": {
+            "user_id",
+            "issuer",
+            "subject",
+            "email",
+            "display_name",
+            "role",
+            "created_at",
+            "disabled_at",
         },
+        "indexes": {"idx_users_issuer_subject"},
     },
 }
 
@@ -320,8 +344,8 @@ def adopt_existing_schema_if_needed(conn: psycopg.Connection) -> List[str]:
     if "001_initial_schema" not in applied_versions and "investigations" in existing_tables:
         cols = get_table_columns(conn, "investigations")
         idxs = get_table_indexes(conn, "investigations")
-        req_cols = EXPECTED_TABLES["investigations"]["columns"]
-        req_idxs = EXPECTED_TABLES["investigations"]["indexes"]
+        req_cols = EXPECTED_TABLES["investigations"]["columns"] - _OWNERSHIP_COLUMNS
+        req_idxs = EXPECTED_TABLES["investigations"]["indexes"] - _OWNERSHIP_INDEXES
 
         missing_cols = req_cols - cols
         missing_idxs = req_idxs - idxs

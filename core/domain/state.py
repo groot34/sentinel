@@ -77,6 +77,10 @@ class InvestigationState(BaseDomainModel):
     version: int = Field(default=1, ge=1)
     lease_owner: Optional[str] = None
     lease_expires_at: Optional[str] = None
+    # Stable Sentinel user id of the investigation owner (Mission 28.1.1).
+    # None means the record predates ownership; readers treat it as owned by
+    # the seeded legacy identity (core.domain.user.LEGACY_USER_ID).
+    owner_user_id: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("incident_id")

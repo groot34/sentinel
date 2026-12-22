@@ -159,8 +159,13 @@ class PersistenceRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def list(self) -> List[str]:
+    def list(self, owner_user_id: Optional[str] = None) -> List[str]:
         """List all valid investigation IDs in deterministic order.
+
+        When ``owner_user_id`` is given, only investigations effectively owned
+        by that user are returned. Records without an owner (created before
+        ownership existed) are treated as owned by the legacy identity
+        (:data:`core.domain.user.LEGACY_USER_ID`).
 
         Returns:
             Sorted list of investigation IDs that have valid-looking state.
