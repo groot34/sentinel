@@ -37,6 +37,14 @@ API-key authentication is DISABLED unless explicitly enabled:
 
 When the guard is enabled, every method other than GET/HEAD/OPTIONS must send
 ``Authorization: Bearer <SENTINEL_API_KEY>``.
+
+Cookie-session authentication (Mission 28.1.3.2) is configured with:
+    SENTINEL_ALLOW_REGISTRATION         '1'/'true'/'yes'/'on' enables POST /auth/register
+    SENTINEL_TRUSTED_ORIGINS            Comma-separated origins allowed to make
+                                        cookie-authenticated mutations (CSRF)
+    SENTINEL_COOKIE_SECURE              '0'/'false'/'no'/'off' disables the Secure
+                                        cookie attribute — local HTTP development
+                                        only; defaults to enabled
 """
 
 from __future__ import annotations

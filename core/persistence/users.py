@@ -14,6 +14,7 @@ Security posture
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Union
 
 import psycopg
@@ -46,7 +47,20 @@ class UserStoreError(PersistenceError):
 
 
 class DuplicateUserError(UserStoreError):
-    """Raised when a user_id or issuer/subject pair already exists."""
+    """Raised when a user_id, issuer/subject pair or email already exists."""
+
+
+@dataclass(frozen=True)
+class UserWithPassword:
+    """Internal credential view of a user row.
+
+    Carries the Argon2id ``password_hash`` for authentication only. This type
+    must never be serialized into an API response or log record — use
+    :class:`core.domain.user.User` for every public representation.
+    """
+
+    user: User
+    password_hash: Optional[str]
 
 
 class PostgresUserStore:
@@ -165,6 +179,110 @@ class PostgresUserStore:
         except psycopg.Error as e:
             raise UserStoreError(f"Database error creating user '{user.user_id}': {e}") from e
 
+    def create_user_with_password(self, user: User, password_hash: str) -> None:
+        """Persist a new password-backed user identity.
+
+        ``password_hash`` must be an encoded Argon2id PHC string produced by
+        :func:`core.security.passwords.hash_password` — never plaintext.
+        ``user.role`` is whatever the trusted caller set on the validated
+        ``User`` model (registration always passes ``user``).
+
+        Raises:
+            DuplicateUserError: If ``user_id``, the (issuer, subject) pair or
+                the case-insensitive email already exists.
+            UserStoreError: On validation or database failure.
+        """
+        if not isinstance(user, User):
+            raise UserStoreError(f"create_user_with_password() accepts only User, got {type(user).__name__}")
+        if not isinstance(password_hash, str) or not password_hash.strip():
+            raise UserStoreError("password_hash must be a non-empty encoded hash string")
+        if len(password_hash) > 255:
+            raise UserStoreError("password_hash exceeds the column limit")
+
+        try:
+            with self._pool.connection() as conn:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            f"""
+                            INSERT INTO users ({_SELECT_COLUMNS}, password_hash)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
+                            """,
+                            (
+                                user.user_id,
+                                user.issuer,
+                                user.subject,
+                                user.email,
+                                user.display_name,
+                                user.role,
+                                user.created_at,
+                                user.disabled_at,
+                                password_hash,
+                            ),
+                        )
+        except psycopg.errors.UniqueViolation as e:
+            raise DuplicateUserError(
+                f"A user with id '{user.user_id}', the same issuer/subject "
+                "or the same email already exists."
+            ) from e
+        except psycopg.Error as e:
+            raise UserStoreError(
+                f"Database error creating password user '{user.user_id}': {e}"
+            ) from e
+
+    def update_password_hash(self, user_id: str, password_hash: str) -> bool:
+        """Replace a user's password hash (e.g. Argon2id parameter upgrade).
+
+        Internal credential maintenance only — callers must have already
+        verified the account. Returns True when a row was updated.
+        """
+        if not isinstance(password_hash, str) or not password_hash.strip():
+            raise UserStoreError("password_hash must be a non-empty encoded hash string")
+        try:
+            with self._pool.connection() as conn:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE users SET password_hash = %s WHERE user_id = %s;",
+                            (password_hash, user_id),
+                        )
+                        return cur.rowcount > 0
+        except psycopg.Error as e:
+            raise UserStoreError(
+                f"Database error updating password hash for '{user_id}': {e}"
+            ) from e
+
+    def get_user_by_email(self, email: str) -> Optional[UserWithPassword]:
+        """Retrieve a user and its password hash by normalised email.
+
+        The lookup is case-insensitive (``lower(email)``), matching the
+        unique index added by migration 008. Returns ``None`` when absent.
+        Internal use only — the returned hash must never leave the auth layer.
+        """
+        if not isinstance(email, str) or not email.strip():
+            return None
+        try:
+            with self._pool.connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        f"""
+                        SELECT {_SELECT_COLUMNS}, password_hash
+                        FROM users
+                        WHERE lower(email) = lower(%s)
+                        LIMIT 1;
+                        """,
+                        (email.strip(),),
+                    )
+                    row = cur.fetchone()
+                    if row is None:
+                        return None
+                    return UserWithPassword(
+                        user=self._row_to_user(row[:8]),
+                        password_hash=row[8],
+                    )
+        except psycopg.Error as e:
+            raise UserStoreError(f"Database error loading user by email: {e}") from e
+
     def get_user(self, user_id: str) -> Optional[User]:
         """Retrieve a user by stable ID, or None when absent."""
         try:
@@ -217,4 +335,5 @@ __all__ = [
     "DuplicateUserError",
     "PostgresUserStore",
     "UserStoreError",
+    "UserWithPassword",
 ]

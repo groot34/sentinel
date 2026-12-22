@@ -14,6 +14,8 @@ from starlette.middleware import Middleware
 from starlette.routing import Route
 
 from api.auth import ApiKeyAuthMiddleware, AuthConfig, load_auth_config
+from api.auth_routes import login, logout, me as auth_me, register
+from api.session_auth import SessionAuthMiddleware, load_session_auth_config
 from api.errors import (
     concurrency_exception_handler,
     generic_exception_handler,
@@ -128,6 +130,9 @@ def create_app(
     api_key_user_id: Optional[str] = None,
     integration_store: Optional[IntegrationStore] = None,
     github_client: Optional[GitHubClient] = None,
+    allow_registration: Optional[bool] = None,
+    trusted_origins=None,
+    cookie_secure: Optional[bool] = None,
 ) -> Starlette:
     """Create and configure a Starlette API instance.
 
@@ -169,6 +174,15 @@ def create_app(
             startup, and the token is always resolved server-side. Ownership is
             transferred to the application: an injected client is closed on
             shutdown.
+        allow_registration: Enable public POST /auth/register. When None the
+            flag is read from SENTINEL_ALLOW_REGISTRATION (disabled by default).
+        trusted_origins: Origins allowed to make cookie-authenticated mutating
+            requests (CSRF). When None read from SENTINEL_TRUSTED_ORIGINS,
+            falling back to local-development defaults. Invalid entries fail
+            startup.
+        cookie_secure: Secure attribute on the session cookie. When None read
+            from SENTINEL_COOKIE_SECURE (default true — disable only for local
+            HTTP development).
 
     Returns:
         Configured Starlette application.
@@ -188,6 +202,13 @@ def create_app(
     routes = [
         Route("/health", endpoint=health, methods=["GET"]),
         Route("/ready", endpoint=readiness, methods=["GET"]),
+        # Cookie-session authentication (Mission 28.1.3.2). These endpoints
+        # implement their own credential checks and are exempt from the
+        # API-key guard (see AUTH_ENDPOINT_PATHS in api.auth).
+        Route("/auth/register", endpoint=register, methods=["POST"]),
+        Route("/auth/login", endpoint=login, methods=["POST"]),
+        Route("/auth/logout", endpoint=logout, methods=["POST"]),
+        Route("/auth/me", endpoint=auth_me, methods=["GET"]),
         Route("/incidents", endpoint=create_incident, methods=["POST"]),
         Route("/investigations", endpoint=create_investigation, methods=["POST"]),
         Route("/investigations", endpoint=list_investigations, methods=["GET"]),
@@ -281,17 +302,49 @@ def create_app(
         finally:
             await _shutdown_application(app)
 
+    # Session-auth stores (Mission 28.1.3.2): derived from the persistence
+    # pool when the repository (or integration store) is PostgreSQL-backed.
+    # Filesystem/in-memory deployments get store=None — session cookies then
+    # fail closed (invalid) rather than silently degrading identity.
+    _auth_pool = getattr(repository, "pool", None) if repository is not None else None
+    if _auth_pool is None and integration_store is not None:
+        _auth_pool = getattr(integration_store, "pool", None)
+    _user_store = _session_store = None
+    if _auth_pool is not None:
+        try:
+            from core.persistence.sessions import PostgresSessionStore
+            from core.persistence.users import PostgresUserStore
+
+            _user_store = PostgresUserStore(_auth_pool)
+            _session_store = PostgresSessionStore(_auth_pool)
+        except Exception:  # noqa: BLE001 - non-PG pools cannot back sessions
+            _user_store = _session_store = None
+
+    session_auth_config = load_session_auth_config(
+        session_store=_session_store,
+        user_store=_user_store,
+        allow_registration=allow_registration,
+        trusted_origins=trusted_origins,
+        cookie_secure=cookie_secure,
+    )
+
     app = Starlette(
         debug=False,
         routes=routes,
         exception_handlers=exception_handlers,
-        middleware=[Middleware(ApiKeyAuthMiddleware, config=auth_config)],
+        # SessionAuthMiddleware is listed FIRST so it is the outermost layer:
+        # it resolves the cookie principal before the API-key guard runs.
+        middleware=[
+            Middleware(SessionAuthMiddleware, config=session_auth_config),
+            Middleware(ApiKeyAuthMiddleware, config=auth_config),
+        ],
         lifespan=lifespan,
     )
 
     # Expose a redacted view: enablement state is introspectable, but the
     # secret is retained only inside the middleware, never on app.state.
     app.state.auth_config = auth_config.redacted()
+    app.state.session_auth = session_auth_config
     # Ownership identity configuration (Mission 28.1.2). None means "resolve
     # from the environment / built-in default" inside api.identity. Explicitly
     # supplied identities are validated up front so a malformed value fails

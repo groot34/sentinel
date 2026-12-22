@@ -322,6 +322,7 @@ class TestSchemaVerificationUnit:
             ("approval_snapshots",),
             ("github_integrations",),
             ("users",),
+            ("auth_sessions",),
         ]
         # 2. get_applied_versions
         applied = [("001_initial_schema",), ("002_outbox_schema",)]
@@ -354,6 +355,11 @@ class TestSchemaVerificationUnit:
         # 13. users indexes
         user_idxs = [(idx,) for idx in EXPECTED_TABLES["users"]["indexes"]]
 
+        # 14. auth_sessions columns
+        sess_cols = [(col,) for col in EXPECTED_TABLES["auth_sessions"]["columns"]]
+        # 15. auth_sessions indexes
+        sess_idxs = [(idx,) for idx in EXPECTED_TABLES["auth_sessions"]["indexes"]]
+
         mock_cur.fetchall.side_effect = [
             tables,
             applied,
@@ -368,6 +374,8 @@ class TestSchemaVerificationUnit:
             gh_idxs,
             user_cols,
             user_idxs,
+            sess_cols,
+            sess_idxs,
         ]
 
         report = verify_schema(mock_conn, raise_on_error=True)

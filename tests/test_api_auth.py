@@ -581,6 +581,14 @@ def test_every_non_safe_method_is_protected_by_default(incidents_root: Path):
                 continue
             materialised = _PATH_PARAM_RE.sub("probe", path)
             resp = client.request(method, materialised)
+            # /auth/* credential endpoints self-authenticate (cookie session,
+            # CSRF, rate limiting) and are exempt from the Bearer-key guard —
+            # they answer 403/401/404 depending on configuration, never 2xx.
+            if path.rstrip("/") in {"/auth/login", "/auth/register", "/auth/logout"}:
+                assert resp.status_code in (400, 401, 403, 404, 405, 429), (
+                    f"{method} {path} unexpectedly succeeded: {resp.status_code}"
+                )
+                continue
             assert resp.status_code == 401, f"{method} {path} was not protected"
             checked += 1
     assert checked >= 4  # /incidents, /investigations, .../resume, .../approval

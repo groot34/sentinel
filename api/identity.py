@@ -49,7 +49,7 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from api.auth import AUTHENTICATED_SCOPE_KEY
+from api.auth import AUTHENTICATED_SCOPE_KEY, SESSION_INVALID_SCOPE_KEY
 from api.errors import error_json_response
 from core.domain.state import InvestigationState
 from core.domain.user import (
@@ -133,6 +133,14 @@ def resolve_user_id(request: Request) -> str:
                 status_code=401, detail="Missing or invalid API credentials."
             )
         return resolved
+
+    # A session cookie was presented but failed validation (Mission 28.1.3.2).
+    # Fail closed: an invalid credential must never degrade to the development
+    # or API-key service identity.
+    if getattr(request.state, SESSION_INVALID_SCOPE_KEY, None) is True:
+        raise HTTPException(
+            status_code=401, detail="Missing or invalid API credentials."
+        )
 
     # 2/3. Configured deployment identity. The API key authenticates the
     # caller as a trusted client; SENTINEL_API_KEY_USER_ID names the service

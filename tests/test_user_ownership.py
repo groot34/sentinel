@@ -366,11 +366,12 @@ class TestMigration007Live:
     def test_backfill_legacy_investigations_and_connections(self, scratch_schema, tmp_path):
         conn, _ = scratch_schema
 
-        # Apply only 001-006 to simulate a pre-ownership database.
+        # Apply only 001-006 to simulate a pre-ownership database. Later
+        # ownership-dependent migrations (007+) are excluded as a group.
         legacy_dir = tmp_path / "legacy_sql"
         legacy_dir.mkdir()
         for f in SQL_DIR.glob("*.sql"):
-            if not f.name.startswith("007"):
+            if f.name[:3] <= "006":
                 shutil.copy(f, legacy_dir / f.name)
         apply_migrations(conn, sql_dir=legacy_dir)
 
@@ -391,9 +392,9 @@ class TestMigration007Live:
             )
             conn.commit()
 
-        # Now apply the full migration set: only 007 should be pending.
+        # Now apply the full migration set: only 007+ should be pending.
         applied = apply_migrations(conn, sql_dir=SQL_DIR)
-        assert applied == ["007_user_ownership"]
+        assert applied == ["007_user_ownership", "008_auth_sessions"]
 
         with conn.cursor() as cur:
             cur.execute(

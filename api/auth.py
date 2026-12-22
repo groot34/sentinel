@@ -72,6 +72,14 @@ SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 #: matched, so no unrelated route can become public through this check.
 PUBLIC_PATHS = frozenset({"/health", "/ready"})
 
+#: Credential endpoints that implement their own authentication (session
+#: cookie + CSRF + rate limiting, Mission 28.1.3.2). They are exempt from the
+#: Bearer requirement on *every* method — a login request cannot carry a
+#: session yet, and logout must stay reachable with an absent/expired cookie.
+#: The set is exact-match only; any other ``/auth/*`` route added later is
+#: still guarded by default.
+AUTH_ENDPOINT_PATHS = frozenset({"/auth/login", "/auth/register", "/auth/logout"})
+
 _BEARER_PREFIX = "bearer "
 
 _UNAUTHORIZED_DETAIL = "Missing or invalid API credentials."
@@ -83,6 +91,17 @@ _UNAUTHORIZED_DETAIL = "Missing or invalid API credentials."
 #: is enabled — so anonymous safe-method requests allowed through by
 #: ``protect_reads=False`` cannot inherit an authenticated identity.
 AUTHENTICATED_SCOPE_KEY = "sentinel_api_key_authenticated"
+
+#: Key written into ``scope["state"]`` by the session middleware (Mission
+#: 28.1.3.2) after a session cookie validates successfully. When present, the
+#: request carries an authenticated browser principal and the API-key guard
+#: must not demand a Bearer credential — the session *is* the credential.
+SESSION_AUTHENTICATED_SCOPE_KEY = "sentinel_session_authenticated"
+
+#: Key written into ``scope["state"]`` when a session cookie was presented but
+#: failed validation. ``api.identity`` fails closed on this marker so an
+#: invalid cookie can never fall back to the development or API-key identity.
+SESSION_INVALID_SCOPE_KEY = "sentinel_session_invalid"
 
 
 class AuthConfigurationError(Exception):
@@ -220,6 +239,11 @@ class ApiKeyAuthMiddleware:
                 return False
             # Safe methods are only guarded when read protection is explicitly on.
             return self.config.protect_reads
+        # The /auth/* credential endpoints authenticate themselves (cookie
+        # session, CSRF, rate limiting); demanding a Bearer key here would make
+        # login impossible for browser clients.
+        if scope.get("path", "").rstrip("/") in AUTH_ENDPOINT_PATHS:
+            return False
         return True
 
     @staticmethod
@@ -258,6 +282,15 @@ class ApiKeyAuthMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope.get("type") != "http" or not self.config.enabled:
+            await self.app(scope, receive, send)
+            return
+
+        # A request already authenticated by the session middleware (cookie
+        # session, Mission 28.1.3.2) is not an API-key caller: the session is
+        # the credential, so the Bearer requirement does not apply. The API-key
+        # authenticated signal is deliberately NOT set — identity resolution
+        # uses the session principal instead.
+        if scope.get("state", {}).get(SESSION_AUTHENTICATED_SCOPE_KEY) is True:
             await self.app(scope, receive, send)
             return
 

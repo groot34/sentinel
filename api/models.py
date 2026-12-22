@@ -1004,6 +1004,93 @@ class ListPullRequestsResponse(BaseModel):
     pull_requests: List[GitHubPullRequestResponse] = Field(default_factory=list)
 
 
+# ---------------------------------------------------------------------------
+# Authentication (Mission 28.1.3.2)
+# ---------------------------------------------------------------------------
+
+_EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}$")
+
+
+def _validate_auth_email(v: str) -> str:
+    """Normalise and validate a login/registration email address.
+
+    Emails are stored lower-cased so the case-insensitive unique index and
+    lookups agree. Only shape is checked here — deliverability is out of scope.
+    """
+    if not isinstance(v, str):
+        raise ValueError("email must be a string")
+    stripped = v.strip().lower()
+    if not stripped:
+        raise ValueError("email cannot be empty")
+    if len(stripped) > 255:
+        raise ValueError("email must be at most 255 characters")
+    if not _EMAIL_RE.match(stripped):
+        raise ValueError("email must be a valid address (local@domain)")
+    return stripped
+
+
+class RegisterRequest(BaseModel):
+    """Request schema for POST /auth/register.
+
+    ``extra="forbid"`` guarantees a client can never supply ``user_id``,
+    ``role`` or any other server-owned field.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str
+    password: str
+    display_name: Optional[str] = Field(default=None, max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def _check_email(cls, v: str) -> str:
+        return _validate_auth_email(v)
+
+
+class LoginRequest(BaseModel):
+    """Request schema for POST /auth/login."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str
+    password: str
+
+    @field_validator("email")
+    @classmethod
+    def _check_email(cls, v: str) -> str:
+        return _validate_auth_email(v)
+
+
+class AuthUserResponse(BaseModel):
+    """Safe public projection of a user — never carries password_hash,
+    token material, issuer/subject or other persistence internals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: str
+    email: Optional[str] = None
+    display_name: Optional[str] = None
+    role: str
+
+
+class AuthSessionInfoResponse(BaseModel):
+    """Safe session metadata returned by /auth/me."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    expires_at: str
+
+
+class AuthMeResponse(BaseModel):
+    """Response for GET /auth/me."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    user: AuthUserResponse
+    session: AuthSessionInfoResponse
+
+
 def _format_sse_event(
     event_type: str,
     data: Dict[str, Any],

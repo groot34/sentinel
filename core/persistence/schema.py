@@ -183,8 +183,22 @@ EXPECTED_TABLES = {
             "role",
             "created_at",
             "disabled_at",
+            "password_hash",
         },
-        "indexes": {"idx_users_issuer_subject"},
+        "indexes": {"idx_users_issuer_subject", "idx_users_email_unique"},
+    },
+    "auth_sessions": {
+        "columns": {
+            "token_hash",
+            "user_id",
+            "created_at",
+            "last_seen_at",
+            "expires_at",
+            "revoked_at",
+            "ip_address",
+            "user_agent",
+        },
+        "indexes": {"idx_auth_sessions_user_id", "idx_auth_sessions_expires_at"},
     },
 }
 
