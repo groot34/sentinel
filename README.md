@@ -379,6 +379,9 @@ Sentinel:   10/10 diagnosed   10/10 verified
 Benchmark artefacts: `eval/results_baseline.csv`, `eval/baseline_summary.json`,
 `eval/final_comparison.csv`, `eval/final_summary.json`.
 
+For commands, metric definitions, label format and benchmarking provenance
+see [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
 ---
 
 ## 8. Hot Take
