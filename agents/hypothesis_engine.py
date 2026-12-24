@@ -16,7 +16,7 @@ import jsonschema
 
 from core.knowledge.reference import format_reference_block
 from core.llm import (
-    GroqLLMClient,
+    BaseLLMProvider,
     LLMError,
     LLMJSONParseError,
     get_llm_client,
@@ -165,7 +165,7 @@ def _validate_output(
 class HypothesisEngine:
     """Generates 1–4 falsifiable hypotheses from evidence bundles."""
 
-    def __init__(self, llm_client: Optional[GroqLLMClient] = None) -> None:
+    def __init__(self, llm_client: Optional[BaseLLMProvider] = None) -> None:
         self.llm_client = llm_client or get_llm_client()
         self.schema = load_hypothesis_schema()
 

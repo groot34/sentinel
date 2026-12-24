@@ -1,0 +1,19 @@
+{
+  "mode": "probe",
+  "incident": "inc_01_n_plus_one_query",
+  "provider": "huggingface",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "device": "cpu",
+  "torch_dtype": "auto",
+  "elapsed_seconds": 1422.56,
+  "peak_rss_mb": 3068.9,
+  "token_usage": {
+    "prompt_tokens": 1599,
+    "completion_tokens": 922,
+    "total_tokens": 2521,
+    "llm_calls": 1
+  },
+  "evidence_count": 7,
+  "summary": "Multiple errors and warnings related to database queries and HTTP requests, including timeouts and pool exhaustion.",
+  "note": "Reconstructed after the original probe artefact was overwritten by the 0.5B probe before model-scoped filenames were added. Values are the observed measurements from the Mission 34 run."
+}

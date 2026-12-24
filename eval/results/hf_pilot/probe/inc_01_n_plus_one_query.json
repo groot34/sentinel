@@ -1,0 +1,24 @@
+{
+  "mode": "probe",
+  "incident": "inc_01_n_plus_one_query",
+  "provider": "huggingface",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "device": "cpu",
+  "torch_dtype": "auto",
+  "elapsed_seconds": 527.66,
+  "peak_rss_mb": 1471.9,
+  "token_usage": {
+    "prompt_tokens": 1599,
+    "completion_tokens": 1062,
+    "total_tokens": 2661,
+    "llm_calls": 1
+  },
+  "evidence_count": 7,
+  "summary": "Observations show multiple types of errors, warnings, and context clues in the logs.",
+  "result_keys": [
+    "agent",
+    "evidence",
+    "incident_id",
+    "summary"
+  ]
+}

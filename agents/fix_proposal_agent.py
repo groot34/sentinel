@@ -27,7 +27,7 @@ from agents.fix_tools import (
 )
 from core.knowledge.reference import format_reference_block
 from core.llm import (
-    GroqLLMClient,
+    BaseLLMProvider,
     LLMError,
     LLMJSONParseError,
     get_llm_client,
@@ -281,7 +281,7 @@ class FixProposalAgent:
 
     HUMAN_APPROVAL_NOTICE = HUMAN_APPROVAL_NOTICE
 
-    def __init__(self, llm_client: Optional[GroqLLMClient] = None) -> None:
+    def __init__(self, llm_client: Optional[BaseLLMProvider] = None) -> None:
         self.llm_client = llm_client or get_llm_client()
         self._schema = _load_fix_schema()
 

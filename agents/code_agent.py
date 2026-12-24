@@ -15,7 +15,7 @@ import jsonschema
 
 from agents.code_tools import collect_candidate_evidence
 from core.llm import (
-    GroqLLMClient,
+    BaseLLMProvider,
     LLMConfigurationError,
     LLMError,
     LLMJSONParseError,
@@ -35,7 +35,7 @@ def load_code_agent_schema() -> Dict[str, Any]:
 class CodeAgent:
     """Specialized evidence agent for source code and git diffs."""
 
-    def __init__(self, llm_client: Optional[GroqLLMClient] = None) -> None:
+    def __init__(self, llm_client: Optional[BaseLLMProvider] = None) -> None:
         self.llm_client = llm_client or get_llm_client()
         self.schema = load_code_agent_schema()
 

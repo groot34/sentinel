@@ -1,0 +1,706 @@
+{
+  "mode": "incident",
+  "incident": "inc_01_n_plus_one_query",
+  "provider": "huggingface",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "elapsed_seconds": 3206.16,
+  "peak_rss_mb": 3565.4,
+  "token_usage": {
+    "prompt_tokens": 8701,
+    "completion_tokens": 3558,
+    "total_tokens": 12259,
+    "llm_calls": 4
+  },
+  "verdict": "INCORRECT",
+  "record": {
+    "incident_id": "inc_01_n_plus_one_query",
+    "baseline_verdict": "CORRECT",
+    "sentinel_verdict": "INCORRECT",
+    "baseline_correct": true,
+    "sentinel_correct": false,
+    "sentinel_verified": false,
+    "sentinel_confirmed_hypotheses": 0,
+    "sentinel_fix_proposals": 0,
+    "baseline_latency_seconds": 2.953,
+    "sentinel_latency_seconds": 3205.907,
+    "baseline_tokens": 3132,
+    "sentinel_tokens": 9334,
+    "baseline_llm_calls": 1,
+    "sentinel_llm_calls": 3,
+    "sentinel_status": "PARTIAL",
+    "sentinel_hypotheses_total": 0,
+    "sentinel_hypotheses_rejected": 0,
+    "sentinel_hypotheses_inconclusive": 0,
+    "notes": "pipeline partial (some stages failed)",
+    "_sentinel_root_cause": "",
+    "_sentinel_verdict_explanation": "No root-cause claim could be extracted from the pipeline.",
+    "_sentinel_error": "",
+    "_orchestrator_result": {
+      "incident_id": "inc_01_n_plus_one_query",
+      "pipeline_status": "PARTIAL",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "llm_call_count": 3,
+      "prompt_tokens": 6145,
+      "completion_tokens": 3189,
+      "total_tokens": 9334,
+      "stages": {
+        "logs": {
+          "status": "SUCCEEDED",
+          "llm_calls": 1,
+          "prompt_tokens": 1599,
+          "completion_tokens": 922,
+          "total_tokens": 2521,
+          "output": {
+            "incident_id": "inc_01_n_plus_one_query",
+            "agent": "logs_agent",
+            "summary": "Multiple errors and warnings related to database queries and HTTP requests, including timeouts and pool exhaustion.",
+            "evidence": [
+              {
+                "evidence_id": "EV-LOG-001",
+                "source": "logs",
+                "reference": "logs/application.log:6",
+                "timestamp": "2026-08-28T14:08:45Z",
+                "type": "warning",
+                "excerpt": "2026-08-28T14:08:45Z WARN [order-service] [http-worker-1] GET /api/v1/orders/bulk?page=2 200 OK - 890ms (queries: 250)",
+                "interpretation": "Error in fetching orders due to slow response."
+              },
+              {
+                "evidence_id": "EV-LOG-002",
+                "source": "logs",
+                "reference": "logs/application.log:7",
+                "timestamp": "2026-08-28T14:09:12Z",
+                "type": "warning",
+                "excerpt": "2026-08-28T14:09:12Z WARN [order-service] [db-pool] Query pool latency exceeding threshold: 450ms avg wait",
+                "interpretation": "Pool latency exceeds threshold causing delays."
+              },
+              {
+                "evidence_id": "EV-LOG-003",
+                "source": "logs",
+                "reference": "logs/application.log:8",
+                "timestamp": "2026-08-28T14:10:05Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:10:05Z ERROR [order-service] [http-worker-4] GET /api/v1/orders/bulk?page=3 504 GATEWAY_TIMEOUT - 10002ms (queries executed: 184 before timeout)",
+                "interpretation": "HTTP request timed out due to long processing time."
+              },
+              {
+                "evidence_id": "EV-LOG-004",
+                "source": "logs",
+                "reference": "logs/application.log:9",
+                "timestamp": "2026-08-28T14:10:30Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:10:30Z ERROR [order-service] [db-pool] Pool exhausted: 20/20 active connections held by bulk order serializer",
+                "interpretation": "Database connection pool exhausted leading to service degradation."
+              },
+              {
+                "evidence_id": "EV-LOG-005",
+                "source": "logs",
+                "reference": "logs/application.log:10",
+                "timestamp": "2026-08-28T14:11:00Z",
+                "type": "warning",
+                "excerpt": "2026-08-28T14:11:00Z WARN [order-service] [network-monitor] TCP retransmissions observed on replica bond0 (packet_loss=0.01%) - distractor",
+                "interpretation": "Network issues observed but unrelated to the main issue."
+              },
+              {
+                "evidence_id": "EV-LOG-006",
+                "source": "logs",
+                "reference": "logs/application.log:11",
+                "timestamp": "2026-08-28T14:12:15Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:12:15Z ERROR [order-service] [http-worker-2] GET /api/v1/orders/1002 500 INTERNAL_SERVER_ERROR - TimeoutAcquiringConnection: pool empty",
+                "interpretation": "Service degradation due to empty pool after timeout."
+              },
+              {
+                "evidence_id": "EV-LOG-007",
+                "source": "logs",
+                "reference": "logs/application.log:12",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:15:00Z ERROR [order-service] [http-worker-1] Healthcheck degraded: DB query queue depth = 142",
+                "interpretation": "Health check degraded due to high query queue depth."
+              }
+            ]
+          }
+        },
+        "metrics": {
+          "status": "SUCCEEDED",
+          "llm_calls": 1,
+          "prompt_tokens": 3261,
+          "completion_tokens": 1977,
+          "total_tokens": 5238,
+          "output": {
+            "incident_id": "inc_01_n_plus_one_query",
+            "agent": "metrics_agent",
+            "summary": "The system experienced significant spikes in latency, database queries per request, active database connections, error rate, and CPU usage during the specified time frame.",
+            "evidence": [
+              {
+                "evidence_id": "EV-MET-001",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 9",
+                "timestamp": "2026-08-28T14:12:00Z",
+                "metric": "latency_p95_ms",
+                "value": 10000.0,
+                "type": "spike",
+                "interpretation": "A spike in latency indicates network or server performance degradation."
+              },
+              {
+                "evidence_id": "EV-MET-002",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 7",
+                "timestamp": "2026-08-28T14:10:00Z",
+                "metric": "db_queries_per_req",
+                "value": 250.0,
+                "type": "spike",
+                "interpretation": "An increase in database queries per request suggests higher load on the backend."
+              },
+              {
+                "evidence_id": "EV-MET-003",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 8",
+                "timestamp": "2026-08-28T14:11:00Z",
+                "metric": "db_cpu_percent",
+                "value": 99.1,
+                "type": "spike",
+                "interpretation": "High CPU usage indicates resource contention or potential hardware issues."
+              },
+              {
+                "evidence_id": "EV-MET-004",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "error_rate_pct",
+                "value": 78.1,
+                "type": "spike",
+                "interpretation": "An increase in error rate points to increased failures or bugs in the application logic."
+              },
+              {
+                "evidence_id": "EV-MET-005",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 7",
+                "timestamp": "2026-08-28T14:10:00Z",
+                "metric": "active_db_connections",
+                "value": 20.0,
+                "type": "spike",
+                "interpretation": "A rise in active database connections could indicate overloading or misconfiguration."
+              },
+              {
+                "evidence_id": "EV-MET-006",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 5",
+                "timestamp": "2026-08-28T14:07:00Z",
+                "metric": "req_per_sec",
+                "value": 52.1,
+                "type": "spike",
+                "interpretation": "A surge in requests per second may be due to an unexpected influx of traffic."
+              },
+              {
+                "evidence_id": "EV-MET-007",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "req_per_sec",
+                "value": 35.0,
+                "type": "drop",
+                "interpretation": "A drop in requests per second could be caused by throttling or temporary service disruption."
+              },
+              {
+                "evidence_id": "EV-MET-008",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "db_cpu_percent",
+                "value": 99.0,
+                "type": "threshold",
+                "interpretation": "A threshold breach in CPU usage indicates critical resource exhaustion."
+              },
+              {
+                "evidence_id": "EV-MET-009",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 8",
+                "timestamp": "2026-08-28T14:11:00Z",
+                "metric": "db_cpu_percent",
+                "value": 99.1,
+                "type": "period_change",
+                "interpretation": "A change in CPU usage pattern suggests fluctuating workload distribution."
+              },
+              {
+                "evidence_id": "EV-MET-010",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "error_rate_pct",
+                "value": 78.1,
+                "type": "period_change",
+                "interpretation": "A shift in error rate indicates changes in user behavior or application errors."
+              },
+              {
+                "evidence_id": "EV-MET-011",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "active_db_connections~db_cpu_percent",
+                "value": 0.996675266278448,
+                "type": "correlation",
+                "interpretation": "There's a strong positive correlation between active database connections and CPU utilization, indicating high demand."
+              },
+              {
+                "evidence_id": "EV-MET-012",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "db_queries_per_req~db_cpu_percent",
+                "value": 0.9733594034700669,
+                "type": "correlation",
+                "interpretation": "There's a moderate positive correlation between database queries per request and CPU utilization, suggesting efficient query processing."
+              },
+              {
+                "evidence_id": "EV-MET-013",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "latency_p95_ms~error_rate_pct",
+                "value": 0.9555315012990383,
+                "type": "correlation",
+                "interpretation": "There's a weak negative correlation between latency and error rate, implying better performance under stress conditions."
+              },
+              {
+                "evidence_id": "EV-MET-014",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "db_queries_per_req~active_db_connections",
+                "value": 0.9539356054761096,
+                "type": "correlation",
+                "interpretation": "There's a moderate positive correlation between database queries per request and active database connections, showing good scalability."
+              },
+              {
+                "evidence_id": "EV-MET-015",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "error_rate_pct~req_per_sec",
+                "value": -0.9061195516635708,
+                "type": "correlation",
+                "interpretation": "There's a strong negative correlation between error rate and requests per second, indicating improved fault tolerance."
+              }
+            ]
+          }
+        },
+        "code": {
+          "status": "SUCCEEDED",
+          "llm_calls": 1,
+          "prompt_tokens": 1285,
+          "completion_tokens": 290,
+          "total_tokens": 1575,
+          "output": {
+            "incident_id": "inc_01_n_plus_one_query",
+            "agent": "code_agent",
+            "summary": "The added code introduces an unnecessary loop inside the query function, which can lead to unexpected behavior.",
+            "evidence": [
+              {
+                "evidence_id": "EV-CODE-001",
+                "source": "git_diff",
+                "reference": "git_diff.patch:hunk 1",
+                "type": "added_code",
+                "excerpt": "+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+                "interpretation": "This new loop adds complexity to the existing logic."
+              },
+              {
+                "evidence_id": "EV-CODE-002",
+                "source": "git_diff",
+                "reference": "git_diff.patch:hunk 1",
+                "type": "removed_code",
+                "excerpt": "-            \"item_count\": len(order.items)",
+                "interpretation": "Removing the redundant `len(order.items)` check simplifies the function."
+              }
+            ]
+          }
+        },
+        "evidence_fusion": {
+          "status": "SUCCEEDED",
+          "llm_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "output": {
+            "incident_id": "inc_01_n_plus_one_query",
+            "evidence": [
+              {
+                "evidence_id": "EV-LOG-001",
+                "source": "logs",
+                "reference": "logs/application.log:6",
+                "timestamp": "2026-08-28T14:08:45Z",
+                "type": "warning",
+                "excerpt": "2026-08-28T14:08:45Z WARN [order-service] [http-worker-1] GET /api/v1/orders/bulk?page=2 200 OK - 890ms (queries: 250)",
+                "interpretation": "Error in fetching orders due to slow response."
+              },
+              {
+                "evidence_id": "EV-LOG-002",
+                "source": "logs",
+                "reference": "logs/application.log:7",
+                "timestamp": "2026-08-28T14:09:12Z",
+                "type": "warning",
+                "excerpt": "2026-08-28T14:09:12Z WARN [order-service] [db-pool] Query pool latency exceeding threshold: 450ms avg wait",
+                "interpretation": "Pool latency exceeds threshold causing delays."
+              },
+              {
+                "evidence_id": "EV-LOG-003",
+                "source": "logs",
+                "reference": "logs/application.log:8",
+                "timestamp": "2026-08-28T14:10:05Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:10:05Z ERROR [order-service] [http-worker-4] GET /api/v1/orders/bulk?page=3 504 GATEWAY_TIMEOUT - 10002ms (queries executed: 184 before timeout)",
+                "interpretation": "HTTP request timed out due to long processing time."
+              },
+              {
+                "evidence_id": "EV-LOG-004",
+                "source": "logs",
+                "reference": "logs/application.log:9",
+                "timestamp": "2026-08-28T14:10:30Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:10:30Z ERROR [order-service] [db-pool] Pool exhausted: 20/20 active connections held by bulk order serializer",
+                "interpretation": "Database connection pool exhausted leading to service degradation."
+              },
+              {
+                "evidence_id": "EV-LOG-005",
+                "source": "logs",
+                "reference": "logs/application.log:10",
+                "timestamp": "2026-08-28T14:11:00Z",
+                "type": "warning",
+                "excerpt": "2026-08-28T14:11:00Z WARN [order-service] [network-monitor] TCP retransmissions observed on replica bond0 (packet_loss=0.01%) - distractor",
+                "interpretation": "Network issues observed but unrelated to the main issue."
+              },
+              {
+                "evidence_id": "EV-LOG-006",
+                "source": "logs",
+                "reference": "logs/application.log:11",
+                "timestamp": "2026-08-28T14:12:15Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:12:15Z ERROR [order-service] [http-worker-2] GET /api/v1/orders/1002 500 INTERNAL_SERVER_ERROR - TimeoutAcquiringConnection: pool empty",
+                "interpretation": "Service degradation due to empty pool after timeout."
+              },
+              {
+                "evidence_id": "EV-LOG-007",
+                "source": "logs",
+                "reference": "logs/application.log:12",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "type": "error",
+                "excerpt": "2026-08-28T14:15:00Z ERROR [order-service] [http-worker-1] Healthcheck degraded: DB query queue depth = 142",
+                "interpretation": "Health check degraded due to high query queue depth."
+              },
+              {
+                "evidence_id": "EV-MET-001",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 9",
+                "timestamp": "2026-08-28T14:12:00Z",
+                "metric": "latency_p95_ms",
+                "value": 10000.0,
+                "type": "spike",
+                "interpretation": "A spike in latency indicates network or server performance degradation."
+              },
+              {
+                "evidence_id": "EV-MET-002",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 7",
+                "timestamp": "2026-08-28T14:10:00Z",
+                "metric": "db_queries_per_req",
+                "value": 250.0,
+                "type": "spike",
+                "interpretation": "An increase in database queries per request suggests higher load on the backend."
+              },
+              {
+                "evidence_id": "EV-MET-003",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 8",
+                "timestamp": "2026-08-28T14:11:00Z",
+                "metric": "db_cpu_percent",
+                "value": 99.1,
+                "type": "spike",
+                "interpretation": "High CPU usage indicates resource contention or potential hardware issues."
+              },
+              {
+                "evidence_id": "EV-MET-004",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "error_rate_pct",
+                "value": 78.1,
+                "type": "spike",
+                "interpretation": "An increase in error rate points to increased failures or bugs in the application logic."
+              },
+              {
+                "evidence_id": "EV-MET-005",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 7",
+                "timestamp": "2026-08-28T14:10:00Z",
+                "metric": "active_db_connections",
+                "value": 20.0,
+                "type": "spike",
+                "interpretation": "A rise in active database connections could indicate overloading or misconfiguration."
+              },
+              {
+                "evidence_id": "EV-MET-006",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 5",
+                "timestamp": "2026-08-28T14:07:00Z",
+                "metric": "req_per_sec",
+                "value": 52.1,
+                "type": "spike",
+                "interpretation": "A surge in requests per second may be due to an unexpected influx of traffic."
+              },
+              {
+                "evidence_id": "EV-MET-007",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "req_per_sec",
+                "value": 35.0,
+                "type": "drop",
+                "interpretation": "A drop in requests per second could be caused by throttling or temporary service disruption."
+              },
+              {
+                "evidence_id": "EV-MET-008",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "db_cpu_percent",
+                "value": 99.0,
+                "type": "threshold",
+                "interpretation": "A threshold breach in CPU usage indicates critical resource exhaustion."
+              },
+              {
+                "evidence_id": "EV-MET-009",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 8",
+                "timestamp": "2026-08-28T14:11:00Z",
+                "metric": "db_cpu_percent",
+                "value": 99.1,
+                "type": "period_change",
+                "interpretation": "A change in CPU usage pattern suggests fluctuating workload distribution."
+              },
+              {
+                "evidence_id": "EV-MET-010",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv:row 10",
+                "timestamp": "2026-08-28T14:15:00Z",
+                "metric": "error_rate_pct",
+                "value": 78.1,
+                "type": "period_change",
+                "interpretation": "A shift in error rate indicates changes in user behavior or application errors."
+              },
+              {
+                "evidence_id": "EV-MET-011",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "active_db_connections~db_cpu_percent",
+                "value": 0.996675266278448,
+                "type": "correlation",
+                "interpretation": "There's a strong positive correlation between active database connections and CPU utilization, indicating high demand."
+              },
+              {
+                "evidence_id": "EV-MET-012",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "db_queries_per_req~db_cpu_percent",
+                "value": 0.9733594034700669,
+                "type": "correlation",
+                "interpretation": "There's a moderate positive correlation between database queries per request and CPU utilization, suggesting efficient query processing."
+              },
+              {
+                "evidence_id": "EV-MET-013",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "latency_p95_ms~error_rate_pct",
+                "value": 0.9555315012990383,
+                "type": "correlation",
+                "interpretation": "There's a weak negative correlation between latency and error rate, implying better performance under stress conditions."
+              },
+              {
+                "evidence_id": "EV-MET-014",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "db_queries_per_req~active_db_connections",
+                "value": 0.9539356054761096,
+                "type": "correlation",
+                "interpretation": "There's a moderate positive correlation between database queries per request and active database connections, showing good scalability."
+              },
+              {
+                "evidence_id": "EV-MET-015",
+                "source": "metrics",
+                "reference": "metrics/metrics.csv",
+                "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+                "metric": "error_rate_pct~req_per_sec",
+                "value": -0.9061195516635708,
+                "type": "correlation",
+                "interpretation": "There's a strong negative correlation between error rate and requests per second, indicating improved fault tolerance."
+              },
+              {
+                "evidence_id": "EV-CODE-001",
+                "source": "git_diff",
+                "reference": "git_diff.patch:hunk 1",
+                "type": "added_code",
+                "excerpt": "+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+                "interpretation": "This new loop adds complexity to the existing logic."
+              },
+              {
+                "evidence_id": "EV-CODE-002",
+                "source": "git_diff",
+                "reference": "git_diff.patch:hunk 1",
+                "type": "removed_code",
+                "excerpt": "-            \"item_count\": len(order.items)",
+                "interpretation": "Removing the redundant `len(order.items)` check simplifies the function."
+              }
+            ],
+            "evidence_ids": [
+              "EV-CODE-001",
+              "EV-CODE-002",
+              "EV-LOG-001",
+              "EV-LOG-002",
+              "EV-LOG-003",
+              "EV-LOG-004",
+              "EV-LOG-005",
+              "EV-LOG-006",
+              "EV-LOG-007",
+              "EV-MET-001",
+              "EV-MET-002",
+              "EV-MET-003",
+              "EV-MET-004",
+              "EV-MET-005",
+              "EV-MET-006",
+              "EV-MET-007",
+              "EV-MET-008",
+              "EV-MET-009",
+              "EV-MET-010",
+              "EV-MET-011",
+              "EV-MET-012",
+              "EV-MET-013",
+              "EV-MET-014",
+              "EV-MET-015"
+            ],
+            "sources": {
+              "logs": true,
+              "metrics": true,
+              "code": true
+            }
+          }
+        },
+        "hypotheses": {
+          "status": "FAILED",
+          "llm_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "error": "ValidationError: Additional properties are not allowed ('knowledge_references' was unexpected)\n\nFailed validating 'additionalProperties' in schema:\n    {'$schema': 'http://json-schema.org/draft-07/schema#',\n     'title': 'HypothesisEngineOutput',\n     'type': 'object',\n     'required': ['incident_id', 'hypotheses'],\n     'properties': {'incident_id': {'type': 'string',\n                                    'description': 'Identifier of the '\n                                                   'incident under '\n                                                   'investigation.'},\n                    'hypotheses': {'type': 'array',\n                                   'minItems': 1,\n                                   'maxItems': 4,\n                                   'items': {'type': 'object',\n                                             'required': ['hypothesis_id',\n                                                          'claim',\n                                                          'evidence_ids',\n                                                          'supporting_reasoning',\n                                                          'falsification_criteria',\n                                                          'verification_plan'],\n                                             'properties': {'hypothesis_id': {'type': 'string',\n                                                                              'pattern': '^HYP-[0-9]{3}$',\n                                                                              'description': 'Unique '\n                                                                                             'hypothesis '\n                                                                                             'identifier, '\n                                                                                             'e.g. '\n                                                                                             'HYP-001.'},\n                                                            'claim': {'type': 'string',\n                                                                      'minLength': 1,\n                                                                      'description': 'Specific, '\n                                                                                     'falsifiable '\n                                                                                     'statement '\n                                                                                     'of '\n                                                                                     'a '\n                                                                                     'candidate '\n                                                                                     'root '\n                                                                                     'cause.'},\n                                                            'evidence_ids': {'type': 'array',\n                                                                             'minItems': 1,\n                                                                             'uniqueItems': True,\n                                                                             'items': {'type': 'string'},\n                                                                             'description': 'Evidence '\n                                                                                            'IDs '\n                                                                                            'that '\n                                                                                            'directly '\n                                                                                            'support '\n                                                                                            'this '\n                                                                                            'claim.'},\n                                                            'supporting_reasoning': {'type': 'string',\n                                                                                     'minLength': 1,\n                                                                                     'description': 'Narrative '\n                                                                                                    'explanation '\n                                                                                                    'linking '\n                                                                                                    'the '\n                                                                                                    'cited '\n                                                                                                    'evidence '\n                                                                                                    'to '\n                                                                                                    'the '\n                                                                                                    'claim.'},\n                                                            'falsification_criteria': {'type': 'array',\n                                                                                       'minItems': 1,\n                                                                                       'items': {'type': 'string'},\n                                                                                       'description': 'Concrete '\n                                                                                                      'conditions '\n                                                                                                      'that, '\n                                                                                                      'if '\n                                                                                                      'observed, '\n                                                                                                      'would '\n                                                                                                      'disprove '\n                                                                                                      'the '\n                                                                                                      'hypothesis.'},\n                                                            'verification_plan': {'type': 'array',\n                                                                                  'minItems': 1,\n                                                                                  'items': {'type': 'string'},\n                                                                                  'description': 'Ordered '\n                                                                                                 'list '\n                                                                                                 'of '\n                                                                                                 'concrete '\n                                                                                                 'verification '\n                                                                                                 'steps '\n                                                                                                 'to '\n                                                                                                 'test '\n                                                                                                 'the '\n                                                                                                 'hypothesis. '\n                                                                                                 'Each '\n                                                                                                 'step '\n                                                                                                 'must '\n                                                                                                 'name '\n                                                                                                 'a '\n                                                                                                 'concrete '\n                                                                                                 'incident '\n                                                                                                 'artifact '\n                                                                                                 'to '\n                                                                                                 'inspect '\n                                                                                                 '(source '\n                                                                                                 'file, '\n                                                                                                 'metric, '\n                                                                                                 'log '\n                                                                                                 'pattern, '\n                                                                                                 'git_diff/migration, '\n                                                                                                 'or '\n                                                                                                 'supplied '\n                                                                                                 'evidence '\n                                                                                                 'ID) '\n                                                                                                 'and '\n                                                                                                 'the '\n                                                                                                 'observable '\n                                                                                                 'that '\n                                                                                                 'would '\n                                                                                                 'confirm '\n                                                                                                 'or '\n                                                                                                 'falsify '\n                                                                                                 'the '\n                                                                                                 'claim.'},\n                                                            'causal_role': {'type': 'string',\n                                                                            'enum': ['root_cause',\n                                                                                     'contributing_factor',\n                                                                                     'symptom'],\n                                                                            'description': 'Optional. '\n                                                                                           'Whether '\n                                                                                           'this '\n                                                                                           'hypothesis '\n                                                                                           'claims '\n                                                                                           'the '\n                                                                                           'upstream '\n                                                                                           'root '\n                                                                                           'cause, '\n                                                                                           'a '\n                                                                                           'contributing '\n                                                                                           'mechanism, '\n                                                                                           'or '\n                                                                                           'a '\n                                                                                           'downstream '\n                                                                                           'symptom. '\n                                                                                           'Verification '\n                                                                                           'confirms '\n                                                                                           'the '\n                                                                                           'mechanism '\n                                                                                           'only; '\n                                                                                           'causal '\n                                                                                           'role '\n                                                                                           'is '\n                                                                                           'a '\n                                                                                           'hypothesis-level '\n                                                                                           'label, '\n                                                                                           'not '\n                                                                                           'a '\n                                                                                           'verification '\n                                                                                           'result.'},\n                                                            'knowledge_references': {'type': 'array',\n                                                                                     'items': {'type': 'string'},\n                                                                                     'description': 'Optional. '\n                                                                                                    'URIs '\n                                                                                                    'of '\n                                                                                                    'supplied '\n                                                                                                    'reference-knowledge '\n                                                                                                    'documents '\n                                                                                                    'that '\n                                                                                                    'informed '\n                                                                                                    'this '\n                                                                                                    'hypothesis. '\n                                                                                                    'Must '\n                                                                                                    'be '\n                                                                                                    'a '\n                                                                                                    'subset '\n                                                                                                    'of '\n                                                                                                    'the '\n                                                                                                    'references '\n                                                                                                    'actually '\n                                                                                                    'supplied; '\n                                                                                                    'citations '\n                                                                                                    'are '\n                                                                                                    'context '\n                                                                                                    'metadata, '\n                                                                                                    'never '\n                                                                                                    'incident '\n                                                                                                    'evidence.'}},\n                                             'additionalProperties': False}}},\n     'additionalProperties': False}\n\nOn instance:\n    {'incident_id': 'inc_01_n_plus_one_query',\n     'hypotheses': [{'hypothesis_id': 'HYP-001',\n                     'claim': 'The addition of unnecessary loops in the '\n                              'codebase causes excessive computation and '\n                              'leads to performance degradation.',\n                     'evidence_ids': ['EV-CODE-001'],\n                     'supporting_reasoning': 'The new loop introduces '\n                                             'additional computations '\n                                             'without adding value, '\n                                             'potentially slowing down the '\n                                             'system.',\n                     'falsification_criteria': ['A reduction in the number '\n                                                'of operations performed '\n                                                'by the codebase'],\n                     'verification_plan': ['Cross-check the evidence chain '\n                                           'for the supplied IDs.']},\n                    {'hypothesis_id': 'HYP-002',\n                     'claim': 'The removal of redundant checks in the '\n                              'codebase improves efficiency and reduces '\n                              'overhead.',\n                     'evidence_ids': ['EV-CODE-002'],\n                     'supporting_reasoning': 'Eliminating the redundant '\n                                             'check simplifies the code '\n                                             'and removes unnecessary '\n                                             'computational steps.',\n                     'falsification_criteria': ['No decrease in metrics '\n                                                'such as error rate or '\n                                                'database queries per '\n                                                'request'],\n                     'verification_plan': ['Cross-check the evidence chain '\n                                           'for the supplied IDs.']}],\n     'knowledge_references': []}"
+        },
+        "verification": {
+          "status": "SKIPPED",
+          "llm_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "error": "Hypothesis stage failed; cannot verify."
+        },
+        "fix_proposals": {
+          "status": "SKIPPED",
+          "llm_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "approvals": {
+          "status": "SKIPPED",
+          "llm_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "summary": {
+        "confirmed_hypotheses": 0,
+        "rejected_hypotheses": 0,
+        "inconclusive_hypotheses": 0,
+        "proposals_generated": 0,
+        "proposals_approved": 0,
+        "proposals_rejected": 0
+      },
+      "error": null
+    },
+    "_quality": {
+      "eval_version": "m31-quality-v1",
+      "labels_dataset_version": "incident-labels-v1",
+      "incident_id": "inc_01_n_plus_one_query",
+      "has_labels": true,
+      "pipeline_status": "PARTIAL",
+      "hypotheses": {
+        "total": 0,
+        "with_verdict": 0,
+        "verification_coverage": null,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 0,
+        "unverified": 0,
+        "expected_labels_total": 1,
+        "expected_labels_covered": 0,
+        "expected_coverage": 0.0,
+        "confirmed_precision": null,
+        "distractor_confirmed": 0,
+        "distractor_confirmed_ids": [],
+        "unsupported_confirmed": 0,
+        "unsupported_confirmed_ids": [],
+        "label_agreement_rate": 0.5,
+        "label_outcomes": [
+          {
+            "label": "rc-nplus1-loop",
+            "kind": "expected_confirmed",
+            "outcome": "not_generated",
+            "agrees": false
+          },
+          {
+            "label": "distractor-network",
+            "kind": "expected_rejected",
+            "outcome": "not_generated",
+            "agrees": true
+          }
+        ],
+        "rows": []
+      },
+      "verification": {
+        "results_total": 0,
+        "checks_total": 0,
+        "checks_with_evidence": 0,
+        "legacy_checks": 0,
+        "legacy_decided_results": 0,
+        "verdicts": {
+          "CONFIRMED": 0,
+          "REJECTED": 0,
+          "INCONCLUSIVE": 0
+        }
+      },
+      "evidence_citations": {
+        "evidence_items": 24,
+        "cited_total": 0,
+        "cited_valid": 0,
+        "cited_invalid": [],
+        "citation_precision": null,
+        "by_channel": {
+          "hypotheses": 0,
+          "verification": 0,
+          "proposals": 0
+        }
+      },
+      "operational": {
+        "llm_call_count": 3,
+        "prompt_tokens": 6145,
+        "completion_tokens": 3189,
+        "total_tokens": 9334,
+        "stage_failures": 1,
+        "cache_hits": 0,
+        "latency_seconds": 3205.907
+      }
+    },
+    "_run_id": null
+  }
+}

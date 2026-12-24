@@ -1,0 +1,14 @@
+# Optional experimental dependencies for local Hugging Face inference.
+#
+# NOT installed by the default setup — only needed when running Sentinel with
+# SENTINEL_LLM_PROVIDER=hf (see docs/EVALUATION.md, "Experimental local
+# models"). Groq remains the default provider and does not require these.
+#
+# torch is large (~2 GB+); pick the CPU wheel on machines without CUDA:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# then:
+#   pip install -r requirements-hf.txt
+#
+# Floors only — these are experiment deps, not part of the pinned runtime lock.
+torch>=2.4,<3
+transformers>=4.46,<5

@@ -18,6 +18,7 @@ from core.llm.errors import (
 )
 from core.llm.factory import get_llm_client, get_llm_provider
 from core.llm.groq import GroqLLMClient, GroqProvider, _sanitize_message
+from core.llm.hf import HuggingFaceLLMClient
 from core.llm.models import LLMResponse
 
 __all__ = [
@@ -26,6 +27,7 @@ __all__ = [
     # Providers
     "GroqLLMClient",
     "GroqProvider",
+    "HuggingFaceLLMClient",
     # Models
     "LLMResponse",
     # Errors

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from typing import Any, Dict, Optional
 
@@ -40,25 +41,36 @@ def get_llm_provider(
         ValueError: If provider_name is not supported.
     """
     key = provider_name.strip().lower()
+    if key == "hf":
+        key = "huggingface"
     with _PROVIDER_LOCK:
         if force_new or key not in _PROVIDER_REGISTRY:
             if key == "groq":
                 _PROVIDER_REGISTRY[key] = GroqLLMClient(**kwargs)
+            elif key in ("hf", "huggingface"):
+                # Lazy import: transformers/torch are optional deps, only
+                # needed when the experimental provider is actually selected.
+                from core.llm.hf import HuggingFaceLLMClient
+
+                _PROVIDER_REGISTRY[key] = HuggingFaceLLMClient(**kwargs)
             else:
                 raise ValueError(f"Unsupported LLM provider: '{provider_name}'")
         return _PROVIDER_REGISTRY[key]
 
 
-def get_llm_client(force_new: bool = False, **kwargs: Any) -> GroqLLMClient:
-    """Backward-compatible convenience getter returning GroqLLMClient instance.
+def get_llm_client(force_new: bool = False, **kwargs: Any) -> BaseLLMProvider:
+    """Backward-compatible provider getter honouring SENTINEL_LLM_PROVIDER.
+
+    Defaults to 'groq' (production behaviour unchanged). Set
+    SENTINEL_LLM_PROVIDER=hf (or 'huggingface') to route agents to the
+    experimental local Hugging Face provider instead.
 
     Args:
-        force_new: If True, instantiates a fresh GroqLLMClient from environment.
-        **kwargs: Optional configuration kwargs.
+        force_new: If True, instantiates a fresh provider from environment.
+        **kwargs: Optional configuration kwargs forwarded to the provider.
 
     Returns:
-        Configured GroqLLMClient instance.
+        Configured BaseLLMProvider instance (GroqLLMClient by default).
     """
-    provider = get_llm_provider("groq", force_new=force_new, **kwargs)
-    assert isinstance(provider, GroqLLMClient)
-    return provider
+    provider_name = os.getenv("SENTINEL_LLM_PROVIDER", "groq").strip().lower() or "groq"
+    return get_llm_provider(provider_name, force_new=force_new, **kwargs)

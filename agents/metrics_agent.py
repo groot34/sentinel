@@ -15,7 +15,7 @@ import jsonschema
 
 from agents.metric_tools import collect_candidate_evidence, load_metrics
 from core.llm import (
-    GroqLLMClient,
+    BaseLLMProvider,
     LLMConfigurationError,
     LLMError,
     LLMJSONParseError,
@@ -36,7 +36,7 @@ def load_metrics_agent_schema() -> Dict[str, Any]:
 class MetricsAgent:
     """Specialized evidence agent for quantitative telemetry."""
 
-    def __init__(self, llm_client: Optional[GroqLLMClient] = None) -> None:
+    def __init__(self, llm_client: Optional[BaseLLMProvider] = None) -> None:
         self.llm_client = llm_client or get_llm_client()
         self.schema = load_metrics_agent_schema()
 

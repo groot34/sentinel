@@ -1,0 +1,107 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "agent": "metrics_agent",
+  "summary": "Observations show spikes in latency, db queries per req, error rate pct, and active db connections.",
+  "evidence": [
+    {
+      "evidence_id": "EV-MET-001",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 9",
+      "timestamp": "2026-08-28T14:12:00Z",
+      "metric": "latency_p95_ms",
+      "value": 10000.0,
+      "type": "spike",
+      "interpretation": "Spikes in latency"
+    },
+    {
+      "evidence_id": "EV-MET-002",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 7",
+      "timestamp": "2026-08-28T14:10:00Z",
+      "metric": "db_queries_per_req",
+      "value": 250.0,
+      "type": "spike",
+      "interpretation": "Spikes in db queries per req"
+    },
+    {
+      "evidence_id": "EV-MET-003",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 8",
+      "timestamp": "2026-08-28T14:11:00Z",
+      "metric": "db_cpu_percent",
+      "value": 99.1,
+      "type": "spike",
+      "interpretation": "Spikes in db cpu percent"
+    },
+    {
+      "evidence_id": "EV-MET-004",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "error_rate_pct",
+      "value": 78.1,
+      "type": "spike",
+      "interpretation": "Spikes in error rate pct"
+    },
+    {
+      "evidence_id": "EV-MET-005",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 7",
+      "timestamp": "2026-08-28T14:10:00Z",
+      "metric": "active_db_connections",
+      "value": 20.0,
+      "type": "spike",
+      "interpretation": "Spikes in active db connections"
+    },
+    {
+      "evidence_id": "EV-MET-006",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 5",
+      "timestamp": "2026-08-28T14:07:00Z",
+      "metric": "req_per_sec",
+      "value": 52.1,
+      "type": "spike",
+      "interpretation": "Spikes in req per sec"
+    },
+    {
+      "evidence_id": "EV-MET-007",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "req_per_sec",
+      "value": 35.0,
+      "type": "drop",
+      "interpretation": "Drop in req per sec"
+    },
+    {
+      "evidence_id": "EV-MET-008",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "db_cpu_percent",
+      "value": 99.0,
+      "type": "threshold",
+      "interpretation": "Threshold increase in db cpu percent"
+    },
+    {
+      "evidence_id": "EV-MET-009",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 8",
+      "timestamp": "2026-08-28T14:11:00Z",
+      "metric": "db_cpu_percent",
+      "value": 99.1,
+      "type": "period_change",
+      "interpretation": "Period change in db cpu percent"
+    },
+    {
+      "evidence_id": "EV-MET-010",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "error_rate_pct",
+      "value": 78.1,
+      "type": "period_change",
+      "interpretation": "Period change in error rate pct"
+    }
+  ]
+}
