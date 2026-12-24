@@ -609,6 +609,14 @@ def _match_plan_tokens(plan: str, keywords: Sequence[str]) -> bool:
 # itself asserts that mechanism. Relevance can only remove credit from an
 # incidental match; it never selects a checker (routing stays step-driven, so an
 # incidental phrase in a claim still cannot reject a hypothesis).
+# Relevance tuples are deliberately phrased around the *adverse mechanism*
+# each checker detects, not mere topic vocabulary. A mechanism check PASSes
+# when it finds the mechanism present in the incident artifacts; it says
+# nothing about whether the hypothesis asserts that mechanism in the same
+# direction. Bare topic words ("index", "leak", "cache", "log", "metric",
+# "retry") therefore must not make a check discriminating: a hypothesis
+# claiming "the index exists" or "retries are moderate" would otherwise be
+# CONFIRMED by a checker that merely detected the opposite mechanism.
 CLAIM_QUERY_IN_LOOP = (
     r"n\+1",
     "query.*loop",
@@ -619,13 +627,63 @@ CLAIM_QUERY_IN_LOOP = (
     "query count",
     "batch.*quer",
 )
-CLAIM_RETRY_CONFIG = ("retry", "backoff", "max_retries", "max retries", "retry storm", "retry policy")
-CLAIM_CONN_POOL = ("connection leak", "leak", "acquire", "release", "connection pool", "pool exhaust", "pool empty")
-CLAIM_INDEX_DROP = ("index", "drop index", "migration", "sql change")
-CLAIM_UNBOUNDED_COLLECTION = ("unbounded", "memory leak", "mutable", "cache", "grow", "leak")
+CLAIM_RETRY_CONFIG = (
+    r"(?:aggressive|storm|flood|amplif\w*|excessive|tight|zero|immediate|hammer\w*|high|10\s*retr)[^.]{0,50}retr\w*",
+    r"retr\w*[^.]{0,50}(?:storm|aggressive|flood|amplif\w*|excessive|tight|zero|immediate|hammer\w*|high|max_retries|no backoff|without backoff|missing backoff|zero backoff|0s backoff)",
+    "max_retries",
+    "retry storm",
+    r"(?:zero|0s|no|without|missing)[^.]{0,20}backoff",
+    r"backoff[^.]{0,20}(?:zero|0s|none|disabled)",
+)
+CLAIM_CONN_POOL = (
+    r"(?:connection|conn|db|postgres|pool)\w*[^.]{0,50}(?:leak\w*|unclosed|exhaust\w*|deplet\w*|drain\w*|starv\w*)",
+    r"(?:leak\w*|unclosed|exhaust\w*|deplet\w*|drain\w*|starv\w*)[^.]{0,50}(?:connection|conn|pool|postgres)",
+    r"acquire[^.]{0,50}(?:without|no|missing|never|fail\w*)[^.]{0,30}release",
+    r"(?:without|no|missing|never|fail\w*)[^.]{0,30}release[^.]{0,50}(?:connection|conn|pool)",
+    r"(?:pool|connections?)\s+(?:exhaust\w*|deplet\w*|empty|starv\w*)",
+    "missing release",
+    "missing close",
+    "unclosed connection",
+)
+CLAIM_INDEX_DROP = (
+    r"(?:missing|drop|dropped|drops|omit\w*|absent|remov\w*|loss|lost|gone|lack\w*|never created|not created|without)[^.]{0,60}index",
+    r"index[^.]{0,60}(?:missing|drop|dropped|omit\w*|absent|remov\w*|loss|lost|gone|lack\w*|never created|not created)",
+    r"seq(?:uential)?\s+scan",
+    r"table\s+scan",
+    r"full\s+table\s+scan",
+    "index coverage",
+)
+CLAIM_UNBOUNDED_COLLECTION = (
+    "unbounded",
+    "memory leak",
+    "memory growth",
+    "mutable",
+    r"(?:class|module)[- ]level",
+    "class-level",
+    "class level",
+    "registry",
+    "audit_trace",
+    "out of memory",
+    r"\boom\b",
+    r"(?:retained|retaining|never freed|no cleanup|without cleanup|unreleased|not freed)[^.]{0,50}(?:memory|bytes|objects?|buffers?|data|payloads?)",
+    r"(?:memory|heap|rss|bytes|payloads?)[^.]{0,50}(?:leak\w*|grow\w*|grew|exceed\w*|unbounded|retained|retaining|oom|kill\w*)",
+)
 CLAIM_CORRELATION = ("correlation", "correlate", "precede", "spike order", "order of spike", "before.*after", "temporal overlap")
-CLAIM_LOG_PATTERN = ("log", "error", "warning", "timeout", "retry")
-CLAIM_METRIC_VALUE = ("metric", "threshold", "cpu", "latency", "saturat", "error rate", "value of")
+CLAIM_LOG_PATTERN = (
+    "log pattern",
+    "error log",
+    r"log[^.]{0,40}(?:error|warning|exception|pattern|signature|spike|surge)",
+    r"(?:error|warning|exception|stack trace|fail\w*)[^.]{0,40}(?:log|pattern|signature|spike|surge|rate|count)",
+    "error spike",
+    "error rate",
+    "error count",
+)
+CLAIM_METRIC_VALUE = (
+    r"(?:metric|cpu|memory|rss|heap|latency|error rate|saturat\w*|threshold|utili[sz]ation|throughput)[^.]{0,50}(?:exceed\w*|above|over|beyond|breach\w*|spike\w*|surge\w*|saturat\w*|high|grew|grow\w*|increase\w*|rose|climb\w*|max|peak)",
+    r"(?:exceed\w*|above|over|beyond|breach\w*)[^.]{0,40}(?:threshold|limit|cap|budget)",
+    "threshold breach",
+    "saturation",
+)
 
 
 def run_dispatch_check(
