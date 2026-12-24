@@ -1,0 +1,103 @@
+{
+  "incident_id": "inc_10_multi_symptom_cascade",
+  "results": [
+    {
+      "hypothesis_id": "HYP-001",
+      "verdict": "CONFIRMED",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-MET-004",
+            "EV-CODE-001"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 6; service/app.py:9-13",
+          "detail": "4 of 4 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-MET-004",
+            "EV-CODE-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]",
+          "check_type": "code_invariant",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Matching log lines exist for extracted keywords.",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "logs/application.log",
+          "detail": "{\"ERROR\": 4, \"WARN\": 4, \"retry\": 3, \"timeout\": 2, \"pool exhausted\": 0, \"pool empty\": 0}",
+          "check_type": "log_sequence",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "Mechanism-specific deterministic check(s) passed: Source file contains acquire() without release() call (AST name-count heuristic). (references: service\\app.py)",
+      "confidence": 0.65
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-LOG-001",
+            "EV-CODE-002"
+          ],
+          "reference": "logs/application.log:5; metrics/metrics.csv:row 8; logs/application.log:8; git_diff.patch:hunk 1",
+          "detail": "4 of 4 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "confidence": 0.25
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-006",
+            "EV-LOG-007",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-001"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "confidence": 0.25
+    }
+  ]
+}

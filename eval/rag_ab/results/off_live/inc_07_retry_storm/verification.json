@@ -1,0 +1,135 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "results": [
+    {
+      "hypothesis_id": "HYP-001",
+      "verdict": "CONFIRMED",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']",
+          "check_type": "config_validation",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-MET-001"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; service/app.py:22-26; service/app.py:14; logs/application.log:6; logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 6",
+          "detail": "8 of 10 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "Mechanism-specific deterministic check(s) passed: Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST). (references: service\\app.py:22)",
+      "confidence": 0.72
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "CONFIRMED",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']",
+          "check_type": "config_validation",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-MET-007"
+          ],
+          "reference": "git_diff.patch:hunk 1; logs/application.log:6; logs/application.log:7; logs/application.log:8; metrics/metrics.csv",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-MET-007"
+          ],
+          "reference": null,
+          "detail": null,
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "reasoning": "Mechanism-specific deterministic check(s) passed: Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST). (references: service\\app.py:22)",
+      "confidence": 0.65
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:10; metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "confidence": 0.25
+    }
+  ]
+}

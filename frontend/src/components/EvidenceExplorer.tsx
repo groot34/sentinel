@@ -9,6 +9,7 @@ import {
   evidenceSources,
   evidenceTypes,
   type EvidenceFilter,
+  type EvidenceVerificationRef,
 } from "../lib/diagnosis";
 import { formatTimestamp, humanizeToken } from "../lib/format";
 import { GitHubProvenanceView } from "./GitHubProvenance";
@@ -19,6 +20,8 @@ interface EvidenceExplorerProps {
   citedByHypotheses: Map<string, string[]>;
   /** Evidence ID → proposal IDs that cite it. */
   citedByProposals: Map<string, string[]>;
+  /** Evidence ID → verification checks that exercised it. */
+  verifiedBy?: Map<string, EvidenceVerificationRef[]>;
   /** Evidence highlighted from a hypothesis/proposal link, if any. */
   focusedEvidenceId: string | null;
   onClearFocus: () => void;
@@ -71,6 +74,7 @@ export function EvidenceExplorer({
   evidence,
   citedByHypotheses,
   citedByProposals,
+  verifiedBy,
   focusedEvidenceId,
   onClearFocus,
 }: EvidenceExplorerProps) {
@@ -209,6 +213,7 @@ export function EvidenceExplorer({
             {group.items.map((item) => {
               const hypothesisRefs = citedByHypotheses.get(item.evidence_id) ?? [];
               const proposalRefs = citedByProposals.get(item.evidence_id) ?? [];
+              const verificationRefs = verifiedBy?.get(item.evidence_id) ?? [];
               const focused = item.evidence_id === focusedEvidenceId;
               return (
                 <li
@@ -270,7 +275,9 @@ export function EvidenceExplorer({
                     <GitHubProvenanceView provenance={item.github} />
                   )}
 
-                  {(hypothesisRefs.length > 0 || proposalRefs.length > 0) && (
+                  {(hypothesisRefs.length > 0 ||
+                    proposalRefs.length > 0 ||
+                    verificationRefs.length > 0) && (
                     <p className="evidence__links">
                       <span className="muted">Cited by</span>
                       {hypothesisRefs.map((hypothesisId) => (
@@ -289,6 +296,26 @@ export function EvidenceExplorer({
                           href={`#proposal-${proposalId}`}
                         >
                           {proposalId}
+                        </a>
+                      ))}
+                    </p>
+                  )}
+
+                  {verificationRefs.length > 0 && (
+                    <p className="evidence__links">
+                      <span className="muted">Verified by</span>
+                      {verificationRefs.map((ref, refIndex) => (
+                        <a
+                          key={`${ref.hypothesis_id}-${ref.check_id ?? refIndex}`}
+                          className="chip chip--link mono"
+                          href={`#hypothesis-${ref.hypothesis_id}`}
+                          title={
+                            ref.description ??
+                            `Verification check for ${ref.hypothesis_id}`
+                          }
+                        >
+                          {ref.hypothesis_id}
+                          {ref.result ? ` · ${ref.result}` : ""}
                         </a>
                       ))}
                     </p>

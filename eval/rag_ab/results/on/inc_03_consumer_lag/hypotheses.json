@@ -1,0 +1,74 @@
+{
+  "incident_id": "inc_03_consumer_lag",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The synchronous outbound HTTP call to the partner webhook introduced processing latency that exceeded max.poll.interval.ms, causing consumer lag to surge.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-LOG-004",
+        "EV-LOG-002",
+        "EV-MET-003",
+        "EV-MET-002",
+        "EV-MET-006"
+      ],
+      "supporting_reasoning": "The added code (EV-CODE-001) makes each record wait for a partner HTTP response. Logs show processing time per record jumped from 0.8\u202fms to 240\u202fms (EV-LOG-004) and a poll\u2011interval timeout was recorded (EV-LOG-002). Metrics confirm a webhook latency spike to ~305\u202fms (EV-MET-003) and a matching processing\u2011time spike to 310\u202fms (EV-MET-002). The strong negative correlation between consumption rate and webhook latency (EV-MET-006) links the external delay to the drop in throughput.",
+      "falsification_criteria": [
+        "Partner webhook latency remained below 20\u202fms for the entire incident window",
+        "The synchronous HTTP call was disabled or not executed for consumed records"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch (EV-CODE-001) to confirm the blocking HTTP call is inside the consumer loop",
+        "Search logs/application.log for HTTP request duration entries to the partner endpoint between 14:05 and 14:10 and verify latencies >200\u202fms",
+        "Check metrics/metrics.csv entries EV-MET-003 for webhook latency values and confirm a spike >300\u202fms concurrent with lag growth",
+        "Correlate per\u2011record processing time (EV-MET-002) with webhook latency (EV-MET-003) to ensure they rise together",
+        "Confirm that the max.poll.interval.ms timeout event (EV-LOG-002) occurs after the observed latency spikes"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/kafka-consumer-lag.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The poll\u2011interval timeout triggered a consumer\u2011group rebalance storm, causing workers to leave the group and further reducing the consumption rate, which amplified the lag.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-MET-004",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "Log EV-LOG-002 records a max.poll.interval.ms exceedance, and shortly after EV-LOG-003 reports a rebalance storm that kicked worker\u20112 out of the group. Metrics show the consumption rate dropped sharply to 8 records/sec (EV-MET-004) and lag surged to 140\u202fk records (EV-MET-001), consistent with a loss of poll capacity after rebalance.",
+      "falsification_criteria": [
+        "Rebalance events are logged before any poll\u2011interval timeout",
+        "Consumption rate does not decline after the rebalance event"
+      ],
+      "verification_plan": [
+        "Verify timestamps in logs/application.log: the max.poll.interval.ms exceedance (EV-LOG-002) precedes the rebalance storm entry (EV-LOG-003)",
+        "Query the Kafka consumer group state (e.g., via JMX or admin API) to confirm worker\u20112 was removed after the timeout",
+        "Cross\u2011reference the time of the rebalance with the drop in consumption rate shown in EV-MET-004",
+        "Confirm that the lag spike in EV-MET-001 follows the rebalance timestamp"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/retry-backoff-policy.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The broker advisory about partition balance (EV-LOG-005) is a symptom of the incident but not a cause; partition distribution remained balanced during the lag spike.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "The warning log mentions a partition\u2011balance advisory, but there is no evidence of skewed partition loads. The lag spike (EV-MET-001) is observed across the consumer group, suggesting a systemic processing issue rather than an uneven partition assignment.",
+      "falsification_criteria": [
+        "Broker metrics reveal a significant partition imbalance that correlates with the lag increase"
+      ],
+      "verification_plan": [
+        "Extract partition distribution data from broker logs associated with EV-LOG-005"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

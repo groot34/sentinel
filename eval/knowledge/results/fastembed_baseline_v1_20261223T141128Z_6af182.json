@@ -1,0 +1,1053 @@
+{
+  "aggregate": {
+    "hybrid": {
+      "mrr": 0.85,
+      "ndcg@k": 0.8543791241910303,
+      "p@k": 0.28,
+      "r@k": 0.9
+    },
+    "hybrid_src": {
+      "mrr": 0.85,
+      "ndcg@k": 0.8543791241910303,
+      "p@k": 0.28,
+      "r@k": 0.9
+    },
+    "keyword": {
+      "mrr": 0.9,
+      "ndcg@k": 0.8905457036556846,
+      "p@k": 0.28,
+      "r@k": 0.9
+    },
+    "keyword_src": {
+      "mrr": 0.9,
+      "ndcg@k": 0.8905457036556846,
+      "p@k": 0.28,
+      "r@k": 0.9
+    },
+    "semantic": {
+      "mrr": 0.8333333333333334,
+      "ndcg@k": 0.8374904124634821,
+      "p@k": 0.28,
+      "r@k": 0.9
+    },
+    "semantic_src": {
+      "mrr": 0.8333333333333334,
+      "ndcg@k": 0.8374904124634821,
+      "p@k": 0.28,
+      "r@k": 0.9
+    }
+  },
+  "artifact": "sentinel-knowledge-retrieval-eval",
+  "corpus": {
+    "documents": 13,
+    "owners": [
+      "eval_knowledge_baseline_a",
+      "eval_knowledge_baseline_b"
+    ],
+    "queries": 10,
+    "uri_prefix": "eval-29.7.1/"
+  },
+  "counts": {
+    "documents": 13,
+    "k": 5,
+    "queries": 10,
+    "sources_ingested": 13
+  },
+  "dataset": "v1",
+  "dataset_info": {
+    "documents": 13,
+    "expected_empty_queries": 1,
+    "name": "sentinel-knowledge-eval-v1",
+    "queries": 10,
+    "review_status": "pending-human-review",
+    "synthetic": true,
+    "version": "1.0.0"
+  },
+  "eval_version": "29.7.1",
+  "evaluation_kind": "real-fastembed",
+  "expected_empty": {
+    "hybrid_returned_candidates": 1,
+    "hybrid_returned_relevant": 0,
+    "hybrid_src_returned_candidates": 1,
+    "keyword_returned_candidates": 0,
+    "queries": 1,
+    "semantic_returned_candidates": 1
+  },
+  "latency": {
+    "embed_calls_ms": [
+      44.196,
+      45.616,
+      32.973,
+      26.262,
+      28.543,
+      37.488,
+      40.427,
+      39.638,
+      43.75,
+      36.599,
+      34.304,
+      30.882,
+      29.877
+    ],
+    "embed_total_ms": 470.555,
+    "ingest_per_doc_ms": [
+      68.633,
+      64.759,
+      50.935,
+      48.681,
+      44.25,
+      70.576,
+      139.238,
+      127.676,
+      96.084,
+      118.435,
+      53.538,
+      43.932,
+      48.456
+    ],
+    "ingest_total_ms": 975.193
+  },
+  "model": {
+    "cache_revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "device": "cpu",
+    "dimensions": 384,
+    "local_files_only": true,
+    "model_name": "BAAI/bge-small-en-v1.5",
+    "provider": "fastembed"
+  },
+  "per_query": [
+    {
+      "embed_query_ms": 25.75,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 5,
+      "hybrid_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.6433224083306327,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 37.485,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.6433224083306327,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 42.145,
+      "hybrid_src_uris": [
+        "docs/incident-postgres-outage.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "hybrid_uris": [
+        "docs/incident-postgres-outage.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_candidates": 5,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 6.516,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_uris": [
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "query": "how to failover the postgres primary database",
+      "query_id": "v1-q00",
+      "relevance": {
+        "github/octo/demo/docs/arch.md": 1,
+        "runbooks/db-failover.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 0.3333333333333333,
+        "ndcg@k": 0.543791241910304,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 9.153,
+      "semantic_src_metrics": {
+        "mrr": 0.3333333333333333,
+        "ndcg@k": 0.543791241910304,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "semantic_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ]
+    },
+    {
+      "embed_query_ms": 26.595,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 1,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 35.514,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 38.387,
+      "hybrid_src_uris": [
+        "docs/deploy-rollback.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "runbooks/backup-restore.md"
+      ],
+      "hybrid_uris": [
+        "docs/deploy-rollback.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_candidates": 1,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.59,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/deploy-rollback.md"
+      ],
+      "keyword_uris": [
+        "docs/deploy-rollback.md"
+      ],
+      "query": "rollback a bad deploy release",
+      "query_id": "v1-q01",
+      "relevance": {
+        "docs/deploy-rollback.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 6.401,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/deploy-rollback.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "runbooks/backup-restore.md"
+      ],
+      "semantic_uris": [
+        "docs/deploy-rollback.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "runbooks/backup-restore.md"
+      ]
+    },
+    {
+      "embed_query_ms": 24.71,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 1,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 33.15,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 39.607,
+      "hybrid_src_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md"
+      ],
+      "keyword_candidates": 1,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 2.957,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/redis-cache.md"
+      ],
+      "keyword_uris": [
+        "runbooks/redis-cache.md"
+      ],
+      "query": "redis cache eviction latency memory",
+      "query_id": "v1-q02",
+      "relevance": {
+        "runbooks/redis-cache.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.314,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md"
+      ],
+      "semantic_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md"
+      ]
+    },
+    {
+      "embed_query_ms": 25.091,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 1,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 36.231,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 35.221,
+      "hybrid_src_uris": [
+        "docs/auth-tokens.md",
+        "docs/dns-cert.md",
+        "runbooks/redis-cache.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/incident-postgres-outage.md"
+      ],
+      "hybrid_uris": [
+        "docs/auth-tokens.md",
+        "docs/dns-cert.md",
+        "runbooks/redis-cache.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/incident-postgres-outage.md"
+      ],
+      "keyword_candidates": 1,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.059,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/auth-tokens.md"
+      ],
+      "keyword_uris": [
+        "docs/auth-tokens.md"
+      ],
+      "query": "jwt token expired auth sessions",
+      "query_id": "v1-q03",
+      "relevance": {
+        "docs/auth-tokens.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.542,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/auth-tokens.md",
+        "docs/dns-cert.md",
+        "runbooks/redis-cache.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/incident-postgres-outage.md"
+      ],
+      "semantic_uris": [
+        "docs/auth-tokens.md",
+        "docs/dns-cert.md",
+        "runbooks/redis-cache.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/incident-postgres-outage.md"
+      ]
+    },
+    {
+      "embed_query_ms": 25.851,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 3,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 37.656,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 37.162,
+      "hybrid_src_uris": [
+        "runbooks/rate-limit.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/deploy-rollback.md",
+        "runbooks/redis-cache.md",
+        "runbooks/db-failover.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/rate-limit.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/deploy-rollback.md",
+        "runbooks/redis-cache.md",
+        "runbooks/db-failover.md"
+      ],
+      "keyword_candidates": 3,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 2.791,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/rate-limit.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/deploy-rollback.md"
+      ],
+      "keyword_uris": [
+        "runbooks/rate-limit.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/deploy-rollback.md"
+      ],
+      "query": "rate limit throttle blocking workers",
+      "query_id": "v1-q04",
+      "relevance": {
+        "runbooks/rate-limit.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.985,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/rate-limit.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/redis-cache.md",
+        "docs/deploy-rollback.md",
+        "runbooks/db-failover.md"
+      ],
+      "semantic_uris": [
+        "runbooks/rate-limit.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/redis-cache.md",
+        "docs/deploy-rollback.md",
+        "runbooks/db-failover.md"
+      ]
+    },
+    {
+      "embed_query_ms": 32.164,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 1,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 50.922,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 59.382,
+      "hybrid_src_uris": [
+        "docs/dns-cert.md",
+        "docs/auth-tokens.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/deploy-rollback.md"
+      ],
+      "hybrid_uris": [
+        "docs/dns-cert.md",
+        "docs/auth-tokens.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/deploy-rollback.md"
+      ],
+      "keyword_candidates": 1,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 13.541,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/dns-cert.md"
+      ],
+      "keyword_uris": [
+        "docs/dns-cert.md"
+      ],
+      "query": "renew ssl certificate dns expiry",
+      "query_id": "v1-q05",
+      "relevance": {
+        "docs/dns-cert.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.382,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/dns-cert.md",
+        "docs/auth-tokens.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/deploy-rollback.md"
+      ],
+      "semantic_uris": [
+        "docs/dns-cert.md",
+        "docs/auth-tokens.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/deploy-rollback.md"
+      ]
+    },
+    {
+      "embed_query_ms": 40.591,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 4,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 42.664,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 46.147,
+      "hybrid_src_uris": [
+        "runbooks/backup-restore.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "docs/deploy-rollback.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/backup-restore.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "docs/deploy-rollback.md"
+      ],
+      "keyword_candidates": 4,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.683,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/backup-restore.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md"
+      ],
+      "keyword_uris": [
+        "runbooks/backup-restore.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md"
+      ],
+      "query": "restore database from snapshot wal checkpoint",
+      "query_id": "v1-q06",
+      "relevance": {
+        "runbooks/backup-restore.md": 2,
+        "runbooks/db-failover.md": 1
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 12.48,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/backup-restore.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/incident-postgres-outage.md",
+        "runbooks/db-failover.md",
+        "docs/deploy-rollback.md"
+      ],
+      "semantic_uris": [
+        "runbooks/backup-restore.md",
+        "docs/incident-postgres-outage-copy.md",
+        "docs/incident-postgres-outage.md",
+        "runbooks/db-failover.md",
+        "docs/deploy-rollback.md"
+      ]
+    },
+    {
+      "embed_query_ms": 24.483,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 4,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 27.737,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 30.306,
+      "hybrid_src_uris": [
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/backup-restore.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_candidates": 4,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 2.476,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md"
+      ],
+      "keyword_uris": [
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md"
+      ],
+      "query": "promote standby replica recovery steps",
+      "query_id": "v1-q07",
+      "relevance": {
+        "github/octo/demo/docs/arch.md": 1,
+        "runbooks/db-failover.md": 2
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9072278740982787,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 3.969,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9072278740982787,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/db-failover.md",
+        "runbooks/backup-restore.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md"
+      ],
+      "semantic_uris": [
+        "runbooks/db-failover.md",
+        "runbooks/backup-restore.md",
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md"
+      ]
+    },
+    {
+      "embed_query_ms": 20.665,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 6,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 32.849,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 28.512,
+      "hybrid_src_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "hybrid_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_candidates": 6,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9815720279306078,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 2.652,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9815720279306078,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/db-failover.md",
+        "runbooks/redis-cache.md"
+      ],
+      "keyword_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/db-failover.md",
+        "runbooks/redis-cache.md"
+      ],
+      "query": "postgres primary outage root cause disk",
+      "query_id": "v1-q08",
+      "relevance": {
+        "docs/incident-postgres-outage-copy.md": 2,
+        "docs/incident-postgres-outage.md": 2,
+        "runbooks/db-failover.md": 1
+      },
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 3.196,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ],
+      "semantic_uris": [
+        "docs/incident-postgres-outage.md",
+        "docs/incident-postgres-outage-copy.md",
+        "runbooks/db-failover.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/backup-restore.md"
+      ]
+    },
+    {
+      "embed_query_ms": 22.131,
+      "expected_empty": true,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 0,
+      "hybrid_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_search_ms": 28.855,
+      "hybrid_semantic_count": 10,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_src_search_ms": 37.103,
+      "hybrid_src_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md"
+      ],
+      "keyword_candidates": 0,
+      "keyword_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_search_ms": 2.092,
+      "keyword_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_src_uris": [],
+      "keyword_uris": [],
+      "query": "kubernetes pod autoscaling metrics",
+      "query_id": "v1-q09",
+      "relevance": {},
+      "semantic_candidates": 10,
+      "semantic_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_search_ms": 3.368,
+      "semantic_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_src_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md"
+      ],
+      "semantic_uris": [
+        "runbooks/redis-cache.md",
+        "github/octo/demo/docs/arch.md",
+        "runbooks/rate-limit.md",
+        "runbooks/db-failover.md",
+        "docs/incident-postgres-outage.md"
+      ]
+    }
+  ],
+  "real_fastembed": true,
+  "retrieval_config": {
+    "keyword_candidates": 50,
+    "max_top_k": 20,
+    "rrf_k": 60,
+    "semantic_candidates": 50,
+    "top_k": 5
+  },
+  "run_at": "2026-12-23T14:11:28+00:00",
+  "store": {
+    "backend": "postgresql-pgvector"
+  }
+}

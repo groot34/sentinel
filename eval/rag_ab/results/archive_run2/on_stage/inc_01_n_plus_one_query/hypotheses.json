@@ -1,0 +1,84 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "A recent code change introduced an N+1 query pattern in the bulk order serializer, causing a surge in per\u2011request database queries that exhausted the connection pool and drove latency and errors.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-002",
+        "EV-MET-014",
+        "EV-LOG-005"
+      ],
+      "supporting_reasoning": "The added loop (EV-CODE-001, EV-CODE-003, EV-CODE-004) issues a separate address lookup for each item. Metrics show queries per request spiking to 250 (EV-MET-002) and a strong correlation between queries per request and active connections (EV-MET-014). Log EV-LOG-005 records a bulk request executing 250 queries and taking 890\u202fms, confirming the high query volume per request.",
+      "falsification_criteria": [
+        "After removing the per\u2011item address query the queries\u2011per\u2011request metric falls to \u22645 and connection pool exhaustion stops"
+      ],
+      "verification_plan": [
+        "Instrument the bulk order endpoint to log the number of DB queries per request",
+        "Run a controlled load test with a fixed page size and verify query count stays constant",
+        "Deploy a temporary fix that batches address lookups and confirm metrics EV-MET-002 and EV-MET-014 normalize"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The configured database connection pool size (20) is insufficient for the observed traffic burst, leading to pool exhaustion regardless of query pattern.",
+      "evidence_ids": [
+        "EV-MET-005",
+        "EV-MET-003",
+        "EV-MET-008",
+        "EV-LOG-001",
+        "EV-LOG-004"
+      ],
+      "supporting_reasoning": "Active connections rose to the maximum of 20 (EV-MET-005) while CPU hit 99% (EV-MET-003, EV-MET-008), indicating the pool was saturated. Logs EV-LOG-001 and EV-LOG-004 report pool exhaustion and high wait latency, consistent with an undersized pool under load.",
+      "falsification_criteria": [
+        "Increasing the pool max to 40 eliminates \"Pool exhausted\" errors and reduces connection wait latency"
+      ],
+      "verification_plan": [
+        "Increase the DB pool max size in configuration",
+        "Monitor EV-LOG-001 and EV-LOG-004 for disappearance of exhaustion messages",
+        "Track EV-MET-005 and EV-MET-003 to confirm lower CPU and connection usage"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "Intermittent downstream service latency caused HTTP 504 timeouts, which blocked worker threads and contributed to connection pool starvation.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-001",
+        "EV-MET-004",
+        "EV-MET-015"
+      ],
+      "supporting_reasoning": "Log EV-LOG-002 shows a bulk request timing out after >10\u202fs with many queries executed. Metric EV-MET-001 records p95 latency spikes to 10\u202fs, and EV-MET-004 shows error rate rising to 78\u202f%. The negative correlation between error rate and request rate (EV-MET-015) suggests that when downstream latency spikes, overall traffic drops due to timeouts.",
+      "falsification_criteria": [
+        "If downstream latency is artificially limited (e.g., via a mock) and HTTP 504s disappear, the hypothesis is disproved"
+      ],
+      "verification_plan": [
+        "Instrument downstream calls to measure response latency",
+        "Introduce a controlled latency guard or circuit breaker around the downstream call",
+        "Observe whether EV-LOG-002 and EV-MET-001 spikes cease"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "claim": "A recent database index regression caused each query to perform full table scans, inflating CPU usage and queue depth, which in turn exhausted the connection pool.",
+      "evidence_ids": [
+        "EV-MET-009",
+        "EV-MET-003",
+        "EV-LOG-003",
+        "EV-LOG-004"
+      ],
+      "supporting_reasoning": "Metric EV-MET-009 documents a jump in DB CPU mean from 8.6\u202f% to 84.35\u202f%. EV-MET-003 shows CPU near saturation (99\u202f%). Log EV-LOG-003 reports a DB query queue depth of 142, and EV-LOG-004 notes average connection wait time exceeding 450\u202fms, all consistent with slow queries due to missing or ineffective indexes.",
+      "falsification_criteria": [
+        "Restoring the missing index reduces CPU to <20\u202f% and queue depth to <20"
+      ],
+      "verification_plan": [
+        "Run EXPLAIN ANALYZE on the address lookup query to check for sequential scans",
+        "Compare query plans before and after applying the suspected index",
+        "Monitor EV-MET-003 and EV-LOG-003 after index restoration for improvement"
+      ]
+    }
+  ]
+}

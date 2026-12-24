@@ -1,0 +1,58 @@
+{
+  "incident_id": "inc_09_dropped_index",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_09_dropped_index",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Restore the missing idx_tenant_status_name index in the mock database to enable indexed searches.",
+      "rationale": "The dropped idx_tenant_status_name index caused the query planner to fall back to sequential scans, saturating I/O and increasing latency. By adding the index back in the MockDatabase initialization and checking for the correct index name during searches, the service will use the indexed path, eliminating unnecessary table scans and restoring performance.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Add the missing index to MockDatabase and correct the index name check in search_items.",
+          "before": "    def __init__(self):\n        self.indexes = set()  # Missing index\n        self.table_scan_count = 0\n\n    def search_items(self, tenant_id: str, status: str) -> List[Dict[str, Any]]:\n        if \"idx_tenant_status\" in self.indexes:\n            return [{\"id\": 1, \"name\": \"Item A\"}]\n        self.table_scan_count += 1\n        return [{\"id\": 1, \"name\": \"Item A\"}]",
+          "after": "    def __init__(self):\n        self.indexes = {\"idx_tenant_status_name\"}  # Restored index\n        self.table_scan_count = 0\n\n    def search_items(self, tenant_id: str, status: str) -> List[Dict[str, Any]]:\n        if \"idx_tenant_status_name\" in self.indexes:\n            return [{\"id\": 1, \"name\": \"Item A\"}]\n        self.table_scan_count += 1\n        return [{\"id\": 1, \"name\": \"Item A\"}]"
+        }
+      ],
+      "patch": "diff --git a/service/app.py b/service/app.py\nindex 0000000..1111111 100644\n--- a/service/app.py\n+++ b/service/app.py\n@@\n-    def __init__(self):\n-        self.indexes = set()  # Missing index\n-        self.table_scan_count = 0\n-\n-    def search_items(self, tenant_id: str, status: str) -> List[Dict[str, Any]]:\n-        if \"idx_tenant_status\" in self.indexes:\n-            return [{\"id\": 1, \"name\": \"Item A\"}]\n-        self.table_scan_count += 1\n-        return [{\"id\": 1, \"name\": \"Item A\"}]\n+    def __init__(self):\n+        self.indexes = {\"idx_tenant_status_name\"}  # Restored index\n+        self.table_scan_count = 0\n+\n+    def search_items(self, tenant_id: str, status: str) -> List[Dict[str, Any]]:\n+        if \"idx_tenant_status_name\" in self.indexes:\n+            return [{\"id\": 1, \"name\": \"Item A\"}]\n+        self.table_scan_count += 1\n+        return [{\"id\": 1, \"name\": \"Item A\"}]\n",
+      "expected_effect": "Search operations will use the restored index, eliminating unnecessary sequential scans, reducing disk I/O, and lowering request latency back to baseline levels.",
+      "risks": [
+        "The mock database change may diverge from production behavior if the real database schema differs.",
+        "Future schema changes require updating the hard\u2011coded index name in the code."
+      ],
+      "validation_plan": [
+        "Run the service's unit tests to ensure search_items returns without incrementing table_scan_count when the index is present.",
+        "Execute a functional test calling SearchService.search and verify that MockDatabase.table_scan_count remains zero.",
+        "Monitor metrics for sequential scans per second; they should drop to near zero after deployment.",
+        "Confirm that latency metrics return to baseline values (< 500ms) under typical load."
+      ],
+      "rollback_plan": "Revert service/app.py to its original contents by restoring the previous version from version control, removing the added index set and restoring the original index name check.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-004",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-008"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

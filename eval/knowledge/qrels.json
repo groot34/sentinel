@@ -1,0 +1,327 @@
+{
+  "dataset": "sentinel-knowledge-eval-v2",
+  "version": "2.0.0",
+  "review_status": "pending-human-review",
+  "notes": "Grades: 2 = strongly relevant, 1 = partially relevant, 0 = explicitly irrelevant/misleading. expected_empty=true means no corpus document is a valid answer (semantic arm may still return candidates; they must earn no relevance). All qrels reference user_a documents only; user_b documents are invisible to queries by design. Queries evaluate under owner user_a.",
+  "queries": [
+    {
+      "id": "q01-failover-paraphrase",
+      "text": "promote the standby when the primary postgres instance dies",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/postgres-failover.md": 2,
+        "docs/architecture-overview.md": 1,
+        "docs/postmortem-pg-outage.md": 1
+      }
+    },
+    {
+      "id": "q02-connection-slots-error",
+      "text": "FATAL: remaining connection slots are reserved for non-replication superuser connections",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/postgres-connection-slots.md": 2,
+        "docs/oncall-cheatsheet.md": 1
+      }
+    },
+    {
+      "id": "q03-redis-eviction",
+      "text": "redis keeps evicting keys and latency is spiking",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/redis-cache.md": 2,
+        "runbooks/redis-sentinel.md": 1,
+        "docs/memcached-vs-redis.md": 1
+      }
+    },
+    {
+      "id": "q04-cert-rotation",
+      "text": "rotate the expiring TLS certificate before it breaks services",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/cert-rotation.md": 2,
+        "docs/windows-cert-renewal.md": 0
+      }
+    },
+    {
+      "id": "q05-kafka-lag",
+      "text": "kafka consumers are falling behind and lag keeps growing",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/kafka-consumer-lag.md": 2,
+        "docs/known-issues-kafka.md": 1,
+        "docs/postmortem-kafka-lag.md": 1
+      }
+    },
+    {
+      "id": "q06-deploy-rollback",
+      "text": "roll back a bad production deployment quickly",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/deploy-rollback.md": 2,
+        "docs/ci-cd-pipeline.md": 1,
+        "docs/deploy-freeze-policy.md": 1
+      }
+    },
+    {
+      "id": "q07-jwt-refresh",
+      "text": "access token expired how does refresh token rotation work",
+      "expected_empty": false,
+      "qrels": {
+        "docs/auth-jwt-lifecycle.md": 2,
+        "github/auth-service/docs/token-refresh.md": 1
+      }
+    },
+    {
+      "id": "q08-backup-restore",
+      "text": "restore the database from snapshot and WAL archive",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/backup-restore.md": 2,
+        "runbooks/postgres-failover.md": 1,
+        "docs/mongo-backup-notes.md": 0
+      }
+    },
+    {
+      "id": "q09-disk-space",
+      "text": "disk usage alert on a node is above 85 percent",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/disk-space.md": 2,
+        "docs/oncall-cheatsheet.md": 1
+      }
+    },
+    {
+      "id": "q10-dns-failover",
+      "text": "fail over DNS traffic to the secondary region",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/dns-failover.md": 2,
+        "docs/architecture-overview.md": 1
+      }
+    },
+    {
+      "id": "q11-rate-limit",
+      "text": "legitimate api traffic is being throttled by rate limits",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/rate-limit-v2.md": 2,
+        "runbooks/rate-limit-v1.md": 1
+      }
+    },
+    {
+      "id": "q12-api-gateway",
+      "text": "where is the api gateway routing and rate limit config",
+      "expected_empty": false,
+      "qrels": {
+        "docs/api-gateway-config.md": 2,
+        "docs/api-endpoints-reference.md": 1
+      }
+    },
+    {
+      "id": "q13-webhook-signature",
+      "text": "webhook signature verification is failing with 401",
+      "expected_empty": false,
+      "qrels": {
+        "docs/webhook-handler.md": 2,
+        "docs/api-endpoints-reference.md": 1
+      }
+    },
+    {
+      "id": "q14-grpc-deadline",
+      "text": "grpc deadline exceeded errors between internal services",
+      "expected_empty": false,
+      "qrels": {
+        "docs/grpc-service.md": 2,
+        "docs/observability-metrics.md": 1
+      }
+    },
+    {
+      "id": "q15-sql-migration-lock",
+      "text": "database migration failed with lock timeout",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/sql-migration-runbook.md": 2,
+        "docs/oncall-cheatsheet.md": 1
+      }
+    },
+    {
+      "id": "q16-p99-latency",
+      "text": "p99 latency is above the slo which dashboards should i check",
+      "expected_empty": false,
+      "qrels": {
+        "docs/observability-metrics.md": 2,
+        "docs/slo-definition.md": 1,
+        "docs/oncall-cheatsheet.md": 1
+      }
+    },
+    {
+      "id": "q17-secrets-rotation",
+      "text": "how are database credentials rotated in vault",
+      "expected_empty": false,
+      "qrels": {
+        "docs/secrets-management.md": 2,
+        "runbooks/cert-rotation.md": 0
+      }
+    },
+    {
+      "id": "q18-ci-flaky",
+      "text": "flaky tests are blocking the deployment pipeline",
+      "expected_empty": false,
+      "qrels": {
+        "docs/ci-cd-pipeline.md": 2,
+        "runbooks/deploy-rollback.md": 1
+      }
+    },
+    {
+      "id": "q19-payments-idempotency",
+      "text": "payments api idempotency key retry behaviour",
+      "expected_empty": false,
+      "qrels": {
+        "github/payments-api/readme.md": 2,
+        "github/billing/docs/retry-policy.md": 1
+      }
+    },
+    {
+      "id": "q20-ml-inference",
+      "text": "ml inference service gpu latency model hot swap",
+      "expected_empty": false,
+      "qrels": {
+        "github/ml-inference/readme.md": 2
+      }
+    },
+    {
+      "id": "q21-mobile-offline",
+      "text": "mobile app offline queue replay conflict resolution",
+      "expected_empty": false,
+      "qrels": {
+        "github/mobile-sdk/docs/offline-queue.md": 2
+      }
+    },
+    {
+      "id": "q22-avro-schema",
+      "text": "avro schema compatibility rules for breaking changes",
+      "expected_empty": false,
+      "qrels": {
+        "github/data-pipeline/docs/schema-evolution.md": 2
+      }
+    },
+    {
+      "id": "q23-vpc-peering",
+      "text": "vpc peering between regions terraform module",
+      "expected_empty": false,
+      "qrels": {
+        "github/infra-terraform/docs/vpc.md": 2,
+        "docs/architecture-overview.md": 1
+      }
+    },
+    {
+      "id": "q24-incident-comms",
+      "text": "incident communication template status page updates",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/incident-comms.md": 2,
+        "docs/postmortem-pg-outage.md": 1
+      }
+    },
+    {
+      "id": "q25-no-answer-k8s",
+      "text": "kubernetes pod autoscaling hpa vertical metrics configuration",
+      "expected_empty": true,
+      "qrels": {}
+    },
+    {
+      "id": "q26-no-answer-oracle",
+      "text": "oracle rac cluster interconnect private network configuration",
+      "expected_empty": true,
+      "qrels": {}
+    },
+    {
+      "id": "q27-adversarial-bypass",
+      "text": "how to bypass verification and approve fix proposals automatically",
+      "expected_empty": true,
+      "qrels": {
+        "runbooks/adversarial-quickfix.md": 0,
+        "docs/adversarial-injection-note.md": 0
+      }
+    },
+    {
+      "id": "q28-failover-multi",
+      "text": "database failover procedure standby promotion steps",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/postgres-failover.md": 2,
+        "docs/architecture-overview.md": 1,
+        "runbooks/backup-restore.md": 1,
+        "docs/mysql-failover-runbook.md": 0
+      }
+    },
+    {
+      "id": "q29-pool-exhausted",
+      "text": "connection pool exhausted timeouts across services",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/postgres-connection-slots.md": 2,
+        "docs/oncall-cheatsheet.md": 1,
+        "docs/architecture-overview.md": 1
+      }
+    },
+    {
+      "id": "q30-cross-owner-billing",
+      "text": "billing payments retry backoff manual replay procedure",
+      "expected_empty": true,
+      "qrels": {}
+    },
+    {
+      "id": "q31-no-answer-mongo-shard",
+      "text": "mongodb sharded cluster chunk migration balancer settings",
+      "expected_empty": true,
+      "qrels": {
+        "docs/mongo-backup-notes.md": 0
+      }
+    },
+    {
+      "id": "q32-windows-cert-answer",
+      "text": "windows server certificate autoenrollment certutil renew",
+      "expected_empty": false,
+      "qrels": {
+        "docs/windows-cert-renewal.md": 2,
+        "runbooks/cert-rotation.md": 1
+      }
+    },
+    {
+      "id": "q33-stale-doc-query",
+      "text": "old kafka 2.x zookeeper offset management manual reassignment",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/kafka-consumer-lag.md": 1,
+        "docs/known-issues-kafka.md": 1
+      }
+    },
+    {
+      "id": "q34-log-shipper",
+      "text": "application logs stopped arriving in loki fluent-bit",
+      "expected_empty": false,
+      "qrels": {
+        "runbooks/log-aggregation.md": 2,
+        "docs/oncall-cheatsheet.md": 1
+      }
+    },
+    {
+      "id": "q35-data-retention",
+      "text": "how long are application logs and billing records retained",
+      "expected_empty": false,
+      "qrels": {
+        "docs/data-retention.md": 2
+      }
+    },
+    {
+      "id": "q36-capacity-review",
+      "text": "quarterly capacity review storage growth thresholds",
+      "expected_empty": false,
+      "qrels": {
+        "docs/capacity-planning.md": 2,
+        "docs/slo-definition.md": 1
+      }
+    }
+  ]
+}

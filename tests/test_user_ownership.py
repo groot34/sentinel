@@ -394,7 +394,11 @@ class TestMigration007Live:
 
         # Now apply the full migration set: only 007+ should be pending.
         applied = apply_migrations(conn, sql_dir=SQL_DIR)
-        assert applied == ["007_user_ownership", "008_auth_sessions"]
+        assert applied == [
+            "007_user_ownership",
+            "008_auth_sessions",
+            "009_knowledge_rag",
+        ]
 
         with conn.cursor() as cur:
             cur.execute(

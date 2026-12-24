@@ -1,0 +1,73 @@
+{
+  "incident_id": "inc_02_cache_stampede",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change that reduced the cache TTL to 5 seconds removed the jitter protection, causing a cache stampede that generated massive simultaneous cache misses and overwhelmed PostgreSQL.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-001",
+        "EV-MET-004",
+        "EV-MET-008",
+        "EV-MET-005"
+      ],
+      "supporting_reasoning": "Evidence shows the TTL was shortened to 5\u202fs (EV-CODE-002/003/004). At 14:04:16 a burst of 32 concurrent cache misses on the same key was logged (EV-LOG-001), coinciding with a sharp drop in cache hit ratio to ~9\u201110\u202f% (EV-MET-004/008) and a fall in Redis ops to 410\u202fops/s (EV-MET-005). The timing aligns with the TTL expiry window, indicating that the lack of jitter caused many workers to miss the cache together and flood the database.",
+      "falsification_criteria": [
+        "No 5\u2011second TTL is observed in the running configuration during the incident",
+        "Cache miss spikes do not align with 5\u2011second intervals",
+        "Jitter is still applied in the cache\u2011set logic"
+      ],
+      "verification_plan": [
+        "Query the live container environment for the value of CACHE_TTL_SECONDS",
+        "Extract cache\u2011miss timestamps and compute inter\u2011miss intervals to test for 5\u2011second periodicity",
+        "Inspect the cache\u2011set code path to confirm whether jitter is applied",
+        "Run a load test with TTL=5\u202fs and observe whether miss bursts replicate the incident pattern"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden surge in concurrent heavy catalog queries exhausted the PostgreSQL connection pool, producing lock\u2011timeouts and 503 Service Unavailable errors independent of cache behavior.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-010"
+      ],
+      "supporting_reasoning": "Logs record a spike to 50 concurrent heavy catalog queries and a connection\u2011pool warning (EV-LOG-002), followed by a 503 error due to DB lock timeout (EV-LOG-003). Metrics show DB read QPS jumping to 1600 (EV-MET-002) and error rate soaring to 68.5\u202f% (EV-MET-003). The strong negative correlation between DB reads and Redis ops (EV-MET-010) suggests DB load rose as cache usage fell, consistent with pool exhaustion causing request failures.",
+      "falsification_criteria": [
+        "PostgreSQL pool usage metrics stay well below max capacity during the incident",
+        "Lock\u2011timeout errors disappear while cache miss rate remains high"
+      ],
+      "verification_plan": [
+        "Retrieve PostgreSQL pool usage and wait\u2011queue depth for the 14:04\u201114:06 window",
+        "Cross\u2011reference pool usage with DB read QPS spikes",
+        "Examine PostgreSQL logs for lock\u2011wait timeout entries",
+        "Replay traffic with cache hit ratio restored and verify whether pool exhaustion still occurs"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "Redis operations dropped dramatically, indicating the Redis cache service was unavailable or severely degraded, forcing the application to bypass the cache and issue direct database reads.",
+      "evidence_ids": [
+        "EV-MET-005",
+        "EV-MET-004",
+        "EV-MET-011",
+        "EV-LOG-004"
+      ],
+      "supporting_reasoning": "Metrics show Redis ops falling to 410\u202fops/s (EV-MET-005) and cache hit ratio collapsing to 9.5\u202f% (EV-MET-004). The positive correlation between cache hit ratio and Redis ops (EV-MET-011) reinforces that when Redis activity drops, cache effectiveness plummets. The warning log of a hit\u2011ratio plummet (EV-LOG-004) further reflects cache unavailability.",
+      "falsification_criteria": [
+        "Redis health checks confirm the service was up and handling requests during the incident",
+        "Redis logs show no downtime or error spikes"
+      ],
+      "verification_plan": [
+        "Query Redis INFO and latency metrics for the incident timeframe",
+        "Review Redis server logs for errors or restart events between 14:04 and 14:06",
+        "Compare application cache\u2011get/set counters with Redis ops metric to confirm alignment",
+        "Issue a controlled request and verify that a cache hit is returned when Redis is healthy"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "incident_id": "inc_08_cascading_timeout",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "Disabling the circuit breaker and increasing TAX_SERVICE_TIMEOUT to 60 seconds caused checkout-service threads to block on slow tax service responses, exhausting the worker pool and triggering cascading 503 and 504 errors.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-004",
+        "EV-LOG-003",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-008",
+        "EV-MET-005",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "The code diff shows the timeout constant raised to 60\u202fs and the circuit breaker disabled (EV-CODE-001, EV-CODE-002). Configuration files also set TAX_SERVICE_TIMEOUT=60 (EV-CODE-003, EV-CODE-004). Logs record tax service latency spiking to 25\u202fs (EV-LOG-004) and the worker thread pool becoming fully occupied waiting on tax responses (EV-LOG-003). Subsequent logs report thread starvation and 503/504 errors (EV-LOG-001, EV-LOG-002). Metrics demonstrate a strong correlation between external tax latency and blocked threads (EV-MET-008) and a spike in blocked thread count (EV-MET-005). The combined evidence links the disabled circuit breaker and long timeout to thread pool exhaustion.",
+      "falsification_criteria": [
+        "Runtime configuration shows the circuit breaker remained enabled during the incident",
+        "Tax service response times stayed below 5\u202fseconds throughout the 14:04\u201114:07 window"
+      ],
+      "verification_plan": [
+        "Query the checkout-service configuration at 14:04\u201114:07 to confirm circuit\u2011breaker status",
+        "Extract tax\u2011service response\u2011time series for the same period and verify latency values",
+        "Correlate thread\u2011pool usage metrics with tax\u2011service latency timestamps",
+        "In a staging environment, re\u2011enable the circuit breaker and repeat a load test to see if thread\u2011pool saturation is avoided"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The deployment of a new external tax calculation provider with a default 60\u2011second timeout introduced long\u2011running calls that exceeded the worker thread pool capacity, leading to the observed latency spikes and error rates.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-MET-001",
+        "EV-MET-005",
+        "EV-MET-002"
+      ],
+      "supporting_reasoning": "The deployment log (EV-LOG-005) announces integration of a new tax provider with a 60\u202fs timeout. The code change (EV-CODE-001) and environment variable (EV-CODE-003) both set the timeout to 60\u202fseconds. Metrics capture a spike in external tax service latency to 30\u202f000\u202fms (EV-MET-001) and a concurrent rise in blocked worker threads to 30 (EV-MET-005). Checkout latency also spikes to 30\u202f000\u202fms (EV-MET-002). Together these indicate that the new provider\u2019s long timeout caused threads to be held for extended periods, saturating the pool.",
+      "falsification_criteria": [
+        "Trace logs show no calls to the new tax provider during the incident window",
+        "The timeout value used by the provider was overridden to a lower value at runtime"
+      ],
+      "verification_plan": [
+        "Inspect request tracing data to confirm invocation of the new tax provider for checkout requests",
+        "Check the effective timeout configuration applied to tax\u2011service calls at runtime",
+        "Compare pre\u2011deployment and post\u2011deployment latency and thread\u2011pool metrics",
+        "Rollback the provider configuration to the previous version and verify that latency and error metrics return to baseline"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "High 504 Gateway timeout errors from the API gateway indicate downstream services exceeded the gateway\u2019s timeout threshold, and the gateway\u2019s error responses contributed to thread\u2011pool saturation as the checkout service handled failures.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-003",
+        "EV-MET-004",
+        "EV-MET-009",
+        "EV-MET-007",
+        "EV-LOG-001"
+      ],
+      "supporting_reasoning": "Logs record a 504 Gateway timeout from the API gateway (EV-LOG-002). Metrics show a surge to 92\u202f% 504 error rate (EV-MET-003) and that the error rate exceeds the alert threshold (EV-MET-004). Correlation metrics link checkout latency spikes with the 504 error rate (EV-MET-009) and also link blocked threads with overall latency (EV-MET-007). The thread\u2011starvation error (EV-LOG-001) follows the 504 surge, suggesting that handling of gateway failures further occupied worker threads.",
+      "falsification_criteria": [
+        "Gateway timeout configuration is set higher than the observed downstream latency, making 504 errors impossible",
+        "Timestamp analysis shows 504 errors occurring after thread\u2011pool exhaustion, not before"
+      ],
+      "verification_plan": [
+        "Retrieve the API gateway timeout setting and compare it to observed downstream latency values",
+        "Align timestamps of 504 errors with tax\u2011service latency spikes to verify causality",
+        "Simulate downstream latency below the gateway timeout and confirm that 504 errors disappear",
+        "Monitor thread\u2011pool usage while disabling automatic retries on gateway failures to see if saturation is reduced"
+      ]
+    }
+  ]
+}

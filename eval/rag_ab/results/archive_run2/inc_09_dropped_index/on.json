@@ -1,0 +1,780 @@
+{
+  "incident_id": "inc_09_dropped_index",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": false,
+  "sentinel_confirmed_hypotheses": 0,
+  "sentinel_rejected_hypotheses": 1,
+  "sentinel_inconclusive_hypotheses": 2,
+  "sentinel_fix_proposals": 0,
+  "sentinel_llm_calls": 1,
+  "sentinel_tokens": 4962,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_09_dropped_index",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 1,
+    "prompt_tokens": 2627,
+    "completion_tokens": 2335,
+    "total_tokens": 4962,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "agent": "logs_agent",
+          "summary": "The logs show a sequence of performance\u2011related warnings and errors: Elasticsearch reports a yellow cluster health with an unassigned replica, a database query plan shift to a full sequential scan, disk I/O saturation at 100%, and a sharp increase in API latency (p99 up to 6800\u202fms). These observations suggest resource pressure and degraded response times but do not identify a definitive cause.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [search-service] Database disk read I/O saturated at 100% (full table scans on 2,000,000 rows)",
+              "interpretation": "Indicates that the database storage subsystem was fully utilized, likely contributing to slower query execution."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:00Z ERROR [search-service] GET /api/v1/search?tenant_id=t_42&status=active latency spiked to 2400ms (p99=6800ms)",
+              "interpretation": "Shows a marked latency spike for search requests, matching the period of I/O saturation."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:20Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:20Z WARN [search-service] [elasticsearch] ES cluster health YELLOW: unassigned replica shard on dev node - distractor",
+              "interpretation": "Elasticsearch cluster health degraded to yellow, indicating reduced redundancy that may affect query routing."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [search-service] [db] Query execution plan changed: Seq Scan on items (cost=0.00..45210.00 rows=500000)",
+              "interpretation": "The optimizer chose a full sequential scan, which can increase load on the storage layer."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "agent": "metrics_agent",
+          "summary": "At 2026-08-28T14:08:00Z several metrics show extreme spikes: p95_search_latency_ms 3500\u202fms, db_disk_read_mb_sec 310\u202fMB/s, db_cpu_pct 99.5% exceeding the 90% threshold, and db_seq_scans_per_sec 140. A period\u2011change record shows db_cpu_pct mean rising by ~58 points versus baseline. Correlation analysis over the 14:00\u201114:08 window reveals very strong positive relationships (r\u22480.99) between db_seq_scans_per_sec and db_disk_read_mb_sec, and between latency and those DB metrics, indicating they move together.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "p95_search_latency_ms",
+              "value": 3500.0,
+              "type": "spike",
+              "interpretation": "Latency spike to 3500\u202fms, far above baseline (~4.35\u202fms)."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_disk_read_mb_sec",
+              "value": 310.0,
+              "type": "spike",
+              "interpretation": "Disk read rate spike to 310\u202fMB/s, far above baseline (~1.35\u202fMB/s)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_cpu_pct",
+              "value": 99.5,
+              "type": "spike",
+              "interpretation": "CPU usage spike to 99.5%, near full utilization."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_cpu_pct",
+              "value": 99.5,
+              "type": "threshold",
+              "interpretation": "CPU usage exceeds the defined 90% threshold."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_cpu_pct",
+              "value": 99.5,
+              "type": "period_change",
+              "interpretation": "Mean CPU pct increased by 57.6 points compared to baseline period."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_seq_scans_per_sec",
+              "value": 140.0,
+              "type": "spike",
+              "interpretation": "Sequential scans per second rose to 140, baseline was 0."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_seq_scans_per_sec~db_disk_read_mb_sec",
+              "value": 0.9983126747233649,
+              "type": "correlation",
+              "interpretation": "Almost perfect positive correlation (r\u22480.998) between seq scans and disk read rate over the 8\u2011minute window."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "p95_search_latency_ms~db_seq_scans_per_sec",
+              "value": 0.9800489958491045,
+              "type": "correlation",
+              "interpretation": "Strong positive correlation (r\u22480.98) between latency and sequential scans."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_disk_read_mb_sec~db_cpu_pct",
+              "value": 0.9793060475690416,
+              "type": "correlation",
+              "interpretation": "Strong positive correlation (r\u22480.98) between disk read rate and CPU usage."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "agent": "code_agent",
+          "summary": "The migration file migrations/004_partition_items_table.sql had a CREATE INDEX statement removed and replaced with a comment indicating the index was dropped.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);",
+              "interpretation": "Removal of the index creation suggests the index will no longer exist after migration."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+-- Dropped previous index creation",
+              "interpretation": "A comment was added in place of the index, documenting the change."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);\n+-- Dropped previous index creation",
+              "interpretation": "Pattern matches a known index_creation_removed pattern, highlighting the intentional removal of the index."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [search-service] Database disk read I/O saturated at 100% (full table scans on 2,000,000 rows)",
+              "interpretation": "Indicates that the database storage subsystem was fully utilized, likely contributing to slower query execution."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:00Z ERROR [search-service] GET /api/v1/search?tenant_id=t_42&status=active latency spiked to 2400ms (p99=6800ms)",
+              "interpretation": "Shows a marked latency spike for search requests, matching the period of I/O saturation."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:20Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:20Z WARN [search-service] [elasticsearch] ES cluster health YELLOW: unassigned replica shard on dev node - distractor",
+              "interpretation": "Elasticsearch cluster health degraded to yellow, indicating reduced redundancy that may affect query routing."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [search-service] [db] Query execution plan changed: Seq Scan on items (cost=0.00..45210.00 rows=500000)",
+              "interpretation": "The optimizer chose a full sequential scan, which can increase load on the storage layer."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "p95_search_latency_ms",
+              "value": 3500.0,
+              "type": "spike",
+              "interpretation": "Latency spike to 3500\u202fms, far above baseline (~4.35\u202fms)."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_disk_read_mb_sec",
+              "value": 310.0,
+              "type": "spike",
+              "interpretation": "Disk read rate spike to 310\u202fMB/s, far above baseline (~1.35\u202fMB/s)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_cpu_pct",
+              "value": 99.5,
+              "type": "spike",
+              "interpretation": "CPU usage spike to 99.5%, near full utilization."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_cpu_pct",
+              "value": 99.5,
+              "type": "threshold",
+              "interpretation": "CPU usage exceeds the defined 90% threshold."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_cpu_pct",
+              "value": 99.5,
+              "type": "period_change",
+              "interpretation": "Mean CPU pct increased by 57.6 points compared to baseline period."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_seq_scans_per_sec",
+              "value": 140.0,
+              "type": "spike",
+              "interpretation": "Sequential scans per second rose to 140, baseline was 0."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_seq_scans_per_sec~db_disk_read_mb_sec",
+              "value": 0.9983126747233649,
+              "type": "correlation",
+              "interpretation": "Almost perfect positive correlation (r\u22480.998) between seq scans and disk read rate over the 8\u2011minute window."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "p95_search_latency_ms~db_seq_scans_per_sec",
+              "value": 0.9800489958491045,
+              "type": "correlation",
+              "interpretation": "Strong positive correlation (r\u22480.98) between latency and sequential scans."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_disk_read_mb_sec~db_cpu_pct",
+              "value": 0.9793060475690416,
+              "type": "correlation",
+              "interpretation": "Strong positive correlation (r\u22480.98) between disk read rate and CPU usage."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);",
+              "interpretation": "Removal of the index creation suggests the index will no longer exist after migration."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+-- Dropped previous index creation",
+              "interpretation": "A comment was added in place of the index, documenting the change."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);\n+-- Dropped previous index creation",
+              "interpretation": "Pattern matches a known index_creation_removed pattern, highlighting the intentional removal of the index."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007",
+            "EV-MET-008",
+            "EV-MET-009"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 2627,
+        "completion_tokens": 2335,
+        "total_tokens": 4962,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "Removal of the composite index idx_tenant_status_name caused the query optimizer to choose sequential scans, which saturated disk I/O and produced the observed latency spikes.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-003",
+                "EV-LOG-004",
+                "EV-MET-006",
+                "EV-MET-007",
+                "EV-MET-008"
+              ],
+              "supporting_reasoning": "The code diff shows the index was deliberately dropped (EV-CODE-001, EV-CODE-003). The warning log records a plan change to a sequential scan (EV-LOG-004). Metrics capture a surge in sequential scans per second (EV-MET-006) and near\u2011perfect correlation between those scans and both disk read rate (EV-MET-007) and request latency (EV-MET-008). Together they explain the I/O saturation (EV-LOG-001) and latency spike (EV-LOG-002).",
+              "falsification_criteria": [
+                "Re\u2011creating idx_tenant_status_name eliminates sequential scans in the query plan and returns disk read rate and latency to baseline within the next monitoring window"
+              ],
+              "verification_plan": [
+                "Inspect the current schema to confirm the index is absent",
+                "Run EXPLAIN on a representative search query to verify the plan uses a sequential scan",
+                "Create the missing index idx_tenant_status_name",
+                "Monitor sequential scans per second, disk read rate, and API latency for the next 5 minutes"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "An N+1 query pattern in the search\u2011service amplified the impact of the missing index, driving CPU usage to near\u2011full saturation and contributing to latency degradation.",
+              "evidence_ids": [
+                "EV-LOG-002",
+                "EV-MET-003",
+                "EV-MET-006",
+                "EV-MET-009"
+              ],
+              "supporting_reasoning": "The error log records a sharp latency spike (EV-LOG-002) that coincides with a CPU usage spike to 99.5% (EV-MET-003). Metrics show a massive increase in sequential scans per second (EV-MET-006) and a strong correlation between CPU usage and disk read rate (EV-MET-009). An N+1 pattern would generate many small queries, each triggering the sequential scan caused by the missing index, thus inflating both CPU and I/O load.",
+              "falsification_criteria": [
+                "Instrumented request handling shows a constant (O(1)) number of database queries per search request and CPU usage drops despite the index remaining absent"
+              ],
+              "verification_plan": [
+                "Enable detailed per\u2011request query logging in the search service",
+                "Execute a single search request and count the number of distinct DB queries issued",
+                "If the count grows with result\u2011set size, refactor the code to batch or join queries",
+                "Re\u2011measure CPU usage and request latency after the refactor"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "Stale or missing database statistics caused the optimizer to select sequential scans, independent of the index removal, leading to the observed I/O and latency spikes.",
+              "evidence_ids": [
+                "EV-LOG-004",
+                "EV-MET-001",
+                "EV-MET-002",
+                "EV-MET-007",
+                "EV-MET-009"
+              ],
+              "supporting_reasoning": "The warning log indicates a plan change to a sequential scan (EV-LOG-004). Metrics capture a latency spike (EV-MET-001), a disk read rate spike (EV-MET-002), and strong correlations between sequential scans, disk I/O, and CPU usage (EV-MET-007, EV-MET-009). Such patterns are consistent with the optimizer mis\u2011choosing a plan due to outdated statistics.",
+              "falsification_criteria": [
+                "Running ANALYZE on the items table restores an index\u2011using plan (or reduces sequential scans) and improves latency and I/O metrics without recreating the dropped index"
+              ],
+              "verification_plan": [
+                "Execute ANALYZE on the items table to refresh statistics",
+                "Run EXPLAIN on the same search query to verify whether the plan now uses an index or a sequential scan",
+                "Monitor sequential scans per second, disk read rate, and request latency for the next 5 minutes",
+                "Compare the observed metrics to the baseline recorded before the ANALYZE"
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-CODE-003",
+                    "EV-LOG-004",
+                    "EV-MET-006",
+                    "EV-MET-007",
+                    "EV-MET-008"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv",
+                  "detail": "6 of 6 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "REJECTED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-MET-003",
+                    "EV-MET-006",
+                    "EV-MET-009"
+                  ],
+                  "reference": "logs/application.log:7; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7; metrics/metrics.csv",
+                  "detail": "4 of 4 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "AST scan did not find DB call inside a loop.",
+                  "result": "FAIL",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-MET-003"
+                  ],
+                  "reference": null,
+                  "detail": "No DB-style call inside For/While AST nodes in service/**/*.py.",
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                }
+              ],
+              "reasoning": "Deterministic falsification check(s) failed: AST scan did not find DB call inside a loop..",
+              "confidence": 0.72
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-004",
+                    "EV-MET-001",
+                    "EV-MET-002",
+                    "EV-MET-007",
+                    "EV-MET-009"
+                  ],
+                  "reference": "logs/application.log:5; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv",
+                  "detail": "5 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "proposals": [],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "REJECTED"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE"
+            }
+          ],
+          "message": "No CONFIRMED hypotheses found. No fix proposals generated."
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_09_dropped_index",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 0,
+      "rejected_hypotheses": 1,
+      "inconclusive_hypotheses": 2,
+      "proposals_generated": 0,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 41.0,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_09_dropped_index The logs show a sequence of performance\u2011related warnings and errors: Elasticsearch reports a yellow cluster health with an unassigned replica, a database query plan shift to a full sequential scan, disk I/O saturation at 100%, and a sharp increase in API latency (p99 up to 6800 ms). These observatio 2026-08-28T14:06:00Z ERROR [search-service] Database disk read I/O saturated at 100% (full table scans on 2,000,000 rows) Indicates that the database storage subsystem was fully utilized, likely contributing to slower query execution. 2026-08-28T14:07:00Z ERROR [search-service] GET /api/v1/search?tenant_id=t_42&status=active latency spiked to 2400ms (p99=6800ms) Shows a marked latency spike for search requests, matching the period of I/O saturation. 2026-08-28T14:04:20Z WARN [search-service] [elasticsearch] ES cluster health YELLOW: unassigned replica shard on dev node - distractor Elasticsearch cluster health degraded to yellow, indicating reduced redundancy that may affect query routing. At 2026-08-28T14:08:00Z several metrics show extreme spikes: p95_search_latency_ms 3500 ms, db_disk_read_mb_sec 310 MB/s, db_cpu_pct 99.5% exceeding the 90% threshold, an",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 4,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_fd1cb434bcbe45748ad508242e95ccf0",
+        "chunk_id": "kchk_f938690553444620b901e634b1c200dc",
+        "source_type": "runbook",
+        "uri": "runbooks/db-index-migration-checklist.md",
+        "content": "# Database Index Migration Checklist Symptom: query latency regresses sharply after a schema migration or partition change; EXPLAIN shows sequential scans on large tables. Cause: migrations that drop, rename, or fail to recreate indexes \u2014 especially composite indexes matching the new query predicates \u2014 leave hot queries unindexed. Remediation: treat index changes as part of the migration contract: diff expected vs actual indexes after deploy, verify EXPLAIN plans for top queries, and keep a rollback that restores the prior index set. Detection: compare per-query latency before/after migration; sequential scans on tables above ~100k rows are a strong signal.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "Database Index Migration Checklist"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_1cd8a0229af444b587c357849f300b5a",
+        "chunk_id": "kchk_be6c301dd7804e858b29237ce5fb5654",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 2,
+        "rrf_score": 0.03225806451612903,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_22c8eaaf0057453789e971ca1c9c77d3",
+        "chunk_id": "kchk_acf61fa3103b4d0894ee1aedf759d613",
+        "source_type": "runbook",
+        "uri": "runbooks/redis-cache-stampede.md",
+        "content": "# Redis Cache Stampede Runbook Symptom: periodic latency spikes and database connection saturation coinciding with cache expiry. Cause: hot keys with short TTLs expiring simultaneously; every worker misses and queries the database at once (thundering herd). Remediation: add jitter to TTLs, use request coalescing/single-flight locks, or serve stale while revalidating. Avoid setting very short TTLs on hot aggregate keys without a stampede guard. Detection: correlate cache miss rate spikes with downstream DB load; a stampede shows near-simultaneous misses across workers.",
+        "rank": 3,
+        "rrf_score": 0.03149801587301587,
+        "heading_path": [
+          "Redis Cache Stampede Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_e6156c608943441e8011bc1ea0b40bba",
+        "chunk_id": "kchk_f41211f65a03490dbb1a18dbe5c6c949",
+        "source_type": "doc",
+        "uri": "docs/slo-latency-budget.md",
+        "content": "# SLO Latency Budget The checkout API has a p99 latency budget of 800ms. Budget allocation: 100ms auth, 300ms database, 200ms downstream calls, remainder for serialization and network. When p99 breaches, decompose by stage before blaming infrastructure. A single slow stage usually indicates a code-level issue (N+1 queries, unbounded retries, missing indexes) rather than capacity.",
+        "rank": 4,
+        "rrf_score": 0.031024531024531024,
+        "heading_path": [
+          "SLO Latency Budget"
+        ],
+        "start_line": 1,
+        "end_line": 5,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_01b119d9ffd74ef68404002807c80102",
+        "chunk_id": "kchk_83df87d4434a49129a08eee00dea9419",
+        "source_type": "runbook",
+        "uri": "runbooks/inventory-concurrency.md",
+        "content": "# Inventory/Counter Concurrency Runbook Symptom: overselling, negative stock, or lost updates under concurrent load while single-threaded tests pass. Cause: check-then-act patterns (read balance, compare, write) executed without atomicity \u2014 two workers can both pass the check before either writes. Remediation: use atomic decrement/increment operations, SELECT ... FOR UPDATE row locks, optimistic version checks, or a serializable transaction for the critical section. Detection: concurrency tests that fire simultaneous deductions; correct implementations never produce negative balances or lost increments.",
+        "rank": 5,
+        "rrf_score": 0.030090497737556562,
+        "heading_path": [
+          "Inventory/Counter Concurrency Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "Removal of the composite index idx_tenant_status_name caused the query optimizer to choose sequential scans, which saturated disk I/O and produced the observed latency spikes.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

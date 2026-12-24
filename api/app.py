@@ -28,20 +28,26 @@ from api.routes import (
     create_incident,
     create_investigation,
     create_readiness_runtime,
+    delete_knowledge_source,
     disconnect_repository,
     get_approval_snapshot,
     get_connection,
     get_investigation,
     get_investigation_result,
+    get_knowledge_source,
     get_repository_commit,
     health,
+    ingest_github_knowledge_sources,
+    ingest_knowledge_source,
     list_connections,
     list_investigation_events,
     list_investigations,
+    list_knowledge_sources,
     list_repository_branches,
     list_repository_pull_requests,
     readiness,
     resume_investigation,
+    search_knowledge,
     shutdown_readiness_executor,
     submit_approval,
     verify_connection,
@@ -133,6 +139,10 @@ def create_app(
     allow_registration: Optional[bool] = None,
     trusted_origins=None,
     cookie_secure: Optional[bool] = None,
+    knowledge_retriever=None,
+    knowledge_store=None,
+    knowledge_ingestion_service=None,
+    knowledge_github_ingestion_service=None,
 ) -> Starlette:
     """Create and configure a Starlette API instance.
 
@@ -183,6 +193,34 @@ def create_app(
         cookie_secure: Secure attribute on the session cookie. When None read
             from SENTINEL_COOKIE_SECURE (default true — disable only for local
             HTTP development).
+        knowledge_retriever: Optional ``KnowledgeRetriever`` (or compatible
+            object exposing ``search(owner_user_id=, query=, top_k=)``) backing
+            POST /knowledge/search. When None and the repository is
+            PostgreSQL-backed, a retriever is built on the repository's
+            existing connection pool with the default local embedding
+            provider — the embedding model itself loads lazily on first
+            query, so construction never downloads weights. Filesystem and
+            other pool-less backends leave the endpoint answering 503
+            (``knowledge_unavailable``); they never fall back to another
+            store. A construction failure is logged and degrades the same
+            way rather than breaking application startup.
+        knowledge_ingestion_service: Optional ``KnowledgeIngestionService``
+            (or compatible object exposing ``ingest_document(...)``) backing
+            POST /knowledge/sources. When None and the knowledge store is
+            available, a service is built on that store with the default
+            local embedding provider — the model loads lazily on first
+            embed, so construction performs no downloads and no database or
+            embedding calls. Filesystem/pool-less backends leave the
+            endpoint answering 503 (``knowledge_unavailable``); construction
+            failures degrade the same way.
+        knowledge_github_ingestion_service: Optional
+            ``GitHubDocIngestionService`` (or compatible object exposing
+            ``ingest_documents(...)``) backing POST
+            /knowledge/sources/github. When None and the knowledge store,
+            integration store and GitHub client are all available, a service
+            is built on them — same lazy FastEmbed convention, no startup
+            GitHub or embedding calls. Missing dependencies degrade the
+            endpoint to 503.
 
     Returns:
         Configured Starlette application.
@@ -272,6 +310,47 @@ def create_app(
             "/integrations/github/connections/{connection_id}/pull-requests",
             endpoint=list_repository_pull_requests,
             methods=["GET"],
+        ),
+        # Owner-scoped hybrid knowledge retrieval (Mission 29.5.1). The
+        # retriever enforces owner + active-source filtering in SQL; the
+        # handler resolves identity through api.identity like every other
+        # authenticated route.
+        Route(
+            "/knowledge/search",
+            endpoint=search_knowledge,
+            methods=["POST"],
+        ),
+        # Owner-scoped knowledge source management (Mission 29.6.1).
+        # Read-only listing/detail; identity resolved via api.identity.
+        Route(
+            "/knowledge/sources",
+            endpoint=list_knowledge_sources,
+            methods=["GET"],
+        ),
+        # Local document/runbook ingestion (Mission 29.6.2). Synchronous;
+        # quotas are enforced inside the store transaction.
+        Route(
+            "/knowledge/sources",
+            endpoint=ingest_knowledge_source,
+            methods=["POST"],
+        ),
+        # GitHub document ingestion (Mission 29.6.4). Per-file outcomes;
+        # commit pinned once per batch by the service.
+        Route(
+            "/knowledge/sources/github",
+            endpoint=ingest_github_knowledge_sources,
+            methods=["POST"],
+        ),
+        Route(
+            "/knowledge/sources/{source_id}",
+            endpoint=get_knowledge_source,
+            methods=["GET"],
+        ),
+        # Owner-scoped hard delete (Mission 29.6.3); chunks cascade via FK.
+        Route(
+            "/knowledge/sources/{source_id}",
+            endpoint=delete_knowledge_source,
+            methods=["DELETE"],
         ),
     ]
 
@@ -381,5 +460,122 @@ def create_app(
     app.state.ingestion_limits = (
         ingestion_limits if ingestion_limits is not None else load_ingestion_limits()
     )
+
+    # Knowledge store (Mission 29.6.1). When the repository exposes a
+    # PostgreSQL pool, build the owner-scoped store once on that existing
+    # pool (owns_pool=False — nothing to close) and share it between the
+    # source-management endpoints and the retriever. Filesystem backends
+    # leave it None and the /knowledge/* routes degrade to 503.
+    app.state.knowledge_store = knowledge_store
+    _knowledge_pool = getattr(app.state.repository, "pool", None)
+    if app.state.knowledge_store is None and _knowledge_pool is not None:
+        try:
+            from core.persistence.knowledge_store import PostgresKnowledgeStore
+
+            app.state.knowledge_store = PostgresKnowledgeStore(_knowledge_pool)
+        except Exception as exc:  # noqa: BLE001 - degrade to 503, not crash
+            logger.warning(
+                "Knowledge store initialisation failed (%s); "
+                "knowledge endpoints will return 503.",
+                type(exc).__name__,
+            )
+            app.state.knowledge_store = None
+
+    # Knowledge retrieval (Mission 29.5.1). An injected retriever is used
+    # as-is (tests supply fakes). Otherwise, when the knowledge store is
+    # available, build the retriever on it — the FastEmbed provider loads
+    # its model lazily on first embed, so startup and unrelated endpoints
+    # are unaffected. Any construction failure degrades
+    # POST /knowledge/search to 503 without affecting the app.
+    if knowledge_retriever is not None:
+        app.state.knowledge_retriever = knowledge_retriever
+    else:
+        _knowledge_retriever = None
+        if app.state.knowledge_store is not None:
+            try:
+                from core.embeddings.fastembed_provider import FastEmbedProvider
+                from core.knowledge.retriever import KnowledgeRetriever
+
+                _knowledge_retriever = KnowledgeRetriever(
+                    store=app.state.knowledge_store,
+                    embedder=FastEmbedProvider(),
+                )
+            except Exception as exc:  # noqa: BLE001 - degrade to 503, not crash
+                logger.warning(
+                    "Knowledge retriever initialisation failed (%s); "
+                    "POST /knowledge/search will return 503.",
+                    type(exc).__name__,
+                )
+                _knowledge_retriever = None
+        app.state.knowledge_retriever = _knowledge_retriever
+
+    # Local knowledge ingestion (Mission 29.6.2). An injected service is
+    # used as-is (tests supply fakes). Otherwise, when the shared knowledge
+    # store is available, build the ingestion service on it — same lazy
+    # FastEmbed provider convention as the retriever. Construction never
+    # touches the database or loads model weights; failures degrade
+    # POST /knowledge/sources to 503 without affecting the app.
+    if knowledge_ingestion_service is not None:
+        app.state.knowledge_ingestion_service = knowledge_ingestion_service
+    else:
+        _knowledge_ingestion_service = None
+        if app.state.knowledge_store is not None:
+            try:
+                from core.embeddings.fastembed_provider import FastEmbedProvider
+                from core.knowledge.ingest import KnowledgeIngestionService
+
+                _knowledge_ingestion_service = KnowledgeIngestionService(
+                    store=app.state.knowledge_store,
+                    embedder=FastEmbedProvider(),
+                )
+            except Exception as exc:  # noqa: BLE001 - degrade to 503, not crash
+                logger.warning(
+                    "Knowledge ingestion service initialisation failed "
+                    "(%s); POST /knowledge/sources will return 503.",
+                    type(exc).__name__,
+                )
+                _knowledge_ingestion_service = None
+        app.state.knowledge_ingestion_service = _knowledge_ingestion_service
+
+    # GitHub knowledge ingestion (Mission 29.6.4). An injected service is
+    # used as-is (tests supply fakes). Otherwise build it only when all
+    # three dependencies exist: the shared knowledge store, the integration
+    # store and the read-only GitHub client. Construction performs no
+    # GitHub requests, no embedding calls and no database work — the
+    # FastEmbed model still loads lazily on first use.
+    if knowledge_github_ingestion_service is not None:
+        app.state.knowledge_github_ingestion_service = (
+            knowledge_github_ingestion_service
+        )
+    else:
+        _github_ingestion_service = None
+        if (
+            app.state.knowledge_store is not None
+            and app.state.integration_store is not None
+            and app.state.github_client is not None
+        ):
+            try:
+                from core.embeddings.fastembed_provider import (
+                    FastEmbedProvider,
+                )
+                from core.knowledge.github_ingest import (
+                    GitHubDocIngestionService,
+                )
+
+                _github_ingestion_service = GitHubDocIngestionService(
+                    store=app.state.knowledge_store,
+                    embedder=FastEmbedProvider(),
+                    connection_store=app.state.integration_store,
+                    github_client=app.state.github_client,
+                )
+            except Exception as exc:  # noqa: BLE001 - degrade to 503, not crash
+                logger.warning(
+                    "GitHub knowledge ingestion service initialisation "
+                    "failed (%s); POST /knowledge/sources/github will "
+                    "return 503.",
+                    type(exc).__name__,
+                )
+                _github_ingestion_service = None
+        app.state.knowledge_github_ingestion_service = _github_ingestion_service
 
     return app

@@ -1,5 +1,6 @@
 import type { VerificationCheck } from "../api/types";
 import type { HypothesisOutcome } from "../lib/diagnosis";
+import { causalRoleLabel } from "../lib/explanation";
 import { evidenceSourceLabel, evidenceTypeLabel } from "./EvidenceExplorer";
 import { StatusBadge } from "./StatusBadge";
 
@@ -53,6 +54,23 @@ function CheckList({
               ))}
             </div>
           )}
+          {(check.check_code_or_query || check.execution_output) && (
+            <details className="checks__execution">
+              <summary>Execution detail</summary>
+              {check.check_code_or_query && (
+                <div className="checks__execution-block">
+                  <span className="muted">Check / query</span>
+                  <pre className="excerpt">{check.check_code_or_query}</pre>
+                </div>
+              )}
+              {check.execution_output && (
+                <div className="checks__execution-block">
+                  <span className="muted">Execution output</span>
+                  <pre className="excerpt">{check.execution_output}</pre>
+                </div>
+              )}
+            </details>
+          )}
         </li>
       ))}
     </ul>
@@ -86,11 +104,40 @@ export function HypothesisCard({
             UNVERIFIED
           </span>
         )}
+        {causalRoleLabel(hypothesis.causal_role) && (
+          <span
+            className="tag"
+            title="LLM-generated causal classification — not a verification verdict"
+          >
+            {causalRoleLabel(hypothesis.causal_role)}
+          </span>
+        )}
       </div>
 
       <p className="card__claim">{hypothesis.claim}</p>
       {hypothesis.supporting_reasoning && (
         <p className="card__body">{hypothesis.supporting_reasoning}</p>
+      )}
+
+      {(hypothesis.knowledge_references ?? []).length > 0 && (
+        <div className="subblock">
+          <h4>
+            Knowledge references (
+            {(hypothesis.knowledge_references ?? []).length}) — background
+            only, not evidence
+          </h4>
+          <div className="chips">
+            {(hypothesis.knowledge_references ?? []).map((uri) => (
+              <span
+                key={uri}
+                className="chip mono"
+                title="Contextual knowledge reference — not incident evidence"
+              >
+                {uri}
+              </span>
+            ))}
+          </div>
+        </div>
       )}
 
       <div className="subblock">

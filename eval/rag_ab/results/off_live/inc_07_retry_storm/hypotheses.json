@@ -1,0 +1,80 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change that raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0 enabled rapid, repeated retry attempts, directly causing the outbound request surge.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "Git diff evidence shows MAX_RETRIES increased from 2 to 10 and backoff removed. The service code loops up to MAX_RETRIES without delay, and the container config mirrors these values. Log entries record three immediate retries for the same charge within the same second, exceeding the original limit of 2. Metrics capture a jump in outbound calls from ~50\u202freq/s to >500\u202freq/s immediately after deployment, linking the code change to the traffic spike.",
+      "falsification_criteria": [
+        "Runtime configuration shows MAX_RETRIES <=2 or BACKOFF_BASE_SECONDS >0",
+        "Log analysis shows no request with more than 2 retry attempts"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for lines setting MAX_RETRIES=10 and BACKOFF_BASE_SECONDS=0.0",
+        "Inspect service/app.py to confirm the retry loop uses self.MAX_RETRIES without sleep or jitter",
+        "Inspect docker-compose.yml for environment variables MAX_RETRIES=10 and BACKOFF_SECONDS=0.0",
+        "Search application.log for any charge_id with more than two WARN retry entries (e.g., beyond EV-LOG-004\u2011006)",
+        "Correlate the timestamp of the code deployment with the start of the outbound call spike in metrics/metrics.csv (EV-MET-001)"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The removal of backoff and lack of jitter caused retries to be synchronized, amplifying the request burst as a contributing factor.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "The added code sets BACKOFF_BASE_SECONDS to 0.0, eliminating any delay between retries. Log warnings for retries 1\u20113 all share the same timestamp (14:05:01), indicating simultaneous execution. Metric EV-MET-007 shows a high Pearson correlation (0.82) between outbound call volume and 429 error rate, consistent with synchronized retry spikes.",
+      "falsification_criteria": [
+        "service/app.py contains jitter or exponential backoff logic",
+        "Retry log timestamps are spaced >1\u202fsecond apart"
+      ],
+      "verification_plan": [
+        "Search service/app.py for any backoff calculation or jitter implementation",
+        "Extract timestamps of all WARN retry entries for the same charge_id and compute the time difference between successive retries",
+        "Calculate the variance of these timestamps; expect variance <0.1\u202fs if synchronized",
+        "Confirm the correlation value 0.82 in metrics/metrics.csv (EV-MET-007) aligns with the period of synchronized retries"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The initial transient 503 response from the downstream payment gateway triggered the retry logic, and the subsequent gateway overload (429/503 spikes) is a symptom of the retry storm.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-001",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "Log EV-LOG-003 records a single 503 at 14:05:00, preceding the immediate retries logged at 14:05:01. The gateway collapse message at 14:05:30 follows the retry burst, and metrics show sharp spikes in both 503 and 429 response percentages during the same interval, indicating the gateway became overloaded after retries began.",
+      "falsification_criteria": [
+        "The 503 log entry occurs after the retry warnings",
+        "Metrics spikes in 503/429 precede the retry burst"
+      ],
+      "verification_plan": [
+        "Verify that EV-LOG-003 timestamp (14:05:00) is earlier than EV-LOG-004\u2011006 timestamps (14:05:01)",
+        "Confirm EV-LOG-001 timestamp (14:05:30) follows the retry warnings",
+        "Plot metrics/metrics.csv to show that the 503% (EV-MET-002) and 429% (EV-MET-003) spikes start after 14:05:01",
+        "Check that no other error logs appear before 14:05:00 that could have initiated retries"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

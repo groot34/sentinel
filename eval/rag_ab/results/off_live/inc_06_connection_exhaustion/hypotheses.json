@@ -1,0 +1,76 @@
+{
+  "incident_id": "inc_06_connection_exhaustion",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The date\u2011validation logic raises a ValueError after a database connection has been acquired, causing the connection to never be released and gradually exhausting the pool.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-006"
+      ],
+      "supporting_reasoning": "EV-CODE-001 adds a validation that raises before conn.release(); EV-CODE-003 shows the connection is acquired, the query runs, then the date is validated and a ValueError is raised without a finally block to release the connection. The warning logs (EV-LOG-001, EV-LOG-002) record these invalid dates, and the subsequent error logs (EV-LOG-003, EV-LOG-004) show the pool hitting its limit. EV-MET-006 reports a strong positive correlation between invalid requests and active connections, consistent with leaked connections from each bad request.",
+      "falsification_criteria": [
+        "If a code review of service/app.py shows that conn.release() is called in a finally block before the ValueError is raised",
+        "If connection\u2011pool metrics show that active connections drop after each invalid\u2011date warning"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch (artifact) for EV-CODE-001 and confirm the raise occurs before any conn.release() call",
+        "Inspect service/app.py (artifact) for EV-CODE-003 and verify that no conn.release() is executed when a ValueError is raised",
+        "Query metrics/metrics.csv (artifact) for the active_connections series at the timestamps of EV-LOG-001 and EV-LOG-002 and confirm the count does not decrease after those events",
+        "Check idle_connections series in metrics/metrics.csv after each invalid\u2011date warning to confirm the pool does not return a connection"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The configured connection\u2011pool size of 10 is too small for the observed traffic spikes, so even correctly handled requests can exhaust the pool.",
+      "evidence_ids": [
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-LOG-003",
+        "EV-LOG-004"
+      ],
+      "supporting_reasoning": "Metrics show a sharp spike in active connections (EV-MET-001) and a drop to zero idle connections (EV-MET-002) coinciding with a surge in pool timeout errors (EV-MET-003). Log entries (EV-LOG-003, EV-LOG-004) explicitly report the pool being at its maximum size and requests timing out, indicating the pool limit is being reached.",
+      "falsification_criteria": [
+        "If the maximum observed active_connections value never exceeds the configured pool size",
+        "If increasing the pool size in config/pool_config.yaml does not reduce timeout errors"
+      ],
+      "verification_plan": [
+        "Read config/pool_config.yaml (artifact) to obtain the declared pool size",
+        "Plot active_connections from metrics/metrics.csv (artifact) and identify the peak value; compare it to the pool size",
+        "Cross\u2011reference timestamps of peak active_connections with EV-MET-003 timeout error spikes to confirm they align",
+        "Search logs/application.log (artifact) for any acquisition attempts beyond the pool size to ensure the limit is the bottleneck"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "Malformed date filters from users generate a high volume of invalid\u2011request errors, which increase overall request load (e.g., retries) and amplify connection\u2011pool exhaustion as a downstream symptom.",
+      "evidence_ids": [
+        "EV-MET-004",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "Invalid request count spikes dramatically (EV-MET-004) and correlates positively with active connections (EV-MET-006) while inversely with idle connections (EV-MET-007). The warning logs (EV-LOG-001, EV-LOG-002) document these malformed dates, suggesting they may trigger additional processing or client retries that add load to the pool.",
+      "falsification_criteria": [
+        "If request logs show no increase in request rate or retries following an invalid\u2011date warning",
+        "If removing invalid\u2011request entries from the metrics eliminates the correlation with active connections"
+      ],
+      "verification_plan": [
+        "Search logs/application.log (artifact) for request IDs that appear both in EV-LOG-001/002 and subsequent GET /api/v1/reports entries to detect client retries",
+        "Compute the Pearson correlation between the invalid\u2011request metric (EV-MET-004) and active_connections in metrics/metrics.csv and verify it drops to near zero when invalid\u2011request rows are excluded",
+        "Filter out rows with invalid\u2011request spikes from metrics/metrics.csv and re\u2011plot active_connections to see if the spike disappears",
+        "Inspect any error\u2011handling code paths for invalid dates to confirm whether they trigger additional database calls or retries"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

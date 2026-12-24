@@ -54,6 +54,12 @@ export function AppLayout() {
           >
             GitHub connections
           </NavLink>
+          <NavLink
+            to="/knowledge"
+            className={({ isActive }) => (isActive ? "nav__link nav__link--active" : "nav__link")}
+          >
+            Knowledge
+          </NavLink>
         </nav>
         <div className="nav__account">
           {user?.email && (

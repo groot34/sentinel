@@ -453,6 +453,35 @@ a:hover {
   color: #bcd6ff;
 }
 
+.alert--warn {
+  background: rgba(230, 180, 90, 0.1);
+  border-color: rgba(230, 180, 90, 0.4);
+  color: #f0d9a8;
+}
+
+/* Screen-reader-only text (labels for icon-less controls). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Knowledge-base pagination row. */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
 /* ── Facts ───────────────────────────────────────────────────────────── */
 
 .facts {
@@ -627,6 +656,156 @@ a:hover {
 
 .result-block {
   margin-bottom: 20px;
+}
+
+/* ── Mission 30.2: explanation & certainty sections ──────────────────── */
+
+.certainty {
+  margin-bottom: 16px;
+}
+
+.certainty__title {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.root-cause__card {
+  border-left: 3px solid var(--accent);
+}
+
+.root-cause__note {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+}
+
+.unresolved {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unresolved__item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+
+.unresolved__detail {
+  flex: 1 1 auto;
+  font-size: 0.9rem;
+}
+
+.knowledge-ref .excerpt {
+  max-height: 220px;
+  overflow: auto;
+}
+
+/* ── Mission 30.3: advisory proposal relationships ───────────────────── */
+
+.proposal-rels {
+  margin-bottom: 12px;
+}
+
+.proposal-rels__title {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.proposal-rels__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.proposal-rel {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+
+.proposal-rel--conflict {
+  border-left: 3px solid var(--danger);
+}
+
+.proposal-rel--possible_conflict {
+  border-left: 3px solid var(--warn);
+}
+
+.proposal-rel--related {
+  border-left: 3px solid var(--border);
+}
+
+.proposal-rel__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.proposal-rel__ids {
+  font-size: 0.85rem;
+}
+
+.proposal-rel__reasons {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.proposal-rel__reasons li {
+  margin-bottom: 2px;
+}
+
+.proposal-rel__links {
+  margin: 6px 0 0;
+}
+
+.proposal-rels__note {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+}
+
+/* ── Mission 30.4: verification execution detail ─────────────────────── */
+
+.checks__execution {
+  margin-top: 6px;
+}
+
+.checks__execution summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.checks__execution-block {
+  margin-top: 6px;
+}
+
+.checks__execution-block .excerpt {
+  margin-top: 4px;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .cards {

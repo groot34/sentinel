@@ -1,0 +1,62 @@
+{
+  "incident_id": "inc_10_multi_symptom_cascade",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_10_multi_symptom_cascade",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Introduce a context\u2011manager acquire method and use it in get_balance to guarantee connection release.",
+      "rationale": "The acquire method currently increments the active connection count but relies on callers to manually invoke release; missing release paths cause the connection pool to leak, exhausting available connections. Converting acquire into a context manager that automatically releases the connection in a finally block, and updating get_balance to use this context manager, guarantees that every checkout is paired with a release, eliminating the leak confirmed by the evidence.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Convert acquire to a context manager that automatically releases the connection.",
+          "before": "    def acquire(self):\n        if self.active_conns >= self.max_conns:\n            raise TimeoutError(\"DB Pool Full\")\n        self.active_conns += 1\n        return self",
+          "after": "    from contextlib import contextmanager\n\n    @contextmanager\n    def acquire(self):\n        if self.active_conns >= self.max_conns:\n            raise TimeoutError(\"DB Pool Full\")\n        self.active_conns += 1\n        try:\n            yield self\n        finally:\n            self.release()"
+        },
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Update get_balance to use the new context\u2011manager acquire, removing explicit release.",
+          "before": "    def get_balance(self, account_id: str):\n        conn = self.db.acquire()\n        try:\n            entries = self.db.query_ledger(account_id)\n            return sum(e[\"amount\"] for e in entries)\n        finally:\n            conn.release()",
+          "after": "    def get_balance(self, account_id: str):\n        with self.db.acquire() as conn:\n            entries = self.db.query_ledger(account_id)\n            return sum(e[\"amount\"] for e in entries)"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-    def acquire(self):\n-        if self.active_conns >= self.max_conns:\n-            raise TimeoutError(\"DB Pool Full\")\n-        self.active_conns += 1\n-        return self\n+    from contextlib import contextmanager\n+\n+    @contextmanager\n+    def acquire(self):\n+        if self.active_conns >= self.max_conns:\n+            raise TimeoutError(\"DB Pool Full\")\n+        self.active_conns += 1\n+        try:\n+            yield self\n+        finally:\n+            self.release()\n@@\n-    def get_balance(self, account_id: str):\n-        conn = self.db.acquire()\n-        try:\n-            entries = self.db.query_ledger(account_id)\n-            return sum(e[\"amount\"] for e in entries)\n-        finally:\n-            conn.release()\n+    def get_balance(self, account_id: str):\n+        with self.db.acquire() as conn:\n+            entries = self.db.query_ledger(account_id)\n+            return sum(e[\"amount\"] for e in entries)\n",
+      "expected_effect": "Active connections will no longer leak; the connection pool usage will stay below the maximum, health\u2011check endpoints will succeed, and cascade failures will be eliminated.",
+      "risks": [
+        "Callers that previously expected acquire() to return a raw connection object may break if they do not use the context\u2011manager pattern",
+        "Introducing a new import may cause linting or circular\u2011import issues in rare cases"
+      ],
+      "validation_plan": [
+        "Run the existing unit test suite; ensure all tests still pass after the change",
+        "Add a test that calls LedgerService.get_balance and verifies MockLedgerDB.active_conns returns to 0 after the call",
+        "Simulate an exception inside the try block of get_balance (e.g., raise an error after query_ledger) and confirm active_conns is decremented in the finally path",
+        "Perform a load test that repeatedly calls get_balance to confirm the pool never reaches the max limit"
+      ],
+      "rollback_plan": "Revert service/app.py to its original contents by restoring the original acquire and get_balance method definitions as captured in the 'before' snippets, and remove the added import of contextlib.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-004"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

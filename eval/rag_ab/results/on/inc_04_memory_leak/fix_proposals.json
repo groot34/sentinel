@@ -1,0 +1,55 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_04_memory_leak",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Remove the module\u2011level AUDIT_TRACE_REGISTRY and stop storing uploaded file bytes in memory.",
+      "rationale": "The global dict accumulates raw file bytes for each upload, causing unbounded memory growth; eliminating the registry prevents the memory leak while preserving the upload size return value.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Delete the AUDIT_TRACE_REGISTRY class variable and modify process_upload to no longer store raw bytes.",
+          "before": "    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n\n    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n        return len(file_bytes)",
+          "after": "    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        # Directly return size without retaining raw bytes in memory\n        return len(file_bytes)"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-class DocumentProcessor:\n-    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n-\n-    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n-        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n-        return len(file_bytes)\n+class DocumentProcessor:\n+\n+    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n+        # Directly return size without retaining raw bytes in memory\n+        return len(file_bytes)\n",
+      "expected_effect": "RSS memory usage stabilises at baseline levels (~85\u202fMB) and GC pause times return to normal, eliminating OOM kills under load.",
+      "risks": [
+        "Loss of audit traceability for uploaded files that previously relied on AUDIT_TRACE_REGISTRY",
+        "Potential downstream code that expects entries in AUDIT_TRACE_REGISTRY may raise KeyError"
+      ],
+      "validation_plan": [
+        "Deploy the change to a staging environment and run a sustained upload load test (e.g., 100 concurrent uploads)",
+        "Monitor process RSS and GC pause metrics; they should remain near baseline and not increase over time",
+        "Verify that process_upload still returns the correct byte length for each upload",
+        "Confirm that any audit\u2011related functionality either is not required or is handled by alternative mechanisms"
+      ],
+      "rollback_plan": "Revert service/app.py to the original version containing AUDIT_TRACE_REGISTRY and the original process_upload implementation, then redeploy.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-001",
+        "EV-MET-005"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

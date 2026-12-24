@@ -1,0 +1,86 @@
+{
+  "incident_id": "inc_06_connection_exhaustion",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_06_connection_exhaustion",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Validate the date filter before acquiring a DB connection so the connection is always released, even when a ValueError is raised.",
+      "rationale": "The leak occurs because the function raises ValueError after a connection has been acquired but before it is released. By moving the validation before the acquire (or guarding the acquire/release with a try/finally), the connection will never be left checked\u2011out on error, eliminating pool exhaustion.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Move date validation before acquiring the connection to guarantee release on all execution paths.",
+          "before": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+          "after": "    def generate_report(self, date_filter: str):\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        conn.release()\n        return rows"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-    def generate_report(self, date_filter: str):\n-        conn = self.pool.acquire()\n-        rows = conn.query(\"SELECT * FROM metrics\")\n-        if not date_filter.startswith(\"2026-\"):\n-            raise ValueError(f\"Unsupported date format: {date_filter}\")\n-        conn.release()\n-        return rows\n+    def generate_report(self, date_filter: str):\n+        if not date_filter.startswith(\"2026-\"):\n+            raise ValueError(f\"Unsupported date format: {date_filter}\")\n+        conn = self.pool.acquire()\n+        rows = conn.query(\"SELECT * FROM metrics\")\n+        conn.release()\n+        return rows\n",
+      "expected_effect": "Connections will no longer be leaked on invalid date inputs, preventing the pool from reaching its maximum and eliminating timeout errors observed in the logs.",
+      "risks": [
+        "If other parts of the code relied on the previous order (e.g., side\u2011effects before validation), they may behave differently, though none are evident in the current codebase."
+      ],
+      "validation_plan": [
+        "Run unit test that calls generate_report with an invalid date and assert that a ValueError is raised and the pool.active count remains unchanged.",
+        "Execute a load test sending a mix of valid and invalid date filters and monitor the pool.active metric to ensure it never exceeds the pool size.",
+        "Verify that existing functional tests for report generation still pass with valid dates."
+      ],
+      "rollback_plan": "Revert service/app.py to its original generate_report implementation by restoring the previous code block or checking out the prior commit version of the file.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ]
+    },
+    {
+      "proposal_id": "FIX-002",
+      "hypothesis_id": "HYP-004",
+      "incident_id": "inc_06_connection_exhaustion",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Add a try/finally block around connection usage to guarantee release even on early exit.",
+      "rationale": "The acquire() method increments the active counter but the current generate_report implementation can exit via an exception before calling release(), leaving the counter inflated; wrapping the usage in a try/finally ensures release is always executed, eliminating leaks and preventing pool exhaustion.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Guarantee pool.release() is called via try/finally, preventing leaks on exception paths.",
+          "before": "        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+          "after": "        conn = self.pool.acquire()\n        try:\n            rows = conn.query(\"SELECT * FROM metrics\")\n            if not date_filter.startswith(\"2026-\"):\n                raise ValueError(f\"Unsupported date format: {date_filter}\")\n        finally:\n            conn.release()\n        return rows"
+        }
+      ],
+      "patch": "PROPOSED\n--- a/service/app.py\n+++ b/service/app.py\n@@\n-        conn = self.pool.acquire()\n-        rows = conn.query(\"SELECT * FROM metrics\")\n-        if not date_filter.startswith(\"2026-\"):\n-            raise ValueError(f\"Unsupported date format: {date_filter}\")\n-        conn.release()\n-        return rows\n+        conn = self.pool.acquire()\n+        try:\n+            rows = conn.query(\"SELECT * FROM metrics\")\n+            if not date_filter.startswith(\"2026-\"):\n+                raise ValueError(f\"Unsupported date format: {date_filter}\")\n+        finally:\n+            conn.release()\n+        return rows\n",
+      "expected_effect": "Active connection count will no longer remain inflated after invalid-date requests, eliminating pool exhaustion and related timeout errors.",
+      "risks": [
+        "Introduces a try/finally block which has negligible performance overhead",
+        "If future code adds early returns before the finally block, release may still be guaranteed but developers must be aware"
+      ],
+      "validation_plan": [
+        "Run unit test calling ReportGenerator.generate_report with an invalid date and verify a ValueError is raised and MockPool.active remains unchanged after the call.",
+        "Run a stress test issuing many requests with both valid and invalid dates and confirm that MockPool.active never exceeds the pool size and no TimeoutError is raised.",
+        "Inspect logs for absence of 'Active pool connections: X/X. Available: 0' messages after deployment."
+      ],
+      "rollback_plan": "Revert service/app.py to the original implementation by restoring the previous code snippet and redeploy the service.",
+      "evidence_ids": [
+        "EV-CODE-002"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

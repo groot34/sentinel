@@ -231,12 +231,29 @@ def test_unbounded_collection_inc_04(tmp_path: Path):
 
 
 def test_acquire_without_release_inc_10(tmp_path: Path):
+    """inc_10's ``get_balance`` uses ``conn = acquire()`` followed by
+    ``try/finally: release()`` — the correct pattern. The checker must NOT
+    flag it (regression: acquire immediately preceding a release-guarded
+    Try is covered)."""
     for sf in iter_service_py_files(INC_10):
         src = sf.read_text(encoding="utf-8")
         r = find_acquire_without_release(src)
+        assert not (r and r.get("has_pattern")), (
+            f"False positive in {sf}: {r}"
+        )
+
+
+def test_acquire_without_release_inc_06_real_leak(tmp_path: Path):
+    """inc_06's ``generate_report`` acquires then raises before release()
+    with no try/finally — a genuine leak the checker must still catch."""
+    inc_06 = INCIDENTS / "inc_06_connection_exhaustion"
+    found = False
+    for sf in iter_service_py_files(inc_06):
+        src = sf.read_text(encoding="utf-8")
+        r = find_acquire_without_release(src)
         if r and r.get("has_pattern"):
-            return
-    pytest.fail("Expected acquire without release in inc_10 service/app.py")
+            found = True
+    assert found, "Expected acquire-without-release in inc_06 service/app.py"
 
 
 # --- Mission 26.1 regression: routing must follow the verification step ---
@@ -259,3 +276,41 @@ def test_routing_depends_on_step_not_on_hypothesis_claim(tmp_path: Path):
     assert r_a.result == r_b.result
     # The N+1 step must not be answered by the acquire/release checker.
     assert "acquire()" not in r_a.description
+
+
+def test_index_ddl_inc_10_presence_reduced():
+    """inc_10's diff keeps ``DROP INDEX idx_ledger_account_entry_date`` in
+    the post-image → index coverage reduced → PASS semantics."""
+    r = find_drop_index_actual_change(INC_10)
+    assert r is not None
+    assert r["index_ddl_present"] is True
+    assert r["index_presence_reduced"] is True
+
+
+def test_index_ddl_inc_09_removed_create_index():
+    """inc_09's diff removes ``CREATE INDEX idx_tenant_status_name`` →
+    index coverage reduced even though no DROP INDEX line exists."""
+    inc_09 = INCIDENTS / "inc_09_dropped_index"
+    r = find_drop_index_actual_change(inc_09)
+    assert r is not None
+    assert r["removed_create_index_sql"] == 1
+    assert r["index_presence_reduced"] is True
+
+
+def test_index_inspection_step_routes_to_index_checker():
+    """Operational inspection phrasings ("inspect the schema for idx_...")
+    must route to the index checker — the WP3 gap that left the true
+    inc_10 root-cause hypothesis with only non-discriminating checks."""
+    claim = "The removal of the index on ledger_entries caused sequential scans."
+    for step in (
+        "Inspect the database schema for idx_ledger_account_entry_date",
+        "Review the migration that dropped the index",
+        "Run EXPLAIN ANALYZE to verify the query plan uses the index",
+    ):
+        r = run_dispatch_check(
+            "CHK-000", INC_10, claim, step,
+            {"logs": {}, "metrics": {}, "code": {}}, [],
+        )
+        assert "index" in r.description.lower() or "git_diff" in (
+            r.reference or ""
+        ), f"step did not route to index checker: {step} -> {r.description}"

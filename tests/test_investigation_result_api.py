@@ -538,9 +538,11 @@ def test_result_does_not_leak_internal_state():
         assert secret not in raw, f"leaked internal data: {secret}"
 
     body = resp.json()
-    # Only the four allowlisted sections (plus envelope fields) are present.
+    # Only the allowlisted sections (plus envelope fields) are present.
     # ``github_context`` / ``github_association`` are the additive Mission 27.3.3
     # Phase 4 fields; they stay null for a bundle-only investigation.
+    # ``explanation`` / ``knowledge_references`` are the additive Mission 30.1
+    # fields; knowledge_references stays empty while RAG is disabled.
     assert set(body.keys()) == {
         "investigation_id",
         "status",
@@ -551,6 +553,10 @@ def test_result_does_not_leak_internal_state():
         "evidence",
         "verification",
         "proposals",
+        "explanation",
+        "knowledge_references",
+        # Additive Mission 30.3 proposal-relationship projection.
+        "proposal_relationships",
         "github_context",
         "github_association",
     }

@@ -1,0 +1,57 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_01_n_plus_one_query",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Replace per\u2011item address queries with a single batch query to eliminate the N+1 pattern.",
+      "rationale": "The confirmed root cause is a loop that calls query_address_by_id for each order item, generating an N+1 query load that exhausts the DB pool. By fetching all required addresses in one batch query and reusing the result, the number of database round\u2011trips per request drops from O(N) to O(1), directly addressing the excessive query count and connection pool exhaustion.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Replace per\u2011item address lookup loop with batch address retrieval and map lookup.",
+          "before": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+          "after": "        address_ids = [item.shipping_address_id for item in order.items]\n        address_map = db_session.query_addresses_batch(address_ids)\n        for item in order.items:\n            address = address_map.get(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})"
+        }
+      ],
+      "patch": "diff --git a/service/app.py b/service/app.py\nindex 0000000..1111111 100644\n--- a/service/app.py\n+++ b/service/app.py\n@@\n-        for item in order.items:\n-            address = db_session.query_address_by_id(item.shipping_address_id)\n-            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n+        address_ids = [item.shipping_address_id for item in order.items]\n+        address_map = db_session.query_addresses_batch(address_ids)\n+        for item in order.items:\n+            address = address_map.get(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n",
+      "expected_effect": "Queries per request drop from ~250 to a constant 1\u20112, reducing DB connection pool usage, lowering latency, and eliminating timeout errors.",
+      "risks": [
+        "If query_addresses_batch fails or returns incomplete data, some items may have missing shipping information.",
+        "Increased memory usage for storing the address map when orders contain a very large number of items.",
+        "Relies on the existence and correctness of the batch query method; any change to its signature could break serialization."
+      ],
+      "validation_plan": [
+        "Run unit tests with orders containing multiple items and assert db_session.query_count == 1 after serialization.",
+        "Execute integration load test simulating bulk order requests and verify that queries per request metric returns to baseline (~1).",
+        "Monitor DB connection pool usage and latency after deployment to confirm reduction.",
+        "Check that serialized output still contains correct shipping_to values for all items."
+      ],
+      "rollback_plan": "Revert the OrderSerializer.serialize method to the original per\u2011item loop by restoring the previous code snippet from version control.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-002",
+        "EV-MET-012",
+        "EV-MET-014"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

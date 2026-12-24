@@ -200,6 +200,43 @@ EXPECTED_TABLES = {
         },
         "indexes": {"idx_auth_sessions_user_id", "idx_auth_sessions_expires_at"},
     },
+    "knowledge_sources": {
+        "columns": {
+            "source_id",
+            "owner_user_id",
+            "source_type",
+            "uri",
+            "content_hash",
+            "status",
+            "metadata",
+            "created_at",
+            "updated_at",
+        },
+        "indexes": {
+            "uq_knowledge_sources_owner_type_uri",
+            "idx_knowledge_sources_owner",
+            "idx_knowledge_sources_status",
+        },
+    },
+    "knowledge_chunks": {
+        "columns": {
+            "chunk_id",
+            "source_id",
+            "owner_user_id",
+            "seq",
+            "content",
+            "token_count",
+            "embedding",
+            "search",
+            "metadata",
+            "created_at",
+        },
+        "indexes": {
+            "idx_knowledge_chunks_owner",
+            "idx_knowledge_chunks_source",
+            "idx_knowledge_chunks_search",
+        },
+    },
 }
 
 

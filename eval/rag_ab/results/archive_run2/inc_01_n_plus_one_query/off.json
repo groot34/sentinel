@@ -1,0 +1,155 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "condition": "off",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": true,
+  "sentinel_confirmed_hypotheses": 1,
+  "sentinel_rejected_hypotheses": 1,
+  "sentinel_inconclusive_hypotheses": 0,
+  "sentinel_fix_proposals": 1,
+  "sentinel_llm_calls": 5,
+  "sentinel_tokens": 0,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_01_n_plus_one_query",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 5,
+    "stages": {
+      "logs": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "evidence": []
+        }
+      },
+      "metrics": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "evidence": []
+        }
+      },
+      "code": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "evidence": []
+        }
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "evidence": []
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "N+1 query in loop for items",
+              "evidence_ids": [
+                "EV-LOG-001"
+              ],
+              "supporting_reasoning": "N+1 query in loop for items",
+              "falsification_criteria": [
+                "x"
+              ],
+              "verification_plan": [
+                "check"
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "CONFIRMED",
+              "checks": [],
+              "reasoning": "N+1 query in loop for items",
+              "confidence": 0.9
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "proposals": [],
+          "validation_errors": {},
+          "skipped_hypotheses": []
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 1,
+      "rejected_hypotheses": 1,
+      "inconclusive_hypotheses": 0,
+      "proposals_generated": 1,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    }
+  },
+  "sentinel_latency_seconds": 0.0,
+  "sentinel_hypotheses_total": 2,
+  "rag": {
+    "enabled": false,
+    "references_supplied": 0,
+    "structural_no_references": true
+  },
+  "_sentinel_root_cause": "N+1 query in loop for items",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 0,
+    "unique_sources_supplied": 0,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

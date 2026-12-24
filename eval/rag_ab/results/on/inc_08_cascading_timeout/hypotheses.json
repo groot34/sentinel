@@ -1,0 +1,54 @@
+{
+  "incident_id": "inc_08_cascading_timeout",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The deployment at 14:04 introduced a 60\u2011second TAX_SERVICE_TIMEOUT and disabled the circuit breaker, causing checkout requests to block on the tax service until the worker thread pool exhausted, which cascaded into 503 and 504 errors.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-LOG-004",
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-008"
+      ],
+      "supporting_reasoning": "Log EV-LOG-005 records the deployment of a new tax provider with a 60\u202fs timeout. Code diffs EV-CODE-001 and EV-CODE-002 show the timeout constant changed from 2\u202fs to 60\u202fs and the circuit breaker comment was removed. Docker\u2011compose sets TAX_SERVICE_TIMEOUT=60 (EV-CODE-003) and another module repeats the 60\u202fs constant (EV-CODE-004). Shortly after, tax latency warnings (EV-LOG-004) and the strong correlation between tax latency and blocked threads (EV-MET-008) appear, indicating that the longer timeout allowed threads to wait on the slow tax service, exhausting the pool.",
+      "falsification_criteria": [
+        "git_diff.patch does not contain a line setting TIMEOUT_SECONDS to 60.0 or the comment indicating the circuit breaker is disabled",
+        "docker-compose.yml does not set TAX_SERVICE_TIMEOUT to 60",
+        "the first tax\u2011service latency warning (EV-LOG-004) occurs before the deployment timestamp in EV-LOG-005"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch (EV-CODE-001, EV-CODE-002) for the line \"TIMEOUT_SECONDS = 60.0\" and the comment \"circuit breaker disabled\"",
+        "Inspect docker-compose.yml (EV-CODE-003) for the entry \"TAX_SERVICE_TIMEOUT=60\"",
+        "Confirm that EV-LOG-005 timestamp (14:04:00) precedes the tax latency warning in EV-LOG-004 (14:05:00)",
+        "Verify that the previous version of the code (EV-CODE-002) contains \"TIMEOUT_SECONDS = 2.0\" and a comment indicating the circuit breaker was enabled"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "An external tax service latency spike to ~25\u202fs caused checkout threads to block, saturating the worker pool and triggering downstream timeouts.",
+      "evidence_ids": [
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-008",
+        "EV-LOG-003"
+      ],
+      "supporting_reasoning": "The tax service warning (EV-LOG-004) reports latency of 25\u202f000\u202fms. Metric EV-MET-001 records a matching latency spike. EV-MET-008 shows a very strong correlation (r\u22480.97) between external tax latency and the number of blocked worker threads, and EV-LOG-003 documents the thread pool being fully occupied waiting on the tax service response.",
+      "falsification_criteria": [
+        "metrics/metrics.csv shows no tax\u2011service latency spike at the reported time",
+        "the correlation value in EV-MET-008 is below 0.8",
+        "blocked thread count does not increase after the tax latency spike"
+      ],
+      "verification_plan": [
+        "Examine metrics/metrics.csv for the tax\u2011service latency spike entry (EV-MET-001) around 14:05",
+        "Search logs/application.log for the tax\u2011service latency warning (EV-LOG-004) and note its timestamp",
+        "Check the correlation coefficient reported in EV-MET-008; if r<0.8, falsify",
+        "Compare the timestamped blocked\u2011thread count metric (EV-MET-005) to the tax latency spike to ensure the count rises after the spike"
+      ],
+      "causal_role": "contributing_factor"
+    }
+  ]
+}

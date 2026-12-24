@@ -1,0 +1,719 @@
+{
+  "incident_id": "inc_03_consumer_lag",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": false,
+  "sentinel_confirmed_hypotheses": 0,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 3,
+  "sentinel_fix_proposals": 0,
+  "sentinel_llm_calls": 1,
+  "sentinel_tokens": 5751,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_03_consumer_lag",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 1,
+    "prompt_tokens": 2679,
+    "completion_tokens": 3072,
+    "total_tokens": 5751,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "agent": "logs_agent",
+          "summary": "Observed rising processing latency, consumer lag crossing critical threshold, poll interval timeout, and a rebalance storm affecting worker-2, with ancillary broker advisory warnings.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:07:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:30Z ERROR [event-consumer] Consumer lag on topic 'orders.created' crossed critical alert threshold: 45,000 messages",
+              "interpretation": "Shows that consumer lag reached a critical level, indicating backlog accumulation."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:09:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:09:00Z ERROR [event-consumer] [kafka] max.poll.interval.ms (300000ms) exceeded by worker-2 due to blocking partner HTTP calls",
+              "interpretation": "Indicates poll interval timeout, likely caused by slow external HTTP calls."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:09:15Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:09:15Z ERROR [event-consumer] Consumer rebalance storm triggered: worker-2 kicked from consumer group",
+              "interpretation": "Rebalance event following the poll timeout, causing worker-2 to leave the group."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:06:00Z WARN [event-consumer] Event processing time per record increased from 0.8ms to 240.0ms (webhook HTTP latency)",
+              "interpretation": "Shows a sharp increase in processing latency, likely related to the blocking HTTP calls."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:05:12Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:12Z WARN [event-consumer] [kafka-cluster] Broker 2 logged partition balance advisory message - distractor",
+              "interpretation": "Broker advisory about partition balance; may be unrelated but noted for context."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "agent": "metrics_agent",
+          "summary": "At 2026-08-28T14:12:00Z consumer_lag_records spiked to 140,000 records while msg_process_time_ms and partner_webhook_latency_ms both showed large spikes, and consumed_records_sec dropped sharply. Correlation analysis over the 14:00\u201114:12 window shows a very strong positive link between msg_process_time_ms and partner_webhook_latency_ms and strong negative links between those latencies and the consumption rate.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "consumer_lag_records",
+              "value": 140000.0,
+              "type": "spike",
+              "interpretation": "Consumer lag records surged to 140k, far above the baseline mean of 45."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "msg_process_time_ms",
+              "value": 310.0,
+              "type": "spike",
+              "interpretation": "Message processing time spiked to 310\u202fms, well beyond the baseline mean of ~0.93\u202fms."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "partner_webhook_latency_ms",
+              "value": 305.0,
+              "type": "spike",
+              "interpretation": "Partner webhook latency rose to 305\u202fms, indicating a sudden slowdown."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "consumed_records_sec",
+              "value": 8.0,
+              "type": "drop",
+              "interpretation": "Consumed records per second fell to 8, a sharp drop from the baseline mean of 1,230."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "msg_process_time_ms~partner_webhook_latency_ms",
+              "value": 0.9999677903428976,
+              "type": "correlation",
+              "interpretation": "Processing time and webhook latency are almost perfectly positively correlated (r\u22480.99997)."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "consumed_records_sec~partner_webhook_latency_ms",
+              "value": -0.9901028121716932,
+              "type": "correlation",
+              "interpretation": "Consumption rate and webhook latency show a strong negative correlation (r\u2248-0.99)."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "msg_process_time_ms~consumed_records_sec",
+              "value": -0.9898651627486469,
+              "type": "correlation",
+              "interpretation": "Processing time and consumption rate are strongly negatively correlated (r\u2248-0.99)."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "agent": "code_agent",
+          "summary": "A synchronous HTTP POST to an external partner webhook was added in event_handler, returning the partner response status code.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+        # Synchronously notify external partner webhook\n+        partner_resp = self.http_client.post(\"https://partner-gateway.internal/events\", json=event.payload, timeout=10.0)\n+        return partner_resp.status_code",
+              "interpretation": "Adds a blocking outbound HTTP call that will delay processing until the partner responds or times out."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "+        # Synchronously notify external partner webhook\n+        partner_resp = self.http_client.post(\"https://partner-gateway.internal/events\", json=event.payload, timeout=10.0)\n+        return partner_resp.status_code",
+              "interpretation": "Pattern matches outbound_http_call, indicating potential impact on consumer latency if the partner endpoint is slow."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:07:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:30Z ERROR [event-consumer] Consumer lag on topic 'orders.created' crossed critical alert threshold: 45,000 messages",
+              "interpretation": "Shows that consumer lag reached a critical level, indicating backlog accumulation."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:09:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:09:00Z ERROR [event-consumer] [kafka] max.poll.interval.ms (300000ms) exceeded by worker-2 due to blocking partner HTTP calls",
+              "interpretation": "Indicates poll interval timeout, likely caused by slow external HTTP calls."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:09:15Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:09:15Z ERROR [event-consumer] Consumer rebalance storm triggered: worker-2 kicked from consumer group",
+              "interpretation": "Rebalance event following the poll timeout, causing worker-2 to leave the group."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:06:00Z WARN [event-consumer] Event processing time per record increased from 0.8ms to 240.0ms (webhook HTTP latency)",
+              "interpretation": "Shows a sharp increase in processing latency, likely related to the blocking HTTP calls."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:05:12Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:12Z WARN [event-consumer] [kafka-cluster] Broker 2 logged partition balance advisory message - distractor",
+              "interpretation": "Broker advisory about partition balance; may be unrelated but noted for context."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "consumer_lag_records",
+              "value": 140000.0,
+              "type": "spike",
+              "interpretation": "Consumer lag records surged to 140k, far above the baseline mean of 45."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "msg_process_time_ms",
+              "value": 310.0,
+              "type": "spike",
+              "interpretation": "Message processing time spiked to 310\u202fms, well beyond the baseline mean of ~0.93\u202fms."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "partner_webhook_latency_ms",
+              "value": 305.0,
+              "type": "spike",
+              "interpretation": "Partner webhook latency rose to 305\u202fms, indicating a sudden slowdown."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "consumed_records_sec",
+              "value": 8.0,
+              "type": "drop",
+              "interpretation": "Consumed records per second fell to 8, a sharp drop from the baseline mean of 1,230."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "msg_process_time_ms~partner_webhook_latency_ms",
+              "value": 0.9999677903428976,
+              "type": "correlation",
+              "interpretation": "Processing time and webhook latency are almost perfectly positively correlated (r\u22480.99997)."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "consumed_records_sec~partner_webhook_latency_ms",
+              "value": -0.9901028121716932,
+              "type": "correlation",
+              "interpretation": "Consumption rate and webhook latency show a strong negative correlation (r\u2248-0.99)."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "msg_process_time_ms~consumed_records_sec",
+              "value": -0.9898651627486469,
+              "type": "correlation",
+              "interpretation": "Processing time and consumption rate are strongly negatively correlated (r\u2248-0.99)."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+        # Synchronously notify external partner webhook\n+        partner_resp = self.http_client.post(\"https://partner-gateway.internal/events\", json=event.payload, timeout=10.0)\n+        return partner_resp.status_code",
+              "interpretation": "Adds a blocking outbound HTTP call that will delay processing until the partner responds or times out."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "+        # Synchronously notify external partner webhook\n+        partner_resp = self.http_client.post(\"https://partner-gateway.internal/events\", json=event.payload, timeout=10.0)\n+        return partner_resp.status_code",
+              "interpretation": "Pattern matches outbound_http_call, indicating potential impact on consumer latency if the partner endpoint is slow."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 2679,
+        "completion_tokens": 3072,
+        "total_tokens": 5751,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "The synchronous outbound HTTP call to the partner webhook introduced processing latency that exceeded max.poll.interval.ms, causing consumer lag to surge.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-LOG-004",
+                "EV-LOG-002",
+                "EV-MET-003",
+                "EV-MET-002",
+                "EV-MET-006"
+              ],
+              "supporting_reasoning": "The added code (EV-CODE-001) makes each record wait for a partner HTTP response. Logs show processing time per record jumped from 0.8\u202fms to 240\u202fms (EV-LOG-004) and a poll\u2011interval timeout was recorded (EV-LOG-002). Metrics confirm a webhook latency spike to ~305\u202fms (EV-MET-003) and a matching processing\u2011time spike to 310\u202fms (EV-MET-002). The strong negative correlation between consumption rate and webhook latency (EV-MET-006) links the external delay to the drop in throughput.",
+              "falsification_criteria": [
+                "Partner webhook latency remained below 20\u202fms for the entire incident window",
+                "The synchronous HTTP call was disabled or not executed for consumed records"
+              ],
+              "verification_plan": [
+                "Inspect git_diff.patch (EV-CODE-001) to confirm the blocking HTTP call is inside the consumer loop",
+                "Search logs/application.log for HTTP request duration entries to the partner endpoint between 14:05 and 14:10 and verify latencies >200\u202fms",
+                "Check metrics/metrics.csv entries EV-MET-003 for webhook latency values and confirm a spike >300\u202fms concurrent with lag growth",
+                "Correlate per\u2011record processing time (EV-MET-002) with webhook latency (EV-MET-003) to ensure they rise together",
+                "Confirm that the max.poll.interval.ms timeout event (EV-LOG-002) occurs after the observed latency spikes"
+              ],
+              "causal_role": "root_cause",
+              "knowledge_references": [
+                "runbooks/kafka-consumer-lag.md"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "The poll\u2011interval timeout triggered a consumer\u2011group rebalance storm, causing workers to leave the group and further reducing the consumption rate, which amplified the lag.",
+              "evidence_ids": [
+                "EV-LOG-002",
+                "EV-LOG-003",
+                "EV-MET-004",
+                "EV-MET-001"
+              ],
+              "supporting_reasoning": "Log EV-LOG-002 records a max.poll.interval.ms exceedance, and shortly after EV-LOG-003 reports a rebalance storm that kicked worker\u20112 out of the group. Metrics show the consumption rate dropped sharply to 8 records/sec (EV-MET-004) and lag surged to 140\u202fk records (EV-MET-001), consistent with a loss of poll capacity after rebalance.",
+              "falsification_criteria": [
+                "Rebalance events are logged before any poll\u2011interval timeout",
+                "Consumption rate does not decline after the rebalance event"
+              ],
+              "verification_plan": [
+                "Verify timestamps in logs/application.log: the max.poll.interval.ms exceedance (EV-LOG-002) precedes the rebalance storm entry (EV-LOG-003)",
+                "Query the Kafka consumer group state (e.g., via JMX or admin API) to confirm worker\u20112 was removed after the timeout",
+                "Cross\u2011reference the time of the rebalance with the drop in consumption rate shown in EV-MET-004",
+                "Confirm that the lag spike in EV-MET-001 follows the rebalance timestamp"
+              ],
+              "causal_role": "contributing_factor",
+              "knowledge_references": [
+                "runbooks/retry-backoff-policy.md"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "The broker advisory about partition balance (EV-LOG-005) is a symptom of the incident but not a cause; partition distribution remained balanced during the lag spike.",
+              "evidence_ids": [
+                "EV-LOG-005",
+                "EV-MET-001"
+              ],
+              "supporting_reasoning": "The warning log mentions a partition\u2011balance advisory, but there is no evidence of skewed partition loads. The lag spike (EV-MET-001) is observed across the consumer group, suggesting a systemic processing issue rather than an uneven partition assignment.",
+              "falsification_criteria": [
+                "Broker metrics reveal a significant partition imbalance that correlates with the lag increase"
+              ],
+              "verification_plan": [
+                "Extract partition distribution data from broker logs associated with EV-LOG-005"
+              ],
+              "causal_role": "symptom"
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "AST scan did not find DB call inside a loop.",
+                  "result": "FAIL",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-LOG-004"
+                  ],
+                  "reference": null,
+                  "detail": "No DB-style call inside For/While AST nodes in service/**/*.py.",
+                  "check_type": "code_invariant",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-LOG-004",
+                    "EV-LOG-002",
+                    "EV-MET-003",
+                    "EV-MET-002",
+                    "EV-MET-006"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; logs/application.log:5; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv",
+                  "detail": "6 of 6 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "No candidate metric spikes could be ordered.",
+                  "result": "INCONCLUSIVE",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-LOG-003",
+                    "EV-MET-004",
+                    "EV-MET-001"
+                  ],
+                  "reference": null,
+                  "detail": null,
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-LOG-003",
+                    "EV-MET-004",
+                    "EV-MET-001"
+                  ],
+                  "reference": "logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+                  "detail": "4 of 4 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-005",
+                    "EV-MET-001"
+                  ],
+                  "reference": "logs/application.log:4; metrics/metrics.csv:row 8",
+                  "detail": "2 of 2 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "proposals": [],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE"
+            }
+          ],
+          "message": "No CONFIRMED hypotheses found. No fix proposals generated."
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_03_consumer_lag",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 0,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 3,
+      "proposals_generated": 0,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 43.562,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_03_consumer_lag Observed rising processing latency, consumer lag crossing critical threshold, poll interval timeout, and a rebalance storm affecting worker-2, with ancillary broker advisory warnings. 2026-08-28T14:07:30Z ERROR [event-consumer] Consumer lag on topic 'orders.created' crossed critical alert threshold: 45,000 messages Shows that consumer lag reached a critical level, indicating backlog accumulation. 2026-08-28T14:09:00Z ERROR [event-consumer] [kafka] max.poll.interval.ms (300000ms) exceeded by worker-2 due to blocking partner HTTP calls Indicates poll interval timeout, likely caused by slow external HTTP calls. 2026-08-28T14:09:15Z ERROR [event-consumer] Consumer rebalance storm triggered: worker-2 kicked from consumer group Rebalance event following the poll timeout, causing worker-2 to leave the group. At 2026-08-28T14:12:00Z consumer_lag_records spiked to 140,000 records while msg_process_time_ms and partner_webhook_latency_ms both showed large spikes, and consumed_records_sec dropped sharply. Correlation analysis over the 14:00\u201114:12 window shows a very strong positive link between msg_process_t Consumer lag records surged to 140k, far above the baseli",
+    "references_supplied": 3,
+    "unique_sources_supplied": 3,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 2,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_323cf229335242f8bcd2c3166e2bc252",
+        "chunk_id": "kchk_497b383747ff4cd3ba4eb52e7ec738ac",
+        "source_type": "runbook",
+        "uri": "runbooks/kafka-consumer-lag.md",
+        "content": "# Kafka Consumer Lag Runbook Symptom: consumer group lag grows steadily while brokers stay healthy. Cause: a slow or blocking operation inside the consume loop \u2014 common examples are synchronous HTTP calls to downstream services, remote lookups, or heavy per-message work. The consumer cannot poll fast enough. Remediation: move blocking work off the consume path (queue it, hand off to a worker pool, or make the call asynchronous with bounded concurrency). Never place unbounded synchronous network calls inside the poll loop. Detection: compare per-message processing time against the partition count and poll interval; lag grows when processing time exceeds the consumption budget.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "Kafka Consumer Lag Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_9fc43a348bd94da3bc7bdf4214738d5b",
+        "chunk_id": "kchk_e36575cb9dd840d485be05a3fb68c415",
+        "source_type": "runbook",
+        "uri": "runbooks/retry-backoff-policy.md",
+        "content": "# Retry Policy Runbook Symptom: downstream service overload during incidents; error rates amplify instead of subsiding. Cause: retry policies with no backoff, no jitter, or excessive retry counts turn a partial outage into a retry storm \u2014 every failure triggers immediate retries that add load. Remediation: exponential backoff with full jitter, a small maximum retry count (typically 3), and a total deadline budget. Never retry non-idempotent operations blindly. Consider a circuit breaker so repeated failures short-circuit instead of retrying. Detection: graph retry attempts vs time during an outage; a storm shows retry volume exceeding original request volume.",
+        "rank": 2,
+        "rrf_score": 0.031024531024531024,
+        "heading_path": [
+          "Retry Policy Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_2a852cbaf39c406fb56ac358c1c24ed5",
+        "chunk_id": "kchk_2f376d865f2a4693967c8d5b26de3ec3",
+        "source_type": "doc",
+        "uri": "docs/slo-latency-budget.md",
+        "content": "# SLO Latency Budget The checkout API has a p99 latency budget of 800ms. Budget allocation: 100ms auth, 300ms database, 200ms downstream calls, remainder for serialization and network. When p99 breaches, decompose by stage before blaming infrastructure. A single slow stage usually indicates a code-level issue (N+1 queries, unbounded retries, missing indexes) rather than capacity.",
+        "rank": 3,
+        "rrf_score": 0.031009615384615385,
+        "heading_path": [
+          "SLO Latency Budget"
+        ],
+        "start_line": 1,
+        "end_line": 5,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "The synchronous outbound HTTP call to the partner webhook introduced processing latency that exceeded max.poll.interval.ms, causing consumer lag to surge.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (2/2 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 3,
+    "unique_sources_supplied": 3,
+    "cited_uris": [
+      "runbooks/kafka-consumer-lag.md",
+      "runbooks/retry-backoff-policy.md"
+    ],
+    "cited_count": 2,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

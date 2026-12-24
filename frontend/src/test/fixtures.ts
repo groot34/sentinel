@@ -8,12 +8,19 @@
 import type {
   EvidenceResult,
   EventHistoryItem,
+  ExplanationHypothesis,
   GitHubConnection,
   GitHubContext,
   GitHubProvenance,
   HypothesisResult,
+  InvestigationExplanation,
   InvestigationResult,
+  KnowledgeReference,
+  KnowledgeReferences,
+  KnowledgeSourceSummary,
+  ProposalRelationship,
   ProposalResult,
+  UnresolvedQuestion,
   VerificationResult,
 } from "../api/types";
 
@@ -110,6 +117,99 @@ export function makeResult(
   };
 }
 
+/* ── Mission 30.1 explanation & knowledge-reference fixtures ─────────── */
+
+/** One certainty-group item (`ExplanationHypothesisResponse`). */
+export function makeExplanationHypothesis(
+  overrides: Partial<ExplanationHypothesis> = {},
+): ExplanationHypothesis {
+  return {
+    hypothesis_id: "HYP-001",
+    claim: "A misconfigured cache TTL caused a stampede.",
+    causal_role: "root_cause",
+    verdict: "CONFIRMED",
+    confidence: 0.9,
+    evidence_ids: ["EV-LOG-001"],
+    supporting_reasoning: "Log and metric evidence agree.",
+    verification_reasoning: "All required checks passed.",
+    ...overrides,
+  };
+}
+
+/** The deterministic explanation projection (`InvestigationExplanationResponse`). */
+export function makeExplanation(
+  overrides: Partial<InvestigationExplanation> = {},
+): InvestigationExplanation {
+  return {
+    root_cause: makeExplanationHypothesis(),
+    confirmed_findings: [makeExplanationHypothesis()],
+    likely_causes: [],
+    contributing_factors: [],
+    symptoms: [],
+    rejected: [],
+    unresolved_questions: [],
+    ...overrides,
+  };
+}
+
+/** One open question (`UnresolvedQuestionResponse`). */
+export function makeUnresolvedQuestion(
+  overrides: Partial<UnresolvedQuestion> = {},
+): UnresolvedQuestion {
+  return {
+    kind: "inconclusive_verification",
+    hypothesis_id: "HYP-002",
+    detail: "Retry policy hypothesis could not be verified.",
+    ...overrides,
+  };
+}
+
+/** One contextual knowledge reference (`KnowledgeReferenceResponse`). */
+export function makeKnowledgeReference(
+  overrides: Partial<KnowledgeReference> = {},
+): KnowledgeReference {
+  return {
+    uri: "doc://runbooks/cache-stampede.md",
+    source_id: "ksrc_01",
+    source_type: "runbook",
+    content: "When p95 latency spikes, check the cache TTL first.",
+    repo_full_name: "acme/platform",
+    commit_sha: "abcdef1234567890abcdef1234567890abcdef12",
+    path: "runbooks/cache-stampede.md",
+    ...overrides,
+  };
+}
+
+/** One advisory proposal relationship (`ProposalRelationshipResponse`). */
+export function makeProposalRelationship(
+  overrides: Partial<ProposalRelationship> = {},
+): ProposalRelationship {
+  return {
+    relationship_id: "rel-FIX-001-FIX-002",
+    proposal_ids: ["FIX-001", "FIX-002"],
+    classification: "conflict",
+    reasons: [
+      "Both proposals set 'retry_limit' to different values (2 vs 5).",
+    ],
+    affected_files: ["service/retry.py"],
+    affected_parameters: ["retry_limit"],
+    human_review_required: true,
+    ...overrides,
+  };
+}
+
+/** Knowledge references wrapper (`KnowledgeReferencesResponse`). */
+export function makeKnowledgeReferences(
+  overrides: Partial<KnowledgeReferences> = {},
+): KnowledgeReferences {
+  return {
+    status: "ok",
+    reason: null,
+    references: [makeKnowledgeReference()],
+    ...overrides,
+  };
+}
+
 export function makeEvent(
   id: string,
   type: string,
@@ -125,6 +225,31 @@ export function makeEvent(
     status: "processed",
     retry_count: 0,
     payload,
+    ...overrides,
+  };
+}
+
+/** One knowledge source summary (`KnowledgeSourceSummaryResponse`). */
+export function makeKnowledgeSource(
+  overrides: Partial<KnowledgeSourceSummary> = {},
+): KnowledgeSourceSummary {
+  return {
+    source_id: "ksrc_01",
+    source_type: "doc",
+    uri: "docs/architecture.md",
+    status: "active",
+    content_hash: "a".repeat(64),
+    chunk_count: 4,
+    created_at: "2026-08-28T13:00:00Z",
+    updated_at: "2026-08-28T14:00:00Z",
+    ingestion: {
+      normalised_chars: 1200,
+      chunk_count: 4,
+      chunker_version: "v1",
+      embedding_provider: "fastembed",
+      embedding_model: "BAAI/bge-small-en-v1.5",
+    },
+    provenance: null,
     ...overrides,
   };
 }

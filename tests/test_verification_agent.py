@@ -86,29 +86,40 @@ def test_confirmed_verdict(tmp_path: Path):
 
 
 def test_rejected_verdict(tmp_path: Path):
-    """Fabricate a hypothesis about index drop in inc_10 being an SQL change —
-    the tools should detect net_sql_drops=0 and mark that falsification FAIL →
-    REJECTED."""
-    code = json.loads((REPO / "eval" / "sample_runs" / "code_agent_inc_10.json").read_text())
+    """A hypothesis claiming the change dropped index coverage is falsified
+    when git_diff.patch only *adds* an index → discriminating FAIL →
+    REJECTED. (Index-presence semantics: PASS requires the post-image to
+    reduce coverage — DROP INDEX present or CREATE INDEX removed.)"""
+    inc = tmp_path / "inc_index_added"
+    inc.mkdir()
+    (inc / "git_diff.patch").write_text(
+        "diff --git a/migrations/009_add_index.sql b/migrations/009_add_index.sql\n"
+        "--- a/migrations/009_add_index.sql\n"
+        "+++ b/migrations/009_add_index.sql\n"
+        "@@ -1,1 +1,2 @@\n"
+        " -- baseline\n"
+        "+CREATE INDEX idx_new ON t(c);\n",
+        encoding="utf-8",
+    )
     hypotheses = {
-        "incident_id": "inc_10_multi_symptom_cascade",
+        "incident_id": "inc_index_added",
         "hypotheses": [
             {
                 "hypothesis_id": "HYP-001",
-                "claim": "The migration dropped the index (new SQL was added vs removed).",
-                "evidence_ids": ["EV-CODE-002", "EV-CODE-003", "EV-CODE-004"],
-                "supporting_reasoning": "Diff shows both removed and added index lines.",
+                "claim": "The migration dropped the composite index, causing full table scans.",
+                "evidence_ids": [],
+                "supporting_reasoning": "Diff supposedly removes index coverage.",
                 "falsification_criteria": [
-                    "If git_diff.patch added and removed DROP INDEX SQL equally, the SQL was not actually changed."
+                    "If the diff does not reduce index coverage the claim is false."
                 ],
                 "verification_plan": [
-                    "Verify DROP INDEX presence/absence change using diff SQL line count.",
+                    "Verify index migration change in git_diff.patch.",
                 ],
             }
         ],
     }
     va = VerificationAgent()
-    out = va.verify(INC_10, hypotheses, code_evidence=code)
+    out = va.verify(inc, hypotheses)
     jsonschema.validate(instance=out, schema=VERIFICATION_OUTPUT_SCHEMA)
     r = out["results"][0]
     assert r["verdict"] == VERDICT_REJECTED, f"Expected REJECTED but got {r['verdict']}: {r['reasoning']}"
@@ -434,3 +445,112 @@ def test_output_schema_conforms_for_new_and_legacy_checks() -> None:
         ],
     }
     jsonschema.validate(instance=legacy_output, schema=VERIFICATION_OUTPUT_SCHEMA)
+
+
+def _sample_bundles(incident_path: Path):
+    suffix = incident_path.name.split("_")[1]
+    base = REPO / "eval" / "sample_runs"
+    out = {}
+    for stage in ("logs", "metrics", "code"):
+        p = base / f"{stage}_agent_inc_{suffix}.json"
+        out[stage] = json.loads(p.read_text()) if p.exists() else None
+    return out["logs"], out["metrics"], out["code"]
+
+
+def test_inc_10_index_root_cause_confirmed_leak_symptom_rejected():
+    """WP4 regression: the dropped composite index is the upstream root
+    cause; the connection-pool exhaustion is a downstream symptom.
+
+    Deterministic verification must CONFIRM the index-drop mechanism and
+    REJECT the leak claim (acquire/release invariant holds in the fixture),
+    so symptom evidence cannot be promoted over the real mechanism. Uses
+    the real incident bundle and real sample-run evidence — no hardcoded
+    expected verdicts, only the fixture-derived check outcomes.
+    """
+    logs, metrics, code = _sample_bundles(INC_10)
+    ev_ids = sorted({
+        e["evidence_id"]
+        for b in (logs, metrics, code) if b
+        for e in b.get("evidence", [])
+    })
+    hyps = {
+        "incident_id": INC_10.name,
+        "hypotheses": [
+            _hyp(
+                "The migration dropped the composite index on ledger_entries, "
+                "causing sequential scans and downstream pool exhaustion.",
+                ev_ids,
+                [
+                    "Inspect git_diff.patch for index DDL changes",
+                    "Check whether query plans still use idx_ledger_account_entry_date",
+                ],
+                idx=1,
+            ),
+            _hyp(
+                "A connection leak in the service acquires pool connections "
+                "without releasing them, exhausting the pool.",
+                ev_ids,
+                [
+                    "Inspect acquire/release paths in service code for "
+                    "unreleased connections",
+                ],
+                idx=2,
+            ),
+        ],
+    }
+    out = VerificationAgent().verify(INC_10, hyps, logs, metrics, code)
+    by_id = {r["hypothesis_id"]: r for r in out["results"]}
+    index_res = by_id["HYP-001"]
+    leak_res = by_id["HYP-002"]
+    assert index_res["verdict"] == VERDICT_CONFIRMED, index_res["reasoning"]
+    assert leak_res["verdict"] == VERDICT_REJECTED, leak_res["reasoning"]
+    # The confirming check must be a discriminating mechanism check, not
+    # the generic evidence-grounding fallback.
+    conf_checks = [
+        c for c in index_res["checks"]
+        if c["result"] == "PASS" and c.get("discriminating")
+    ]
+    assert conf_checks, index_res["checks"]
+
+
+def test_root_cause_selection_generalises_beyond_inc_10():
+    """Companion guard: on a different incident the same selection rule must
+    not promote an unrelated symptom. Uses inc_07 (retry storm) — the
+    confirmed mechanism there is retry amplification, and a generic
+    'downstream error rate' claim must not outrank it."""
+    inc = _inc("inc_07_retry_storm")
+    logs, metrics, code = _sample_bundles(inc)
+    if logs is None:
+        pytest.skip("no sample-run bundles for inc_07")
+    ev_ids = sorted({
+        e["evidence_id"]
+        for b in (logs, metrics, code) if b
+        for e in b.get("evidence", [])
+    })
+    hyps = {
+        "incident_id": inc.name,
+        "hypotheses": [
+            _hyp(
+                "Aggressive client retry policy amplifies transient failures "
+                "into a retry storm.",
+                ev_ids,
+                ["Check retry configuration and backoff settings in code",
+                 "Correlate client retry metrics with error rate"],
+                idx=1,
+            ),
+            _hyp(
+                "High error rate is caused by a downstream symptom unrelated "
+                "to the retry mechanism.",
+                ev_ids,
+                ["Generic evidence grounding only"],
+                idx=2,
+            ),
+        ],
+    }
+    out = VerificationAgent().verify(inc, hyps, logs, metrics, code)
+    by_id = {r["hypothesis_id"]: r for r in out["results"]}
+    # The vague symptom claim has no discriminating check -> must NOT be
+    # CONFIRMED (safe INCONCLUSIVE at best).
+    assert by_id["HYP-002"]["verdict"] != VERDICT_CONFIRMED, (
+        by_id["HYP-002"]["reasoning"]
+    )

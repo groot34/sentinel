@@ -1,0 +1,82 @@
+{
+  "incident_id": "inc_02_cache_stampede",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The cache TTL was unintentionally reduced to 5 seconds, causing rapid expiration of hot keys and a cache stampede.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-001",
+        "EV-MET-004",
+        "EV-MET-008"
+      ],
+      "supporting_reasoning": "Code diff EV-CODE-002 shows the default TTL changed from 1 hour to 5 seconds. The same short TTL is defined in the application source (EV-CODE-003) and propagated via the container environment (EV-CODE-004). A 5\u2011second TTL on a hot catalog key leads to simultaneous cache misses, which is reflected in EV-LOG-001 reporting 32 concurrent misses on the same key. Corresponding metrics (EV-MET-004, EV-MET-008) record a dramatic drop in cache hit ratio at the same time, consistent with mass expirations.",
+      "falsification_criteria": [
+        "If the effective TTL observed in the running service during the incident is >=30 seconds",
+        "If cache miss spikes occur without a corresponding TTL expiry event"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for the line adding DEFAULT_TTL_SECONDS = 5 (artifact: git_diff.patch, observable: presence of added line EV-CODE-002)",
+        "Inspect service/app.py line 22 for the TTL constant value (artifact: service/app.py, observable: value 5 seconds EV-CODE-003)",
+        "Inspect docker-compose.yml for CACHE_TTL_SECONDS environment variable (artifact: docker-compose.yml, observable: value 5 seconds EV-CODE-004)",
+        "Examine metrics/metrics.csv for the timestamped cache hit ratio drop to 9.5% (artifact: metrics/metrics.csv, observable: hit ratio drop EV-MET-004)",
+        "Correlate the timing of the hit\u2011ratio drop with the log entry of simultaneous cache misses (artifact: logs/application.log, observable: EV-LOG-001 timestamp)"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/redis-cache-stampede.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The surge in database read queries from the cache stampede exhausted the PostgreSQL connection pool, amplifying latency and error rates.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-002",
+        "EV-MET-001",
+        "EV-MET-003",
+        "EV-MET-010"
+      ],
+      "supporting_reasoning": "EV-LOG-002 reports a spike to 50 concurrent heavy catalog queries, indicating connection\u2011pool pressure. Metrics EV-MET-002 show DB read QPS jumping to 1600, far above the baseline. This load coincides with latency spikes (EV-MET-001) and a sharp error\u2011rate increase (EV-MET-003). EV-MET-010 shows a strong negative correlation between DB reads and Redis ops, consistent with DB overload when cache activity collapses.",
+      "falsification_criteria": [
+        "If connection\u2011pool usage metrics show no saturation (e.g., max connections not reached) during the DB\u2011read spike"
+      ],
+      "verification_plan": [
+        "Inspect logs/application.log for the connection\u2011pool spike entry (artifact: logs/application.log, observable: EV-LOG-002)",
+        "Check metrics/metrics.csv for DB read QPS spike to 1600 (artifact: metrics/metrics.csv, observable: EV-MET-002)",
+        "Review metrics/metrics.csv for latency p95 rise to 5000\u202fms (artifact: metrics/metrics.csv, observable: EV-MET-001)",
+        "Confirm error\u2011rate jump to 68.5\u202f% (artifact: metrics/metrics.csv, observable: EV-MET-003)",
+        "Validate the negative correlation between DB reads and Redis ops (artifact: metrics/metrics.csv, observable: correlation coefficient EV-MET-010)"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The 503 Service Unavailable responses were caused by PostgreSQL lock timeouts triggered by the high database load from the cache stampede.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-MET-001",
+        "EV-MET-003",
+        "EV-MET-013"
+      ],
+      "supporting_reasoning": "EV-LOG-003 records a 503 response due to a DB lock timeout at 14:05:00Z. This occurs after the latency spike (EV-MET-001) and error\u2011rate surge (EV-MET-003). EV-MET-013 shows a strong positive correlation between DB reads and latency, indicating that the increased DB load likely led to lock contention and timeouts.",
+      "falsification_criteria": [
+        "If DB logs show no lock timeout errors at the time of the 503 responses"
+      ],
+      "verification_plan": [
+        "Inspect logs/application.log for the DB lock timeout error entry (artifact: logs/application.log, observable: EV-LOG-003)",
+        "Correlate the timestamp of the latency spike (artifact: metrics/metrics.csv, observable: EV-MET-001) with the error\u2011rate spike (artifact: metrics/metrics.csv, observable: EV-MET-003)",
+        "Verify the high positive correlation between DB reads and latency (artifact: metrics/metrics.csv, observable: correlation coefficient EV-MET-013)"
+      ],
+      "causal_role": "symptom",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    }
+  ]
+}

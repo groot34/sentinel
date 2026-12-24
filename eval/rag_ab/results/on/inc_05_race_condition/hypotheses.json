@@ -1,0 +1,91 @@
+{
+  "incident_id": "inc_05_race_condition",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change replaced the atomic database decrement with an in\u2011memory check\u2011then\u2011act sequence lacking any concurrency control, directly enabling a race condition that produced negative stock and overselling.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "EV-CODE-002/003 show the removal of the safe atomic DB operation and its replacement by a read\u2011modify\u2011write block without locks. EV-LOG-001 and EV-LOG-002 record a reconciliation mismatch and an oversell invariant breach that are classic outcomes of concurrent updates to a shared counter when the operation is not atomic.",
+      "falsification_criteria": [
+        "Source file inventory_service.py contains a lock or transaction around the check\u2011then\u2011act block for SKU\u2011901",
+        "git_diff.patch shows the atomic_decrement call still present for the failing SKU"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for any lock, transaction, or SELECT \u2026 FOR UPDATE surrounding the new check\u2011then\u2011act code; confirm none exist",
+        "Open inventory_service.py and locate the reservation function for SKU\u2011901; verify it uses the in\u2011memory get_stock/set_stock sequence without atomic safeguards",
+        "Run a static analysis to ensure no alternative atomic path is invoked for the failing SKU"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/inventory-concurrency.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden spike in concurrent checkout threads (\u224850) dramatically increased contention on the inventory counter, exposing the race condition introduced by the code change.",
+      "evidence_ids": [
+        "EV-MET-001",
+        "EV-MET-005",
+        "EV-MET-002"
+      ],
+      "supporting_reasoning": "EV-MET-001 records a sharp rise in checkout threads concurrent with the error window. EV-MET-005 shows a near\u2011perfect positive correlation between oversold units and reconciliation errors, indicating that higher load coincides with the failures. EV-MET-002 confirms that oversold units spiked only when load spiked.",
+      "falsification_criteria": [
+        "Metrics file shows checkout thread count remained at baseline (<5) during the error timestamps",
+        "Correlation between oversold units and thread count is weak (r < 0.3)"
+      ],
+      "verification_plan": [
+        "Open metrics/metrics.csv and extract the checkout_thread_count series for timestamps 14:02:00Z\u201114:02:10Z; verify count exceeds 30",
+        "Compute Pearson correlation between checkout_thread_count and oversold_units in the same window; confirm it is high (>0.8)",
+        "Compare thread count at error timestamps to historical mean (~1.5) to ensure a significant spike"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/inventory-concurrency.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "A brief replication latency on the Redis replica caused stale stock reads, which combined with the non\u2011atomic check\u2011then\u2011act logic to produce inconsistent inventory updates.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-MET-006"
+      ],
+      "supporting_reasoning": "EV-LOG-003 notes a 12\u202fms replication ping delay, indicating that the replica may serve out\u2011of\u2011date data. EV-MET-006 shows a strong negative correlation between inventory remaining and oversold units, consistent with stale reads leading to over\u2011deduction when multiple workers read the same stale value.",
+      "falsification_criteria": [
+        "Redis replication latency measurements around 14:02:00Z are \u22641\u202fms",
+        "Inventory service reads stock exclusively from the primary DB, not the Redis replica"
+      ],
+      "verification_plan": [
+        "Examine redis_replication.log (or equivalent) for latency measurements at 14:02:01Z; confirm latency >10\u202fms",
+        "Check inventory_service configuration files to see if get_stock reads from Redis replica; verify it reads from primary DB instead"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/inventory-concurrency.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "claim": "The logged reconciliation mismatch and oversell invariant breach are downstream symptoms of the underlying race condition rather than root causes themselves.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-004"
+      ],
+      "supporting_reasoning": "EV-LOG-001 and EV-LOG-002 report the observable failure state (negative stock, oversell). EV-MET-004 shows inventory remaining dropping to -8, matching the symptom described in the logs. These artifacts describe the effect, not the mechanism that generated it.",
+      "falsification_criteria": [
+        "Investigation reveals that the logs were generated before any stock update occurred, indicating they are causative"
+      ],
+      "verification_plan": [
+        "Trace the call stack in inventory_service.py that emits EV-LOG-001/002; confirm it is executed after the stock update operation",
+        "Correlate timestamps of the log entries with the stock decrement operation to ensure logs follow the update"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

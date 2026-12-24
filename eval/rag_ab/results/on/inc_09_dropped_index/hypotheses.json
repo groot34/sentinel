@@ -1,0 +1,81 @@
+{
+  "incident_id": "inc_09_dropped_index",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The removal of the composite index idx_tenant_status_name caused the search queries to fall back to sequential scans, leading to disk I/O saturation and the observed latency spike.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-004",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-008",
+        "EV-LOG-001",
+        "EV-MET-002"
+      ],
+      "supporting_reasoning": "The git diff shows the index was dropped (EV-CODE-001, EV-CODE-003). After the change the query planner switched to a Seq Scan (EV-LOG-004). Metrics record a jump in sequential scans per second (EV-MET-006) that correlates strongly with disk read rate (EV-MET-007) and latency (EV-MET-008). The I/O saturation log (EV-LOG-001) and disk read spike (EV-MET-002) explain the latency increase.",
+      "falsification_criteria": [
+        "Schema inspection shows idx_tenant_status_name still present after migration",
+        "EXPLAIN of a typical search request during the spike period shows an Index Scan instead of a Seq Scan"
+      ],
+      "verification_plan": [
+        "Inspect database schema (e.g., SELECT indexname FROM pg_indexes WHERE indexname='idx_tenant_status_name') to confirm index existence",
+        "Run EXPLAIN ANALYZE on GET /api/v1/search?tenant_id=t_42&status=active and verify the plan uses Index Scan",
+        "Check EV-MET-006 timeline to confirm sequential scans per second rose after the index removal",
+        "Correlate EV-MET-002 disk read rate spike with EV-MET-006 using timestamps"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/db-index-migration-checklist.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "An N+1 query pattern in the search-service caused a surge in per\u2011request database queries, driving CPU usage to near\u2011full capacity and amplifying disk I/O, which together produced the latency spike.",
+      "evidence_ids": [
+        "EV-MET-003",
+        "EV-MET-009",
+        "EV-LOG-002",
+        "EV-MET-001",
+        "EV-MET-005"
+      ],
+      "supporting_reasoning": "CPU usage spiked to 99.5% (EV-MET-003) and exceeded its threshold (EV-MET-004). Disk read rate and CPU usage are strongly correlated (EV-MET-009). Latency spiked concurrently (EV-MET-001, EV-LOG-002). Such patterns match an N+1 query symptom where many small queries overload CPU and I/O.",
+      "falsification_criteria": [
+        "Per\u2011request query count remains constant during the latency spike",
+        "CPU usage stays below 70% when latency spikes"
+      ],
+      "verification_plan": [
+        "Extract query count per request from application logs for the affected endpoint during 14:06\u201114:08 and verify any increase",
+        "Plot CPU usage (EV-MET-003) against request latency (EV-MET-001) to see if spikes align",
+        "Search the search-service source for loop\u2011based query patterns that could generate N+1 queries"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/api-n-plus-one-queries.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The sudden increase in sequential table scans caused disk read throughput to saturate, which directly throttled query response times, making the latency spike a symptom of I/O exhaustion.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-MET-002",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-009"
+      ],
+      "supporting_reasoning": "Logs report disk read I/O at 100% (EV-LOG-001) and metrics show a disk read rate spike to 310\u202fMB/s (EV-MET-002). Sequential scans per second rose from 0 to 140 (EV-MET-006) and correlate almost perfectly with disk read rate (EV-MET-007) and CPU usage (EV-MET-009), indicating I/O bottleneck drove latency.",
+      "falsification_criteria": [
+        "Disk read rate remains below 150\u202fMB/s during the latency spike",
+        "Sequential scans per second do not increase during the incident"
+      ],
+      "verification_plan": [
+        "Plot EV-MET-002 disk read rate against EV-MET-006 sequential scans per second to confirm simultaneous rise",
+        "Check system I/O counters at timestamps of the latency spike to verify saturation",
+        "Confirm that latency (EV-MET-001) only rises when disk read rate exceeds baseline"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

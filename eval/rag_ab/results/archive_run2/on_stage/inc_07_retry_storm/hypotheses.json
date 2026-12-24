@@ -1,0 +1,81 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change that raised MAX_RETRIES to 10 and removed backoff enabled rapid, immediate retries, creating a retry storm that overloaded the downstream payment gateway.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-001",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "Diffs show the retry ceiling increased from 2 to 10 and BACKOFF_BASE_SECONDS set to 0.0, eliminating any delay between attempts. The loop in EV-CODE-003 will now execute up to ten times per request. Logs EV-LOG-004\u2011006 record three immediate retries within the same second, confirming rapid succession. Metrics EV-MET-001 capture outbound calls jumping to 525\u202freq/s, and EV-MET-007 shows a strong correlation (0.82) between outbound volume and 429 errors, indicating the retries drove the overload.",
+      "falsification_criteria": [
+        "Runtime configuration reports MAX_RETRIES still set to 2 or backoff >0 seconds",
+        "Logs show no immediate retries beyond the first two attempts"
+      ],
+      "verification_plan": [
+        "Query the running service process for the effective MAX_RETRIES and BACKOFF_BASE_SECONDS values",
+        "Inspect the container environment variables for BACKOFF_SECONDS and MAX_RETRIES",
+        "Add instrumentation to log the retry count and timestamps for each request",
+        "Inject a single downstream 503 response in a test environment and verify the client performs up to ten immediate retries"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A primary outage in the downstream payment gateway produced an initial 503 response, and the observed 429/503 surge is mainly a symptom of that upstream failure rather than a client\u2011side retry misconfiguration.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-001",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-005",
+        "EV-MET-006"
+      ],
+      "supporting_reasoning": "EV-LOG-003 records the first transient 503 at 14:05:00, indicating a downstream failure. EV-LOG-001 notes the gateway collapsed under the retry surge, but the collapse may have begun with the initial error. Metrics EV-MET-002 and EV-MET-003 show spikes in 503 and 429 percentages, while EV-MET-005 and EV-MET-006 confirm period\u2011level increases, suggesting a sustained upstream issue that propagated to the client.",
+      "falsification_criteria": [
+        "Downstream gateway health logs for the interval show no internal errors or outages",
+        "The timestamps of 503/429 spikes occur only after client retries have already surged"
+      ],
+      "verification_plan": [
+        "Retrieve the downstream gateway\u2019s internal logs for 14:04\u201114:06 to confirm any service degradation",
+        "Correlate the exact timestamps of the gateway\u2019s error responses with client retry logs",
+        "Check whether the 503/429 rates rise before any client retry attempts are logged",
+        "Conduct a controlled test where the downstream returns 200 and verify that the client does not generate a surge"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The deployment propagated the increased retry limits and zero backoff via environment variables to all service instances, causing a coordinated, system\u2011wide retry storm that amplified outbound traffic while inbound request rate fell.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-001",
+        "EV-MET-004"
+      ],
+      "supporting_reasoning": "EV-CODE-002 adds MAX_RETRIES=10 and BACKOFF_SECONDS=0.0; EV-CODE-005 and EV-CODE-006 show these values are set in the docker\u2011compose configuration, ensuring every container inherits them. Logs EV-LOG-004\u2011006 capture immediate retries across requests, and metrics EV-MET-001 record outbound calls soaring to 525\u202freq/s while EV-MET-004 shows inbound requests dropping to 48\u202freq/s, consistent with many retries per incoming request across the fleet.",
+      "falsification_criteria": [
+        "Only a subset of containers have the new MAX_RETRIES/BACKOFF settings",
+        "Environment variables are overridden at runtime to lower retry count or introduce backoff"
+      ],
+      "verification_plan": [
+        "List all running container versions and dump their environment variables for MAX_RETRIES and BACKOFF_SECONDS",
+        "Sample logs from multiple instances to verify identical immediate\u2011retry patterns",
+        "Compute per\u2011instance inbound vs outbound request ratios to confirm uniform retry amplification",
+        "Rollback the docker\u2011compose settings to the previous values in a staging deployment and verify the outbound surge disappears"
+      ]
+    }
+  ]
+}

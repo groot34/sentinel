@@ -1,0 +1,71 @@
+{
+  "incident_id": "inc_09_dropped_index",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The removal of the index idx_tenant_status_name caused the query planner to switch to sequential scans, leading to disk I/O saturation and the observed latency spike.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-004",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-008",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "Git diff shows the index was dropped (EV-CODE-001, EV-CODE-003). The warning log about a changed query plan (EV-LOG-004) indicates the optimizer chose a full table scan. Metrics record a rise in sequential scans per second (EV-MET-006) and strong correlations between seq scans and both disk read rate (EV-MET-007) and latency (EV-MET-008). Disk read saturation (EV-LOG-001) and latency spike (EV-LOG-002) follow the same time window, linking the index removal to performance degradation.",
+      "falsification_criteria": [
+        "If the index idx_tenant_status_name is present in the database schema after the migration",
+        "If sequential scans per second do not increase after the index removal timestamp",
+        "If latency spikes occur without any increase in sequential scans"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for removal of CREATE INDEX statement (artifact: git_diff.patch, observable: presence of removal line)",
+        "Query the database schema at post\u2011migration time for idx_tenant_status_name (artifact: database schema dump, observable: index existence)",
+        "Plot metrics/metrics.csv seq_scans_per_sec before and after the removal timestamp (artifact: metrics.csv, observable: step increase)",
+        "Cross\u2011check timestamps of EV-LOG-004 and EV-MET-006 to ensure plan change coincides with scan increase"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden CPU usage spike to near\u2011full capacity amplified disk I/O pressure, contributing to the latency degradation.",
+      "evidence_ids": [
+        "EV-MET-003",
+        "EV-MET-004",
+        "EV-MET-005",
+        "EV-MET-009",
+        "EV-LOG-001"
+      ],
+      "supporting_reasoning": "Metrics show CPU usage spiking to 99.5% (EV-MET-003) and exceeding the 90% threshold (EV-MET-004), with a 57.6\u2011point increase over baseline (EV-MET-005). Correlation evidence (EV-MET-009) indicates CPU usage moves in lockstep with disk read rate, which was saturated (EV-LOG-001). High CPU can increase contention for I/O resources, worsening latency.",
+      "falsification_criteria": [
+        "If CPU usage remains below 70% during the latency spike window",
+        "If the correlation between CPU usage and disk read rate disappears when re\u2011examined with finer granularity"
+      ],
+      "verification_plan": [
+        "Extract CPU usage series from metrics.csv and align with the latency spike timestamps (artifact: metrics.csv, observable: CPU % at spike)",
+        "Verify that CPU % exceeds 90% at the same minute as disk read saturation (artifact: metrics.csv, observable: concurrent high CPU and disk read)",
+        "Check system process list at the time (artifact: logs/system_process.log if available, observable: absence of CPU\u2011intensive processes)"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The Elasticsearch cluster entering YELLOW health status reduced query routing efficiency, adding to the observed latency increase.",
+      "evidence_ids": [
+        "EV-LOG-003"
+      ],
+      "supporting_reasoning": "A warning log records the ES cluster health turning YELLOW due to an unassigned replica shard (EV-LOG-003). Yellow status can cause slower query routing and reduced redundancy, which may manifest as higher response times.",
+      "falsification_criteria": [
+        "If ES cluster health remains GREEN throughout the latency spike period",
+        "If query latency does not change when the cluster health is forced back to GREEN"
+      ],
+      "verification_plan": [
+        "Inspect Elasticsearch cluster health logs around 14:04\u201314:07 for status changes (artifact: logs/application.log, observable: health status)",
+        "Query the ES cluster API at the spike timestamp to retrieve health state (artifact: ES API response, observable: cluster health = YELLOW vs GREEN)"
+      ],
+      "causal_role": "contributing_factor"
+    }
+  ]
+}

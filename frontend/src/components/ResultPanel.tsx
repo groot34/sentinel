@@ -11,10 +11,15 @@ import {
   hypothesisOutcomes,
   verificationCounts,
 } from "../lib/diagnosis";
+import { certaintySections, hasExplanation } from "../lib/explanation";
 import { proposalViews } from "../lib/proposals";
 import { EvidenceExplorer } from "./EvidenceExplorer";
 import { HypothesisCard } from "./HypothesisCard";
+import { KnowledgeReferencesPanel } from "./KnowledgeReferencesPanel";
 import { ProposalCard, type ProposalDecisionInput } from "./ProposalCard";
+import { ProposalRelationships } from "./ProposalRelationships";
+import { RootCausePanel } from "./RootCausePanel";
+import { UnresolvedQuestions } from "./UnresolvedQuestions";
 
 interface ResultPanelProps {
   result: InvestigationResult;
@@ -29,8 +34,17 @@ interface ResultPanelProps {
 /** Headline counters derived entirely from the persisted result projection. */
 function DiagnosisSummary({ result }: { result: InvestigationResult }) {
   const counts = useMemo(() => verificationCounts(result), [result]);
+  const rootCause = result.explanation?.root_cause ?? null;
   return (
     <div className="facts">
+      {hasExplanation(result) && (
+        <div className="fact">
+          <span className="fact__label">Root cause</span>
+          <span className="fact__value">
+            {rootCause ? "Established" : "Not established"}
+          </span>
+        </div>
+      )}
       <div className="fact">
         <span className="fact__label">Hypotheses</span>
         <span className="fact__value">{result.hypotheses.length}</span>
@@ -90,6 +104,7 @@ export function ResultPanel({
 
   const index = useMemo(() => buildEvidenceIndex(result), [result]);
   const outcomes = useMemo(() => hypothesisOutcomes(result), [result]);
+  const sections = useMemo(() => certaintySections(result), [result]);
   const proposals = useMemo(
     () => proposalViews(result.proposals, approvals),
     [result.proposals, approvals],
@@ -124,10 +139,27 @@ export function ResultPanel({
 
       <DiagnosisSummary result={result} />
 
+      <RootCausePanel result={result} onFocusEvidence={setFocusedEvidenceId} />
+
       <div className="result-block">
         <h3>Hypotheses and verification</h3>
         {outcomes.length === 0 ? (
           <p className="muted">No hypotheses were persisted for this incident.</p>
+        ) : sections.length > 0 ? (
+          sections.map((section) => (
+            <div key={section.key} className="certainty">
+              <h4 className="certainty__title">{section.title}</h4>
+              <ul className="cards">
+                {section.outcomes.map((outcome) => (
+                  <HypothesisCard
+                    key={outcome.hypothesis.hypothesis_id}
+                    outcome={outcome}
+                    onFocusEvidence={setFocusedEvidenceId}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))
         ) : (
           <ul className="cards">
             {outcomes.map((outcome) => (
@@ -141,19 +173,27 @@ export function ResultPanel({
         )}
       </div>
 
+      <UnresolvedQuestions result={result} />
+
       <div className="result-block">
         <h3>Evidence</h3>
         <EvidenceExplorer
           evidence={result.evidence}
           citedByHypotheses={index.citedByHypotheses}
           citedByProposals={index.citedByProposals}
+          verifiedBy={index.verifiedBy}
           focusedEvidenceId={focusedEvidenceId}
           onClearFocus={() => setFocusedEvidenceId(null)}
         />
       </div>
 
+      <KnowledgeReferencesPanel references={result.knowledge_references} />
+
       <div className="result-block">
         <h3>Fix proposals (awaiting human approval)</h3>
+        <ProposalRelationships
+          relationships={result.proposal_relationships}
+        />
         {proposals.length === 0 ? (
           <p className="muted">
             No fix proposals were generated for this investigation.

@@ -212,6 +212,13 @@ export interface EvidenceResult {
   github?: GitHubProvenance | null;
 }
 
+/** LLM-generated causal classification (`causal_role`), never a verdict. */
+export type CausalRole =
+  | "root_cause"
+  | "contributing_factor"
+  | "symptom"
+  | "unlabeled";
+
 /** One persisted hypothesis (`HypothesisResultResponse`). */
 export interface HypothesisResult {
   hypothesis_id: string;
@@ -221,6 +228,91 @@ export interface HypothesisResult {
   supporting_reasoning?: string | null;
   falsification_criteria: string[];
   verification_plan: string[];
+  /** Causal label only — absent on records predating Mission 30.1. */
+  causal_role?: CausalRole;
+  /** Advisory knowledge-base URIs cited by the hypothesis; never evidence. */
+  knowledge_references?: string[];
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Investigation explanation & certainty projection (Mission 30.1).
+ *
+ * Deterministic read-time derivation — mirrors
+ * InvestigationExplanationResponse / KnowledgeReferencesResponse.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** One hypothesis inside an explanation certainty group. */
+export interface ExplanationHypothesis {
+  hypothesis_id: string;
+  claim: string;
+  causal_role: CausalRole;
+  verdict?: string | null;
+  confidence?: number | null;
+  evidence_ids: string[];
+  supporting_reasoning?: string | null;
+  verification_reasoning?: string | null;
+}
+
+/** Deterministic open question derived from investigation state. */
+export interface UnresolvedQuestion {
+  kind:
+    | "inconclusive_verification"
+    | "missing_verification"
+    | "missing_evidence"
+    | "stage_incomplete"
+    | string;
+  hypothesis_id?: string | null;
+  stage?: string | null;
+  detail?: string | null;
+  evidence_ids?: string[];
+}
+
+/**
+ * Certainty/certainty-grouped explanation. `root_cause` is only populated
+ * when the shared selection resolves to a CONFIRMED hypothesis.
+ */
+export interface InvestigationExplanation {
+  root_cause?: ExplanationHypothesis | null;
+  confirmed_findings: ExplanationHypothesis[];
+  likely_causes: ExplanationHypothesis[];
+  contributing_factors: ExplanationHypothesis[];
+  symptoms: ExplanationHypothesis[];
+  rejected: ExplanationHypothesis[];
+  unresolved_questions: UnresolvedQuestion[];
+}
+
+/**
+ * One retrieved knowledge reference — contextual background documentation,
+ * explicitly NOT incident evidence (no EV-* id, never a verification input).
+ */
+export interface KnowledgeReference {
+  uri?: string | null;
+  source_id?: string | null;
+  chunk_id?: string | null;
+  source_type?: string | null;
+  content?: string | null;
+  rank?: number | null;
+  rrf_score?: number | null;
+  heading_path?: string[] | null;
+  start_line?: number | null;
+  end_line?: number | null;
+  repo_full_name?: string | null;
+  commit_sha?: string | null;
+  path?: string | null;
+  requested_ref?: string | null;
+  blob_url?: string | null;
+  connection_id?: string | null;
+  file_sha?: string | null;
+}
+
+/**
+ * Knowledge references retrieved for an investigation. `status` is `ok`,
+ * `skipped`, `unavailable` or `none` (RAG disabled — the normal case).
+ */
+export interface KnowledgeReferences {
+  status: string;
+  reason?: string | null;
+  references: KnowledgeReference[];
 }
 
 /** One deterministic verification check (`VerificationCheckResponse`). */
@@ -239,6 +331,13 @@ export interface VerificationCheck {
    * referenced evidence exists and cannot, alone, confirm a hypothesis.
    */
   discriminating?: boolean | null;
+  /**
+   * Sanitised check code/query text (Mission 30.4). Secrets are redacted
+   * server-side; absent on records without persisted execution detail.
+   */
+  check_code_or_query?: string | null;
+  /** Sanitised execution output; line breaks preserved. */
+  execution_output?: string | null;
 }
 
 /** Verification outcome for one hypothesis (`VerificationResultResponse`). */
@@ -275,6 +374,25 @@ export interface ProposalResult {
   human_approval_notice?: string | null;
 }
 
+/**
+ * Deterministic advisory relationship between two fix proposals
+ * (`ProposalRelationshipResponse`, Mission 30.3).
+ *
+ * `conflict` = strong evidence of incompatible recommendations;
+ * `possible_conflict` = meaningful overlap needing engineer review;
+ * `related` = shared context only — never proof of compatibility.
+ * Advisory only: never merges, ranks, blocks or applies proposals.
+ */
+export interface ProposalRelationship {
+  relationship_id: string;
+  proposal_ids: string[];
+  classification: string;
+  reasons: string[];
+  affected_files: string[];
+  affected_parameters: string[];
+  human_review_required: boolean;
+}
+
 /** `GET /investigations/{id}/result` → `InvestigationResultResponse` */
 export interface InvestigationResult {
   investigation_id: string;
@@ -286,10 +404,112 @@ export interface InvestigationResult {
   evidence: EvidenceResult[];
   verification: VerificationResult[];
   proposals: ProposalResult[];
+  /** Deterministic explanation/certainty projection (Mission 30.1). */
+  explanation?: InvestigationExplanation | null;
+  /** Contextual knowledge references — background only, never evidence. */
+  knowledge_references?: KnowledgeReferences | null;
+  /** Deterministic proposal relationships — advisory, never blocking. */
+  proposal_relationships?: ProposalRelationship[];
   /** GitHub retrieval context; null/absent for bundle-only or legacy runs. */
   github_context?: GitHubContext | null;
   /** Requested GitHub association; null/absent when GitHub was not used. */
   github_association?: GitHubAssociation | null;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Knowledge base (Mission 29.6).
+ *
+ * Mirrors the allowlisted backend projections — no embeddings, raw chunk
+ * contents, credential references or arbitrary metadata ever appear here.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** Knowledge source kinds (`KNOWLEDGE_SOURCE_TYPES`). */
+export type KnowledgeSourceType =
+  | "doc"
+  | "runbook"
+  | "github_issue"
+  | "github_pr"
+  | "github_doc";
+
+/** Source lifecycle status (`KNOWLEDGE_SOURCE_STATUSES`). */
+export type KnowledgeSourceStatus = "active" | "stale" | "deleted";
+
+/** Allowlisted ingestion-pipeline facts (`KnowledgeSourceIngestionInfo`). */
+export interface KnowledgeSourceIngestionInfo {
+  normalised_chars?: number | null;
+  chunk_count?: number | null;
+  chunker_version?: string | null;
+  embedding_provider?: string | null;
+  embedding_model?: string | null;
+}
+
+/** Approved GitHub provenance fields (`KnowledgeSourceProvenance`). */
+export interface KnowledgeSourceProvenance {
+  repo_full_name?: string | null;
+  commit_sha?: string | null;
+  requested_ref?: string | null;
+  path?: string | null;
+  blob_url?: string | null;
+  file_sha?: string | null;
+}
+
+/** One knowledge source summary (`KnowledgeSourceSummaryResponse`). */
+export interface KnowledgeSourceSummary {
+  source_id: string;
+  source_type: KnowledgeSourceType | string;
+  uri: string;
+  status: KnowledgeSourceStatus | string;
+  content_hash: string;
+  chunk_count: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+  ingestion?: KnowledgeSourceIngestionInfo | null;
+  provenance?: KnowledgeSourceProvenance | null;
+}
+
+/** `GET /knowledge/sources` → `ListKnowledgeSourcesResponse`. */
+export interface ListKnowledgeSourcesResponse {
+  items: KnowledgeSourceSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** `POST /knowledge/sources` request (`IngestKnowledgeSourceRequest`). */
+export interface IngestKnowledgeSourceRequest {
+  source_type: "doc" | "runbook";
+  uri: string;
+  content: string;
+  metadata?: Record<string, unknown>;
+}
+
+/** `POST /knowledge/sources/github` request (`GitHubKnowledgeIngestRequest`). */
+export interface GitHubKnowledgeIngestRequest {
+  connection_id: string;
+  ref: string;
+  paths: string[];
+}
+
+/** Per-file outcome (`GitHubIngestedFileResponse`). */
+export interface GitHubIngestedFile {
+  path: string;
+  outcome: string;
+  source_id?: string | null;
+  content_hash?: string | null;
+  detail?: string | null;
+  source?: KnowledgeSourceSummary | null;
+}
+
+/** `POST /knowledge/sources/github` → `GitHubKnowledgeIngestResponse`. */
+export interface GitHubKnowledgeIngestResponse {
+  connection_id: string;
+  /** GitHub repository owner login (from the stored connection). */
+  owner: string;
+  repo: string;
+  requested_ref: string;
+  commit_sha: string;
+  files: GitHubIngestedFile[];
+  outcome_counts: Record<string, number>;
 }
 
 /** Standardized error payload (`ErrorResponse`). */

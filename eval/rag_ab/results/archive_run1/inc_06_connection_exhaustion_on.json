@@ -1,0 +1,781 @@
+{
+  "incident_id": "inc_06_connection_exhaustion",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": true,
+  "sentinel_confirmed_hypotheses": 1,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 2,
+  "sentinel_fix_proposals": 1,
+  "sentinel_llm_calls": 2,
+  "sentinel_tokens": 10188,
+  "sentinel_status": "PARTIAL",
+  "_orchestrator_result": {
+    "incident_id": "inc_06_connection_exhaustion",
+    "pipeline_status": "PARTIAL",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 2,
+    "prompt_tokens": 6839,
+    "completion_tokens": 3349,
+    "total_tokens": 10188,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "agent": "logs_agent",
+          "summary": "The log stream contains a series of warnings about malformed date filters, then a rapid shift to errors indicating the reporting service's connection pool reached its configured limit (10/10) and subsequent requests timed out, producing 500 responses due to QueuePool exhaustion.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [reporting-service] Invalid date filter provided by user 109: '2026-99-99' -> raising ValueError",
+              "interpretation": "Observational: user supplied an impossible date, service logged a warning and raised ValueError."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [reporting-service] Invalid date filter provided by user 110: 'INVALID_DATE' -> raising ValueError",
+              "interpretation": "Observational: another malformed date input, similar warning recorded shortly after the previous one."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [reporting-service] Active pool connections: 10/10. Available: 0.",
+              "interpretation": "Observational: connection pool reached its maximum size, no free connections available at this moment."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:06:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:30Z ERROR [reporting-service] GET /api/v1/reports 500 INTERNAL_SERVER_ERROR - TimeoutError: QueuePool limit of size 10 overflow 0 reached, connection timed out, timeout 30.00",
+              "interpretation": "Observational: a request failed with 500 due to the pool limit being hit and a timeout while waiting for a connection."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "agent": "metrics_agent",
+          "summary": "Metrics show a sharp increase in active connections to 10 (baseline ~1.7) concurrent with a drop of idle connections to 0 (baseline ~8.3) and spikes in pool timeout errors (24) and invalid request count (10). Correlation analysis over the 14:00\u201114:08 window shows a near\u2011perfect negative correlation between active and idle connections (r\u2248\u20111) and strong positive correlation between active connections and invalid requests (r\u22480.98), with idle connections inversely correlated with invalid requests.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "metric": "active_connections",
+              "value": 10.0,
+              "type": "spike",
+              "interpretation": "Active connections spiked far above the recent baseline, indicating a sudden surge in usage."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "metric": "idle_connections",
+              "value": 0.0,
+              "type": "drop",
+              "interpretation": "Idle connections dropped to zero, the opposite of their typical level, suggesting resources were fully consumed."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "pool_timeout_errors",
+              "value": 24.0,
+              "type": "spike",
+              "interpretation": "Pool timeout errors rose sharply, reflecting many requests failing to acquire a connection."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "invalid_request_count",
+              "value": 10.0,
+              "type": "spike",
+              "interpretation": "Invalid request count increased markedly, coinciding with the connection surge."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "active_connections~idle_connections",
+              "value": -0.9999999999999999,
+              "type": "correlation",
+              "interpretation": "Active and idle connections are almost perfectly negatively correlated over the window."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "active_connections~invalid_request_count",
+              "value": 0.984473894675649,
+              "type": "correlation",
+              "interpretation": "Active connections and invalid requests show a strong positive correlation."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "idle_connections~invalid_request_count",
+              "value": -0.984473894675649,
+              "type": "correlation",
+              "interpretation": "Idle connections and invalid requests are strongly inversely correlated."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "agent": "code_agent",
+          "summary": "The recent changes add a date\u2011validation block that can raise an exception before the database connection is released. Existing code shows the connection pool acquire method increments the active count without a guaranteed release, and the generate_report function acquires a connection, runs a query, then validates the date after the query but before releasing the connection, creating a path where the connection may remain held.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+        # Date parser can raise ValueError before conn.release()\n+        if not date_filter.startswith(\"2026-\"):\n+            raise ValueError(f\"Unsupported date format: {date_filter}\")",
+              "interpretation": "Adds a validation step that raises ValueError before the explicit conn.release(), introducing a potential leak of the acquired connection when an unsupported date is supplied."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "code",
+              "reference": "service/app.py:8-12",
+              "type": "suspicious_pattern",
+              "excerpt": "    def acquire(self):\n        if self.active >= self.size:\n            raise TimeoutError(\"Connection pool exhausted!\")\n        self.active += 1\n        return self",
+              "interpretation": "Acquires a connection by incrementing the active counter but does not pair this with a guaranteed release, so any early exit after acquire can leave the pool count inflated."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "code",
+              "reference": "service/app.py:24-30",
+              "type": "suspicious_pattern",
+              "excerpt": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+              "interpretation": "Acquires a connection, performs a query, then validates the date before releasing; if the date is invalid, the function raises before conn.release(), leaving the connection held."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [reporting-service] Invalid date filter provided by user 109: '2026-99-99' -> raising ValueError",
+              "interpretation": "Observational: user supplied an impossible date, service logged a warning and raised ValueError."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [reporting-service] Invalid date filter provided by user 110: 'INVALID_DATE' -> raising ValueError",
+              "interpretation": "Observational: another malformed date input, similar warning recorded shortly after the previous one."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [reporting-service] Active pool connections: 10/10. Available: 0.",
+              "interpretation": "Observational: connection pool reached its maximum size, no free connections available at this moment."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:06:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:30Z ERROR [reporting-service] GET /api/v1/reports 500 INTERNAL_SERVER_ERROR - TimeoutError: QueuePool limit of size 10 overflow 0 reached, connection timed out, timeout 30.00",
+              "interpretation": "Observational: a request failed with 500 due to the pool limit being hit and a timeout while waiting for a connection."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "metric": "active_connections",
+              "value": 10.0,
+              "type": "spike",
+              "interpretation": "Active connections spiked far above the recent baseline, indicating a sudden surge in usage."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "metric": "idle_connections",
+              "value": 0.0,
+              "type": "drop",
+              "interpretation": "Idle connections dropped to zero, the opposite of their typical level, suggesting resources were fully consumed."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "pool_timeout_errors",
+              "value": 24.0,
+              "type": "spike",
+              "interpretation": "Pool timeout errors rose sharply, reflecting many requests failing to acquire a connection."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "invalid_request_count",
+              "value": 10.0,
+              "type": "spike",
+              "interpretation": "Invalid request count increased markedly, coinciding with the connection surge."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "active_connections~idle_connections",
+              "value": -0.9999999999999999,
+              "type": "correlation",
+              "interpretation": "Active and idle connections are almost perfectly negatively correlated over the window."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "active_connections~invalid_request_count",
+              "value": 0.984473894675649,
+              "type": "correlation",
+              "interpretation": "Active connections and invalid requests show a strong positive correlation."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "idle_connections~invalid_request_count",
+              "value": -0.984473894675649,
+              "type": "correlation",
+              "interpretation": "Idle connections and invalid requests are strongly inversely correlated."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+        # Date parser can raise ValueError before conn.release()\n+        if not date_filter.startswith(\"2026-\"):\n+            raise ValueError(f\"Unsupported date format: {date_filter}\")",
+              "interpretation": "Adds a validation step that raises ValueError before the explicit conn.release(), introducing a potential leak of the acquired connection when an unsupported date is supplied."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "code",
+              "reference": "service/app.py:8-12",
+              "type": "suspicious_pattern",
+              "excerpt": "    def acquire(self):\n        if self.active >= self.size:\n            raise TimeoutError(\"Connection pool exhausted!\")\n        self.active += 1\n        return self",
+              "interpretation": "Acquires a connection by incrementing the active counter but does not pair this with a guaranteed release, so any early exit after acquire can leave the pool count inflated."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "code",
+              "reference": "service/app.py:24-30",
+              "type": "suspicious_pattern",
+              "excerpt": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+              "interpretation": "Acquires a connection, performs a query, then validates the date before releasing; if the date is invalid, the function raises before conn.release(), leaving the connection held."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 2730,
+        "completion_tokens": 1569,
+        "total_tokens": 4299,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "Connections are leaked when a ValueError is raised for an invalid date filter before the acquired connection is released, causing the pool to exhaust.",
+              "evidence_ids": [
+                "EV-LOG-001",
+                "EV-LOG-002",
+                "EV-LOG-003",
+                "EV-LOG-004",
+                "EV-CODE-001",
+                "EV-CODE-003",
+                "EV-MET-006"
+              ],
+              "supporting_reasoning": "The logs record ValueError warnings for malformed dates (EV-LOG-001, EV-LOG-002) followed shortly by pool\u2011exhaustion errors (EV-LOG-003, EV-LOG-004). Code changes (EV-CODE-001, EV-CODE-003) introduce a validation that raises before conn.release(), creating a path where the connection remains checked out. Metrics show a strong positive correlation between active connections and invalid requests (EV-MET-006), linking the malformed inputs to the connection surge.",
+              "falsification_criteria": [
+                "If after fixing the date\u2011validation logic to release the connection before raising ValueError the pool\u2011exhaustion errors disappear while the same volume of invalid date requests persists, the hypothesis is falsified."
+              ],
+              "verification_plan": [
+                "Inspect generate_report implementation to confirm that conn.release() is executed in a finally block before any exception is raised",
+                "Instrument the connection pool to log checkout and release events for requests that trigger ValueError",
+                "Replay a set of requests containing malformed dates and verify that the active connection count returns to baseline after each request"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "The configured connection pool size (10) is insufficient for the observed request concurrency, leading to exhaustion under normal load.",
+              "evidence_ids": [
+                "EV-MET-001",
+                "EV-MET-003",
+                "EV-MET-005",
+                "EV-LOG-003",
+                "EV-LOG-004"
+              ],
+              "supporting_reasoning": "Metrics show a sharp spike in active connections (EV-MET-001) and a corresponding drop to zero idle connections (EV-MET-005). Pool timeout errors also rise sharply (EV-MET-003). The error logs record the pool reaching its maximum size (EV-LOG-003) and requests timing out because no connections are available (EV-LOG-004). This pattern is consistent with an undersized pool.",
+              "falsification_criteria": [
+                "If the pool size is increased (e.g., to 20) and the same traffic pattern no longer produces pool\u2011exhaustion errors, the hypothesis is falsified."
+              ],
+              "verification_plan": [
+                "Query the service configuration to retrieve the current pool size setting",
+                "Run a controlled load test that matches the observed traffic volume while monitoring active/idle connection metrics",
+                "Increase the pool size in a staging environment and repeat the load test to observe whether exhaustion persists"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "The acquire method increments the active counter without a guaranteed release, so any early exit (including exceptions) leaves connections permanently checked out, gradually exhausting the pool.",
+              "evidence_ids": [
+                "EV-CODE-002",
+                "EV-LOG-003",
+                "EV-MET-001",
+                "EV-MET-002"
+              ],
+              "supporting_reasoning": "The acquire implementation (EV-CODE-002) increments the active count but lacks a paired release in all code paths. Over time, this can cause the active count to reach the pool limit (observed in EV-LOG-003) while idle connections drop to zero (EV-MET-002). The spike in active connections (EV-MET-001) aligns with this leak mechanism.",
+              "falsification_criteria": [
+                "If a code review adds a guaranteed release (e.g., using a finally block or context manager) and subsequent traffic no longer shows a rise in active connections to the pool limit, the hypothesis is falsified."
+              ],
+              "verification_plan": [
+                "Audit all code paths that call pool.acquire() to verify that each has a corresponding release in a finally clause",
+                "Add instrumentation to log every acquire and release event and compute the net active count over time",
+                "Deploy the corrected code to a test environment, generate typical request traffic, and confirm that active connections remain below the pool maximum"
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-001",
+                    "EV-LOG-002",
+                    "EV-LOG-003",
+                    "EV-LOG-004",
+                    "EV-CODE-001",
+                    "EV-CODE-003",
+                    "EV-MET-006"
+                  ],
+                  "reference": "logs/application.log:5; logs/application.log:6; logs/application.log:7; logs/application.log:8; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv",
+                  "detail": "7 of 7 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-MET-001",
+                    "EV-MET-003",
+                    "EV-MET-005",
+                    "EV-LOG-003",
+                    "EV-LOG-004"
+                  ],
+                  "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+                  "detail": "5 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "CONFIRMED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-002",
+                    "EV-LOG-003",
+                    "EV-MET-001",
+                    "EV-MET-002"
+                  ],
+                  "reference": "service\\app.py",
+                  "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]",
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-002",
+                    "EV-LOG-003",
+                    "EV-MET-001",
+                    "EV-MET-002"
+                  ],
+                  "reference": "service/app.py:8-12; logs/application.log:7; metrics/metrics.csv:row 6; metrics/metrics.csv:row 6",
+                  "detail": "4 of 4 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "Mechanism-specific deterministic check(s) passed: Source file contains acquire() without release() call (AST name-count heuristic). (references: service\\app.py)",
+              "confidence": 0.72
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 4109,
+        "completion_tokens": 1780,
+        "total_tokens": 5889,
+        "output": {
+          "incident_id": "inc_06_connection_exhaustion",
+          "proposals": [
+            {
+              "proposal_id": "FIX-001",
+              "hypothesis_id": "HYP-003",
+              "incident_id": "inc_06_connection_exhaustion",
+              "status": "PROPOSED",
+              "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+              "summary": "Add a try/finally block to guarantee pool.release() is called even when generate_report raises an exception.",
+              "rationale": "The acquire method increments the active counter, and the current generate_report implementation skips release on early exit (e.g., ValueError). Wrapping the usage in a try/finally ensures the connection is always released, preventing the active count from leaking and exhausting the pool as confirmed by EV-CODE-002, EV-LOG-003, EV-MET-001, and EV-MET-002.",
+              "changes": [
+                {
+                  "file": "service/app.py",
+                  "start_line": null,
+                  "end_line": null,
+                  "description": "Wrap connection usage in try/finally to guarantee release on all code paths.",
+                  "before": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+                  "after": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        try:\n            rows = conn.query(\"SELECT * FROM metrics\")\n            if not date_filter.startswith(\"2026-\"):\n                raise ValueError(f\"Unsupported date format: {date_filter}\")\n            return rows\n        finally:\n            conn.release()"
+                }
+              ],
+              "patch": "PROPOSED PATCH\n--- a/service/app.py\n+++ b/service/app.py\n@@\n-    def generate_report(self, date_filter: str):\n-        conn = self.pool.acquire()\n-        rows = conn.query(\"SELECT * FROM metrics\")\n-        if not date_filter.startswith(\"2026-\"):\n-            raise ValueError(f\"Unsupported date format: {date_filter}\")\n-        conn.release()\n-        return rows\n+    def generate_report(self, date_filter: str):\n+        conn = self.pool.acquire()\n+        try:\n+            rows = conn.query(\"SELECT * FROM metrics\")\n+            if not date_filter.startswith(\"2026-\"):\n+                raise ValueError(f\"Unsupported date format: {date_filter}\")\n+            return rows\n+        finally:\n+            conn.release()\n",
+              "expected_effect": "Connections are always released, so the active counter will not leak; the pool will no longer reach its maximum size solely due to exception paths, eliminating connection exhaustion errors.",
+              "risks": [
+                "If other parts of the code also call conn.release() after this change, a double release could occur (release is idempotent but may mask logical errors).",
+                "Minor performance overhead from the try/finally construct, negligible in practice."
+              ],
+              "validation_plan": [
+                "Run a test invoking generate_report with an invalid date and verify that MockPool.active returns to its prior value after the exception.",
+                "Execute a stress test calling generate_report repeatedly with both valid and invalid dates and confirm that active never exceeds pool size and no TimeoutError is raised.",
+                "Monitor logs and metrics after deployment to ensure EV-LOG-003 and EV-MET-001/002 patterns no longer appear under normal load."
+              ],
+              "rollback_plan": "Revert service/app.py to its previous version using version control or replace the file with the original method implementation as captured in the 'before' snippet.",
+              "evidence_ids": [
+                "EV-CODE-002",
+                "EV-LOG-003",
+                "EV-MET-001",
+                "EV-MET-002"
+              ]
+            }
+          ],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            }
+          ]
+        }
+      },
+      "approvals": {
+        "status": "FAILED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "unknown",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        },
+        "error": "UnicodeEncodeError: 'charmap' codec can't encode character '\\u26a0' in position 2: character maps to <undefined>"
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 1,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 2,
+      "proposals_generated": 1,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 73.016,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_06_connection_exhaustion The log stream contains a series of warnings about malformed date filters, then a rapid shift to errors indicating the reporting service's connection pool reached its configured limit (10/10) and subsequent requests timed out, producing 500 responses due to QueuePool exhaustion. 2026-08-28T14:05:00Z WARN [reporting-service] Invalid date filter provided by user 109: '2026-99-99' -> raising ValueError Observational: user supplied an impossible date, service logged a warning and raised ValueError. 2026-08-28T14:05:01Z WARN [reporting-service] Invalid date filter provided by user 110: 'INVALID_DATE' -> raising ValueError Observational: another malformed date input, similar warning recorded shortly after the previous one. 2026-08-28T14:06:00Z ERROR [reporting-service] Active pool connections: 10/10. Available: 0. Observational: connection pool reached its maximum size, no free connections available at this moment. Metrics show a sharp increase in active connections to 10 (baseline ~1.7) concurrent with a drop of idle connections to 0 (baseline ~8.3) and spikes in pool timeout errors (24) and invalid request count (10). Correlation analysis over the ",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 4,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_d3ea966470f1449bb7e97ca8120b1934",
+        "chunk_id": "kchk_47c5934e2b284967a1cad1afa769e711",
+        "source_type": "runbook",
+        "uri": "runbooks/postgres-connection-pool.md",
+        "content": "# PostgreSQL Connection Pool Runbook Symptom: 'connection pool exhausted' errors, request timeouts, rising wait-queue depth while DB CPU is moderate. Causes: connections leaked on exception paths (missing release/close in finally or context manager), undersized pool for concurrency, or long-held transactions. Remediation: ensure every checkout has a guaranteed release (try/finally or context manager); audit exception paths raised between acquire and release. Right-size pool = (cores * 2) + spindle count as a starting point, then tune. Detection: track pool checked-out vs idle counts and wait time; leaked connections show checked-out count pinned at max while active queries are few.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "PostgreSQL Connection Pool Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_0bbb406e6b284623aac39e36bbb71b47",
+        "chunk_id": "kchk_db0bb780dafd48aaba6b81859edf9b28",
+        "source_type": "runbook",
+        "uri": "runbooks/circuit-breaker-pattern.md",
+        "content": "# Circuit Breaker Pattern Runbook Symptom: a slow or failing dependency causes worker threads to block until the whole service exhausts its thread pool; unrelated endpoints degrade. Cause: unbounded or very long timeouts on downstream calls with no failure isolation. Threads pile up waiting on the slow dependency. Remediation: wrap downstream calls in a circuit breaker (closed/open/half-open) with a strict timeout budget; fail fast when the breaker is open. Size timeouts so the worst-case call cannot starve the worker pool. Detection: thread/connection pool saturation correlated with one dependency's latency; a breaker prevents pool exhaustion by rejecting calls early.",
+        "rank": 2,
+        "rrf_score": 0.03200204813108039,
+        "heading_path": [
+          "Circuit Breaker Pattern Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_1cd8a0229af444b587c357849f300b5a",
+        "chunk_id": "kchk_be6c301dd7804e858b29237ce5fb5654",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 3,
+        "rrf_score": 0.03128054740957967,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_2a95a7b4ff6d4ea9822723be432c5147",
+        "chunk_id": "kchk_f278089917e24b83818374dc4eb92aa7",
+        "source_type": "runbook",
+        "uri": "runbooks/retry-backoff-policy.md",
+        "content": "# Retry Policy Runbook Symptom: downstream service overload during incidents; error rates amplify instead of subsiding. Cause: retry policies with no backoff, no jitter, or excessive retry counts turn a partial outage into a retry storm \u2014 every failure triggers immediate retries that add load. Remediation: exponential backoff with full jitter, a small maximum retry count (typically 3), and a total deadline budget. Never retry non-idempotent operations blindly. Consider a circuit breaker so repeated failures short-circuit instead of retrying. Detection: graph retry attempts vs time during an outage; a storm shows retry volume exceeding original request volume.",
+        "rank": 4,
+        "rrf_score": 0.03125763125763126,
+        "heading_path": [
+          "Retry Policy Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_22c8eaaf0057453789e971ca1c9c77d3",
+        "chunk_id": "kchk_acf61fa3103b4d0894ee1aedf759d613",
+        "source_type": "runbook",
+        "uri": "runbooks/redis-cache-stampede.md",
+        "content": "# Redis Cache Stampede Runbook Symptom: periodic latency spikes and database connection saturation coinciding with cache expiry. Cause: hot keys with short TTLs expiring simultaneously; every worker misses and queries the database at once (thundering herd). Remediation: add jitter to TTLs, use request coalescing/single-flight locks, or serve stale while revalidating. Avoid setting very short TTLs on hot aggregate keys without a stampede guard. Detection: correlate cache miss rate spikes with downstream DB load; a stampede shows near-simultaneous misses across workers.",
+        "rank": 5,
+        "rrf_score": 0.03055037313432836,
+        "heading_path": [
+          "Redis Cache Stampede Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "The acquire method increments the active counter without a guaranteed release, so any early exit (including exceptions) leaves connections permanently checked out, gradually exhausting the pool.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 1,
+    "structural_checks": [
+      {
+        "proposal_id": "FIX-001",
+        "status_proposed": true,
+        "human_approval_notice_present": true,
+        "evidence_ids_valid": true,
+        "files_under_service": true
+      }
+    ],
+    "all_structural_checks_pass": true,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

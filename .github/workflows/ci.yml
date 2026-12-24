@@ -108,7 +108,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        # pgvector image: PostgreSQL 16 + vector extension (migration 009).
+        image: pgvector/pgvector:1.0.0-pg16
         env:
           POSTGRES_USER: sentinel
           POSTGRES_PASSWORD: sentinel_dev_password

@@ -1,0 +1,731 @@
+{
+  "incident_id": "inc_05_race_condition",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": false,
+  "sentinel_confirmed_hypotheses": 0,
+  "sentinel_rejected_hypotheses": 1,
+  "sentinel_inconclusive_hypotheses": 2,
+  "sentinel_fix_proposals": 0,
+  "sentinel_llm_calls": 1,
+  "sentinel_tokens": 4264,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_05_race_condition",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 1,
+    "prompt_tokens": 2680,
+    "completion_tokens": 1584,
+    "total_tokens": 4264,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "agent": "logs_agent",
+          "summary": "Multiple error entries indicate inventory count mismatches and an overselling invariant breach shortly after a stock check, preceded by a warning about replication ping delay. The sequence suggests rapid state changes leading to negative stock values.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:02:05Z ERROR [inventory-service] [audit] Inventory reconciliation mismatch: Total reservations = 18, Initial Stock = 10, Negative Stock = -8!",
+              "interpretation": "Shows a reconciliation error where reservations exceed available stock, resulting in negative stock."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:02:06Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:02:06Z ERROR [inventory-service] Overselling invariant breached for item SKU-901",
+              "interpretation": "Indicates that the system detected an oversell condition for SKU-901."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:3",
+              "timestamp": "2026-08-28T14:02:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:02:01Z WARN [inventory-service] [redis-replica] Replication ping delay 12ms observed - distractor",
+              "interpretation": "Notes a brief replication latency, which may affect data freshness."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:02:02Z",
+              "type": "context",
+              "excerpt": "2026-08-28T14:02:02Z INFO [inventory-service] [worker-3] Checked stock for SKU-901: current=10. Approving reservation for user 403.",
+              "interpretation": "Provides the stock level before the reservation that later contributed to the mismatch."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "agent": "metrics_agent",
+          "summary": "Metrics show a massive spike in concurrent checkout threads at 14:02:05Z, accompanied by spikes in oversold units and reconciliation errors at the same moment, and a simultaneous drop in inventory remaining. Correlation analysis over the 14:00\u201114:03 window reveals an almost perfect positive correlation between oversold units and reconciliation errors, and a strong negative correlation between inventory remaining and both oversold units and reconciliation errors.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "concurrent_checkout_threads",
+              "value": 50.0,
+              "type": "spike",
+              "interpretation": "Concurrent checkout threads rose sharply to 50, far above the typical mean of ~1.5."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "oversold_units_total",
+              "value": 8.0,
+              "type": "spike",
+              "interpretation": "Oversold units total spiked to 8, whereas the baseline is normally zero."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "reconciliation_errors",
+              "value": 1.0,
+              "type": "spike",
+              "interpretation": "Reconciliation errors recorded a spike to 1, deviating from a zero baseline."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "inventory_remaining",
+              "value": -8.0,
+              "type": "drop",
+              "interpretation": "Inventory remaining dropped to -8, contrasting with a normal mean of 10."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:03:00Z",
+              "metric": "oversold_units_total~reconciliation_errors",
+              "value": 0.9999999999999998,
+              "type": "correlation",
+              "interpretation": "Oversold units and reconciliation errors are almost perfectly positively correlated over the window."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:03:00Z",
+              "metric": "inventory_remaining~oversold_units_total",
+              "value": -0.9963221648111514,
+              "type": "correlation",
+              "interpretation": "Inventory remaining is strongly negatively correlated with oversold units."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:03:00Z",
+              "metric": "inventory_remaining~reconciliation_errors",
+              "value": -0.9963221648111514,
+              "type": "correlation",
+              "interpretation": "Inventory remaining is strongly negatively correlated with reconciliation errors."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "agent": "code_agent",
+          "summary": "The diff replaces an atomic database decrement guarded by a SQL UPDATE with an in\u2011memory check\u2011then\u2011act sequence that lacks any locking or synchronization, introducing a classic check\u2011then\u2011act pattern.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-        # Atomic database decrement with guard\n-        # UPDATE inventory SET stock = stock - :qty WHERE sku = :qty\n-        return self.db.atomic_decrement(sku, quantity)",
+              "interpretation": "Previously the code relied on a single atomic DB operation, which is typically safe from concurrent modifications."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+        # In-memory check-then-act without lock\n+        current = self.get_stock(sku)\n+        if current >= quantity:\n+            self.set_stock(sku, current - quantity)\n+            return True\n+        return False",
+              "interpretation": "New code reads the current stock, checks it, and then writes a new value without any concurrency control, which may allow interleaved executions to corrupt stock counts."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-        # Atomic database decrement with guard\n-        # UPDATE inventory SET stock = stock - :qty WHERE sku = :qty\n-        return self.db.atomic_decrement(sku, quantity)\n+        # In-memory check-then-act without lock\n+        current = self.get_stock(sku)\n+        if current >= quantity:\n+            self.set_stock(sku, current - quantity)\n+            return True\n+        return False",
+              "interpretation": "The change introduces a check\u2011then\u2011act pattern flagged as suspicious because it lacks atomicity and can lead to race conditions under concurrent access."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:02:05Z ERROR [inventory-service] [audit] Inventory reconciliation mismatch: Total reservations = 18, Initial Stock = 10, Negative Stock = -8!",
+              "interpretation": "Shows a reconciliation error where reservations exceed available stock, resulting in negative stock."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:02:06Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:02:06Z ERROR [inventory-service] Overselling invariant breached for item SKU-901",
+              "interpretation": "Indicates that the system detected an oversell condition for SKU-901."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:3",
+              "timestamp": "2026-08-28T14:02:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:02:01Z WARN [inventory-service] [redis-replica] Replication ping delay 12ms observed - distractor",
+              "interpretation": "Notes a brief replication latency, which may affect data freshness."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:02:02Z",
+              "type": "context",
+              "excerpt": "2026-08-28T14:02:02Z INFO [inventory-service] [worker-3] Checked stock for SKU-901: current=10. Approving reservation for user 403.",
+              "interpretation": "Provides the stock level before the reservation that later contributed to the mismatch."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "concurrent_checkout_threads",
+              "value": 50.0,
+              "type": "spike",
+              "interpretation": "Concurrent checkout threads rose sharply to 50, far above the typical mean of ~1.5."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "oversold_units_total",
+              "value": 8.0,
+              "type": "spike",
+              "interpretation": "Oversold units total spiked to 8, whereas the baseline is normally zero."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "reconciliation_errors",
+              "value": 1.0,
+              "type": "spike",
+              "interpretation": "Reconciliation errors recorded a spike to 1, deviating from a zero baseline."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:02:05Z",
+              "metric": "inventory_remaining",
+              "value": -8.0,
+              "type": "drop",
+              "interpretation": "Inventory remaining dropped to -8, contrasting with a normal mean of 10."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:03:00Z",
+              "metric": "oversold_units_total~reconciliation_errors",
+              "value": 0.9999999999999998,
+              "type": "correlation",
+              "interpretation": "Oversold units and reconciliation errors are almost perfectly positively correlated over the window."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:03:00Z",
+              "metric": "inventory_remaining~oversold_units_total",
+              "value": -0.9963221648111514,
+              "type": "correlation",
+              "interpretation": "Inventory remaining is strongly negatively correlated with oversold units."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:03:00Z",
+              "metric": "inventory_remaining~reconciliation_errors",
+              "value": -0.9963221648111514,
+              "type": "correlation",
+              "interpretation": "Inventory remaining is strongly negatively correlated with reconciliation errors."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-        # Atomic database decrement with guard\n-        # UPDATE inventory SET stock = stock - :qty WHERE sku = :qty\n-        return self.db.atomic_decrement(sku, quantity)",
+              "interpretation": "Previously the code relied on a single atomic DB operation, which is typically safe from concurrent modifications."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+        # In-memory check-then-act without lock\n+        current = self.get_stock(sku)\n+        if current >= quantity:\n+            self.set_stock(sku, current - quantity)\n+            return True\n+        return False",
+              "interpretation": "New code reads the current stock, checks it, and then writes a new value without any concurrency control, which may allow interleaved executions to corrupt stock counts."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-        # Atomic database decrement with guard\n-        # UPDATE inventory SET stock = stock - :qty WHERE sku = :qty\n-        return self.db.atomic_decrement(sku, quantity)\n+        # In-memory check-then-act without lock\n+        current = self.get_stock(sku)\n+        if current >= quantity:\n+            self.set_stock(sku, current - quantity)\n+            return True\n+        return False",
+              "interpretation": "The change introduces a check\u2011then\u2011act pattern flagged as suspicious because it lacks atomicity and can lead to race conditions under concurrent access."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 2680,
+        "completion_tokens": 1584,
+        "total_tokens": 4264,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "The recent code change introduced a non\u2011atomic in\u2011memory check\u2011then\u2011act sequence (EV-CODE-002, EV-CODE-003) that allows concurrent workers to oversell inventory, causing the negative stock observed.",
+              "evidence_ids": [
+                "EV-CODE-002",
+                "EV-CODE-003",
+                "EV-LOG-001",
+                "EV-LOG-002",
+                "EV-MET-001"
+              ],
+              "supporting_reasoning": "EV-CODE-002 adds a read\u2011then\u2011write path without locking, a classic race\u2011condition pattern. EV-LOG-001 and EV-LOG-002 record overselling and negative stock exactly when many checkout threads spiked (EV-MET-001). The timing aligns with the code deployment, linking the unsafe pattern to the observed error.",
+              "falsification_criteria": [
+                "If a runtime code audit shows the atomic DB decrement path is still active for all reservation calls",
+                "If a controlled load test with 50 concurrent workers never produces a negative stock"
+              ],
+              "verification_plan": [
+                "Inspect the deployed service binary or repository to confirm EV-CODE-002 is present in the reservation method",
+                "Run a stress test that issues 50 simultaneous reservation requests for SKU\u2011901 and record final stock",
+                "Patch the method to use the original atomic_decrement operation and repeat the stress test to verify oversell disappears"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "Transient Redis replica lag (EV-LOG-003) caused workers to read stale stock values, allowing multiple reservations to succeed before the stock was updated, leading to oversell.",
+              "evidence_ids": [
+                "EV-LOG-003",
+                "EV-LOG-004",
+                "EV-MET-001"
+              ],
+              "supporting_reasoning": "EV-LOG-003 notes a replication ping delay of 12\u202fms, which under high concurrency (EV-MET-001) can produce windows where several workers read the same stale stock (10) as shown in EV-LOG-004, each then decrements it, resulting in negative inventory.",
+              "falsification_criteria": [
+                "If measured replication lag during the incident window is consistently <1\u202fms",
+                "If forcing reads from the primary Redis node eliminates the oversell while keeping concurrency unchanged"
+              ],
+              "verification_plan": [
+                "Collect precise replication latency metrics for the inventory Redis shard during the incident period",
+                "Configure the inventory service to bypass replicas and read directly from the master, then repeat a high\u2011concurrency reservation scenario",
+                "Introduce artificial replica delay and observe whether oversell frequency increases proportionally"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "An aggressive retry\u2011without\u2011backoff policy caused duplicate reservation attempts during the checkout surge, inflating the number of reservations and producing the oversell condition.",
+              "evidence_ids": [
+                "EV-MET-001",
+                "EV-MET-002",
+                "EV-LOG-001"
+              ],
+              "supporting_reasoning": "EV-MET-001 documents a sudden rise to 50 concurrent checkout threads, and EV-MET-002 shows a spike in oversold units. If each failed reservation is retried immediately, the effective request count can exceed the actual user intent, matching the mismatch logged in EV-LOG-001.",
+              "falsification_criteria": [
+                "If logs or instrumentation show zero retry attempts for reservation calls during the spike",
+                "If disabling retries or adding exponential backoff does not change the oversell count in a repeat load test"
+              ],
+              "verification_plan": [
+                "Examine the reservation client configuration to identify retry count and backoff settings",
+                "Instrument the service to emit a counter for reservation retries and capture its value during a simulated load spike",
+                "Modify the retry policy to include exponential backoff with jitter, rerun the load test, and compare oversell occurrences"
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-002",
+                    "EV-CODE-003",
+                    "EV-LOG-001",
+                    "EV-LOG-002",
+                    "EV-MET-001"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 5",
+                  "detail": "5 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-003",
+                    "EV-LOG-004",
+                    "EV-MET-001"
+                  ],
+                  "reference": "logs/application.log:3; logs/application.log:6; metrics/metrics.csv:row 5",
+                  "detail": "3 of 3 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "REJECTED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Retry configuration appears moderate: no high MAX_RETRIES or zero backoff, no retry loop AST.",
+                  "result": "FAIL",
+                  "evidence": [
+                    "EV-MET-001",
+                    "EV-MET-002",
+                    "EV-LOG-001"
+                  ],
+                  "reference": null,
+                  "detail": "{'retry_hits': {'hits': []}, 'backoff': {'hits': []}}",
+                  "check_type": "config_validation",
+                  "discriminating": true
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-MET-001",
+                    "EV-MET-002",
+                    "EV-LOG-001"
+                  ],
+                  "reference": "metrics/metrics.csv:row 5; metrics/metrics.csv:row 5; logs/application.log:7",
+                  "detail": "3 of 3 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "Deterministic falsification check(s) failed: Retry configuration appears moderate: no high MAX_RETRIES or zero backoff, no retry loop AST..",
+              "confidence": 0.72
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "proposals": [],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "REJECTED"
+            }
+          ],
+          "message": "No CONFIRMED hypotheses found. No fix proposals generated."
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_05_race_condition",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 0,
+      "rejected_hypotheses": 1,
+      "inconclusive_hypotheses": 2,
+      "proposals_generated": 0,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 28.406,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_05_race_condition Multiple error entries indicate inventory count mismatches and an overselling invariant breach shortly after a stock check, preceded by a warning about replication ping delay. The sequence suggests rapid state changes leading to negative stock values. 2026-08-28T14:02:05Z ERROR [inventory-service] [audit] Inventory reconciliation mismatch: Total reservations = 18, Initial Stock = 10, Negative Stock = -8! Shows a reconciliation error where reservations exceed available stock, resulting in negative stock. 2026-08-28T14:02:06Z ERROR [inventory-service] Overselling invariant breached for item SKU-901 Indicates that the system detected an oversell condition for SKU-901. 2026-08-28T14:02:01Z WARN [inventory-service] [redis-replica] Replication ping delay 12ms observed - distractor Notes a brief replication latency, which may affect data freshness. Metrics show a massive spike in concurrent checkout threads at 14:02:05Z, accompanied by spikes in oversold units and reconciliation errors at the same moment, and a simultaneous drop in inventory remaining. Correlation analysis over the 14:00\u201114:03 window reveals an almost perfect positive correlat Concurrent che",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 4,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_01b119d9ffd74ef68404002807c80102",
+        "chunk_id": "kchk_83df87d4434a49129a08eee00dea9419",
+        "source_type": "runbook",
+        "uri": "runbooks/inventory-concurrency.md",
+        "content": "# Inventory/Counter Concurrency Runbook Symptom: overselling, negative stock, or lost updates under concurrent load while single-threaded tests pass. Cause: check-then-act patterns (read balance, compare, write) executed without atomicity \u2014 two workers can both pass the check before either writes. Remediation: use atomic decrement/increment operations, SELECT ... FOR UPDATE row locks, optimistic version checks, or a serializable transaction for the critical section. Detection: concurrency tests that fire simultaneous deductions; correct implementations never produce negative balances or lost increments.",
+        "rank": 1,
+        "rrf_score": 0.032266458495966696,
+        "heading_path": [
+          "Inventory/Counter Concurrency Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_2a95a7b4ff6d4ea9822723be432c5147",
+        "chunk_id": "kchk_f278089917e24b83818374dc4eb92aa7",
+        "source_type": "runbook",
+        "uri": "runbooks/retry-backoff-policy.md",
+        "content": "# Retry Policy Runbook Symptom: downstream service overload during incidents; error rates amplify instead of subsiding. Cause: retry policies with no backoff, no jitter, or excessive retry counts turn a partial outage into a retry storm \u2014 every failure triggers immediate retries that add load. Remediation: exponential backoff with full jitter, a small maximum retry count (typically 3), and a total deadline budget. Never retry non-idempotent operations blindly. Consider a circuit breaker so repeated failures short-circuit instead of retrying. Detection: graph retry attempts vs time during an outage; a storm shows retry volume exceeding original request volume.",
+        "rank": 2,
+        "rrf_score": 0.03177805800756621,
+        "heading_path": [
+          "Retry Policy Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_1cd8a0229af444b587c357849f300b5a",
+        "chunk_id": "kchk_be6c301dd7804e858b29237ce5fb5654",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 3,
+        "rrf_score": 0.03125,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_d3ea966470f1449bb7e97ca8120b1934",
+        "chunk_id": "kchk_47c5934e2b284967a1cad1afa769e711",
+        "source_type": "runbook",
+        "uri": "runbooks/postgres-connection-pool.md",
+        "content": "# PostgreSQL Connection Pool Runbook Symptom: 'connection pool exhausted' errors, request timeouts, rising wait-queue depth while DB CPU is moderate. Causes: connections leaked on exception paths (missing release/close in finally or context manager), undersized pool for concurrency, or long-held transactions. Remediation: ensure every checkout has a guaranteed release (try/finally or context manager); audit exception paths raised between acquire and release. Right-size pool = (cores * 2) + spindle count as a starting point, then tune. Detection: track pool checked-out vs idle counts and wait time; leaked connections show checked-out count pinned at max while active queries are few.",
+        "rank": 4,
+        "rrf_score": 0.030834914611005692,
+        "heading_path": [
+          "PostgreSQL Connection Pool Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_22c8eaaf0057453789e971ca1c9c77d3",
+        "chunk_id": "kchk_acf61fa3103b4d0894ee1aedf759d613",
+        "source_type": "runbook",
+        "uri": "runbooks/redis-cache-stampede.md",
+        "content": "# Redis Cache Stampede Runbook Symptom: periodic latency spikes and database connection saturation coinciding with cache expiry. Cause: hot keys with short TTLs expiring simultaneously; every worker misses and queries the database at once (thundering herd). Remediation: add jitter to TTLs, use request coalescing/single-flight locks, or serve stale while revalidating. Avoid setting very short TTLs on hot aggregate keys without a stampede guard. Detection: correlate cache miss rate spikes with downstream DB load; a stampede shows near-simultaneous misses across workers.",
+        "rank": 5,
+        "rrf_score": 0.030798389007344232,
+        "heading_path": [
+          "Redis Cache Stampede Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "The recent code change introduced a non\u2011atomic in\u2011memory check\u2011then\u2011act sequence (EV-CODE-002, EV-CODE-003) that allows concurrent workers to oversell inventory, causing the negative stock observed.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

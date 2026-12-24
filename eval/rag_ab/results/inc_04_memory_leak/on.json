@@ -1,0 +1,745 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": true,
+  "sentinel_confirmed_hypotheses": 1,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 2,
+  "sentinel_fix_proposals": 1,
+  "sentinel_llm_calls": 2,
+  "sentinel_tokens": 9732,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_04_memory_leak",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 2,
+    "prompt_tokens": 6495,
+    "completion_tokens": 3237,
+    "total_tokens": 9732,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "agent": "logs_agent",
+          "summary": "The upload-service showed rising memory usage, reaching 85% of its container limit, then critical memory pressure and OOM kill, with corresponding warnings and errors logged in quick succession.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:09:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:09:00Z WARN [upload-service] Memory usage at 85% of container limit (850MB / 1024MB)",
+              "interpretation": "Indicates high memory consumption approaching container limit."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:11:00Z ERROR [upload-service] System memory pressure critical: 990MB resident",
+              "interpretation": "Shows memory pressure became critical, near full usage."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:11:32Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:11:32Z FATAL [kernel] Out of memory: Kill process 1842 (python) score 982 or sacrifice child",
+              "interpretation": "Kernel OOM event triggered, selecting a process to kill."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:11:33Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:11:33Z ERROR [docker] Container upload-service died with exit code 137 (OOMKilled)",
+              "interpretation": "Container terminated due to OOM kill."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:05:40Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:40Z WARN [upload-service] [s3-client] AWS STS temporary credentials renewal check scheduled - distractor",
+              "interpretation": "Unrelated warning, likely not linked to memory issue."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "agent": "metrics_agent",
+          "summary": "Several metrics show abrupt deviations around 14:11\u201114:12\u202fUTC: memory usage, GC time and upload count spike sharply, an OOM kill appears, and memory usage strongly correlates with GC time over the observed window.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "memory_rss_mb",
+              "value": 995.0,
+              "type": "spike",
+              "interpretation": "RSS memory rose to 995\u202fMB, far above the baseline mean of ~85\u202fMB (z\u2011score >\u202f380)."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "garbage_collection_time_ms",
+              "value": 520.0,
+              "type": "spike",
+              "interpretation": "GC pause time jumped to 520\u202fms versus a baseline mean of ~4.6\u202fms (z\u2011score >\u202f1300)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "active_uploads",
+              "value": 15.0,
+              "type": "spike",
+              "interpretation": "Active uploads increased to 15, more than double the baseline average of ~6.3 (z\u2011score \u2248\u202f7)."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "oom_kills_total",
+              "value": 1.0,
+              "type": "spike",
+              "interpretation": "One OOM kill was recorded at 14:12\u202fUTC, whereas the prior baseline recorded zero kills."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "memory_rss_mb~garbage_collection_time_ms",
+              "value": 0.9000525358529804,
+              "type": "correlation",
+              "interpretation": "Memory RSS and GC time exhibit a strong positive Pearson correlation (r\u22480.90) over the 7\u2011sample window."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "agent": "code_agent",
+          "summary": "The diff adds a global mutable dictionary AUDIT_TRACE_REGISTRY and stores uploaded file bytes in it, while removing the previous stream\u2011based text extraction logic. A class\u2011level mutable collection is also declared in app.py. These changes introduce unbounded in\u2011memory storage of raw file data, which could affect memory usage.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    AUDIT_TRACE_REGISTRY = {}\n+\n+        # Retaining reference in global audit trace registry\n+        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n+        return len(file_bytes)",
+              "interpretation": "Adds a module\u2011level dict and stores each uploaded file's raw bytes in it, returning the byte length instead of processing the content."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-        stream = io.BytesIO(file_bytes)\n-        return self._extract_text(stream)",
+              "interpretation": "Removes the previous creation of an in\u2011memory BytesIO stream and the call to _extract_text, eliminating the earlier processing path."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-        stream = io.BytesIO(file_bytes)\n-        return self._extract_text(stream)\n+    AUDIT_TRACE_REGISTRY = {}\n+\n+        # Retaining reference in global audit trace registry\n+        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n+        return len(file_bytes)",
+              "interpretation": "Pattern flagged as 'unbounded_collection': the new global dict may grow without bound as each upload stores the full byte payload."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:5",
+              "type": "suspicious_pattern",
+              "excerpt": "    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}",
+              "interpretation": "Declaration of a mutable dict at module scope, a known source of unbounded memory growth if entries are never evicted."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:09:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:09:00Z WARN [upload-service] Memory usage at 85% of container limit (850MB / 1024MB)",
+              "interpretation": "Indicates high memory consumption approaching container limit."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:11:00Z ERROR [upload-service] System memory pressure critical: 990MB resident",
+              "interpretation": "Shows memory pressure became critical, near full usage."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:11:32Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:11:32Z FATAL [kernel] Out of memory: Kill process 1842 (python) score 982 or sacrifice child",
+              "interpretation": "Kernel OOM event triggered, selecting a process to kill."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:11:33Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:11:33Z ERROR [docker] Container upload-service died with exit code 137 (OOMKilled)",
+              "interpretation": "Container terminated due to OOM kill."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:05:40Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:40Z WARN [upload-service] [s3-client] AWS STS temporary credentials renewal check scheduled - distractor",
+              "interpretation": "Unrelated warning, likely not linked to memory issue."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "memory_rss_mb",
+              "value": 995.0,
+              "type": "spike",
+              "interpretation": "RSS memory rose to 995\u202fMB, far above the baseline mean of ~85\u202fMB (z\u2011score >\u202f380)."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "garbage_collection_time_ms",
+              "value": 520.0,
+              "type": "spike",
+              "interpretation": "GC pause time jumped to 520\u202fms versus a baseline mean of ~4.6\u202fms (z\u2011score >\u202f1300)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "active_uploads",
+              "value": 15.0,
+              "type": "spike",
+              "interpretation": "Active uploads increased to 15, more than double the baseline average of ~6.3 (z\u2011score \u2248\u202f7)."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "oom_kills_total",
+              "value": 1.0,
+              "type": "spike",
+              "interpretation": "One OOM kill was recorded at 14:12\u202fUTC, whereas the prior baseline recorded zero kills."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:12:00Z",
+              "metric": "memory_rss_mb~garbage_collection_time_ms",
+              "value": 0.9000525358529804,
+              "type": "correlation",
+              "interpretation": "Memory RSS and GC time exhibit a strong positive Pearson correlation (r\u22480.90) over the 7\u2011sample window."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    AUDIT_TRACE_REGISTRY = {}\n+\n+        # Retaining reference in global audit trace registry\n+        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n+        return len(file_bytes)",
+              "interpretation": "Adds a module\u2011level dict and stores each uploaded file's raw bytes in it, returning the byte length instead of processing the content."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-        stream = io.BytesIO(file_bytes)\n-        return self._extract_text(stream)",
+              "interpretation": "Removes the previous creation of an in\u2011memory BytesIO stream and the call to _extract_text, eliminating the earlier processing path."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-        stream = io.BytesIO(file_bytes)\n-        return self._extract_text(stream)\n+    AUDIT_TRACE_REGISTRY = {}\n+\n+        # Retaining reference in global audit trace registry\n+        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n+        return len(file_bytes)",
+              "interpretation": "Pattern flagged as 'unbounded_collection': the new global dict may grow without bound as each upload stores the full byte payload."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:5",
+              "type": "suspicious_pattern",
+              "excerpt": "    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}",
+              "interpretation": "Declaration of a mutable dict at module scope, a known source of unbounded memory growth if entries are never evicted."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 2776,
+        "completion_tokens": 1939,
+        "total_tokens": 4715,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "The addition of a module\u2011level global dict AUDIT_TRACE_REGISTRY that stores each uploaded file's raw bytes causes unbounded memory growth, leading to the RSS spike and OOM kill.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-MET-001",
+                "EV-MET-005"
+              ],
+              "supporting_reasoning": "Git diff evidence shows a new global dict is introduced (EV-CODE-001, EV-CODE-003, EV-CODE-004) and each upload stores the full byte payload in it. Metrics show RSS memory rose to ~995\u202fMB (EV-MET-001) and memory usage strongly correlates with GC time (EV-MET-005), consistent with a growing in\u2011process collection that forces frequent GC.",
+              "falsification_criteria": [
+                "A runtime inspection of the process shows AUDIT_TRACE_REGISTRY is empty or its size does not increase during the memory spike",
+                "The code path that adds entries to AUDIT_TRACE_REGISTRY is never executed for uploads"
+              ],
+              "verification_plan": [
+                "Inspect service/app.py to confirm the declaration of AUDIT_TRACE_REGISTRY as a mutable dict (code artifact)",
+                "Review git_diff.patch to verify the added lines that assign file_bytes to AUDIT_TRACE_REGISTRY[upload_id] (code artifact)",
+                "Capture a memory snapshot of the running container at peak usage and count entries in AUDIT_TRACE_REGISTRY via a debug endpoint or introspection script (runtime artifact)"
+              ],
+              "causal_role": "root_cause",
+              "knowledge_references": [
+                "runbooks/memory-leak-hunting.md"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "A sudden increase in concurrent active uploads amplified memory consumption, accelerating the growth of the global audit registry and contributing to the OOM event.",
+              "evidence_ids": [
+                "EV-MET-003",
+                "EV-MET-001",
+                "EV-MET-002"
+              ],
+              "supporting_reasoning": "Metrics record active uploads rising to 15 (EV-MET-003), more than double the baseline, coinciding with a sharp RSS increase to 995\u202fMB (EV-MET-001) and a GC pause spike to 520\u202fms (EV-MET-002). Higher request volume would create more entries in the global dict, worsening the leak.",
+              "falsification_criteria": [
+                "Active upload count remains at baseline levels during the memory spike",
+                "No temporal correlation between the rise in active uploads and the memory usage increase"
+              ],
+              "verification_plan": [
+                "Extract the timestamped active upload count series from metrics/metrics.csv and identify the point where it exceeds baseline (artifact)",
+                "Overlay the active upload timeline with RSS memory values from metrics/metrics.csv to assess temporal correlation (artifact)"
+              ],
+              "causal_role": "contributing_factor",
+              "knowledge_references": [
+                "runbooks/memory-leak-hunting.md"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "The container termination with exit code 137 and kernel OOM kill are downstream symptoms of the process exceeding its memory limit, not the primary cause of the leak.",
+              "evidence_ids": [
+                "EV-LOG-003",
+                "EV-LOG-004",
+                "EV-MET-004"
+              ],
+              "supporting_reasoning": "Logs record a kernel OOM event (EV-LOG-003) and Docker reporting the container died with OOMKilled (EV-LOG-004). Metrics confirm an OOM kill was recorded at 14:12 UTC (EV-MET-004). These indicate the process hit the configured memory ceiling, which is a symptom of underlying memory consumption.",
+              "falsification_criteria": [
+                "Container memory limit is higher than the observed RSS at kill time, indicating the kill was not due to limit breach",
+                "The OOM kill entry in metrics is absent despite the logs, suggesting a logging artifact mismatch"
+              ],
+              "verification_plan": [
+                "Check the Docker container configuration for the memory limit setting (artifact: docker-compose.yml or container spec)",
+                "Compare the RSS memory value at 14:12 UTC from metrics/metrics.csv with the configured limit to confirm limit breach (artifact)"
+              ],
+              "causal_role": "symptom"
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "CONFIRMED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-CODE-003",
+                    "EV-CODE-004",
+                    "EV-MET-001",
+                    "EV-MET-005"
+                  ],
+                  "reference": "service\\app.py:5",
+                  "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]",
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                }
+              ],
+              "reasoning": "Mechanism-specific deterministic check(s) passed: Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly. (references: service\\app.py:5)",
+              "confidence": 0.95
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-MET-003",
+                    "EV-MET-001",
+                    "EV-MET-002"
+                  ],
+                  "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+                  "detail": "3 of 3 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "No candidate metric spikes could be ordered.",
+                  "result": "INCONCLUSIVE",
+                  "evidence": [
+                    "EV-MET-003",
+                    "EV-MET-001",
+                    "EV-MET-002"
+                  ],
+                  "reference": null,
+                  "detail": null,
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-003",
+                    "EV-LOG-004",
+                    "EV-MET-004"
+                  ],
+                  "reference": "logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 8",
+                  "detail": "3 of 3 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 3719,
+        "completion_tokens": 1298,
+        "total_tokens": 5017,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "proposals": [
+            {
+              "proposal_id": "FIX-001",
+              "hypothesis_id": "HYP-001",
+              "incident_id": "inc_04_memory_leak",
+              "status": "PROPOSED",
+              "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+              "summary": "Remove the module\u2011level AUDIT_TRACE_REGISTRY and stop storing uploaded file bytes in memory.",
+              "rationale": "The global dict accumulates raw file bytes for each upload, causing unbounded memory growth; eliminating the registry prevents the memory leak while preserving the upload size return value.",
+              "changes": [
+                {
+                  "file": "service/app.py",
+                  "start_line": null,
+                  "end_line": null,
+                  "description": "Delete the AUDIT_TRACE_REGISTRY class variable and modify process_upload to no longer store raw bytes.",
+                  "before": "    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n\n    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n        return len(file_bytes)",
+                  "after": "    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        # Directly return size without retaining raw bytes in memory\n        return len(file_bytes)"
+                }
+              ],
+              "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-class DocumentProcessor:\n-    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n-\n-    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n-        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n-        return len(file_bytes)\n+class DocumentProcessor:\n+\n+    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n+        # Directly return size without retaining raw bytes in memory\n+        return len(file_bytes)\n",
+              "expected_effect": "RSS memory usage stabilises at baseline levels (~85\u202fMB) and GC pause times return to normal, eliminating OOM kills under load.",
+              "risks": [
+                "Loss of audit traceability for uploaded files that previously relied on AUDIT_TRACE_REGISTRY",
+                "Potential downstream code that expects entries in AUDIT_TRACE_REGISTRY may raise KeyError"
+              ],
+              "validation_plan": [
+                "Deploy the change to a staging environment and run a sustained upload load test (e.g., 100 concurrent uploads)",
+                "Monitor process RSS and GC pause metrics; they should remain near baseline and not increase over time",
+                "Verify that process_upload still returns the correct byte length for each upload",
+                "Confirm that any audit\u2011related functionality either is not required or is handled by alternative mechanisms"
+              ],
+              "rollback_plan": "Revert service/app.py to the original version containing AUDIT_TRACE_REGISTRY and the original process_upload implementation, then redeploy.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-MET-001",
+                "EV-MET-005"
+              ]
+            }
+          ],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE"
+            }
+          ]
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_04_memory_leak",
+          "approval_records": [
+            {
+              "proposal_id": "FIX-001",
+              "status": "REJECTED",
+              "decision": "rejected",
+              "approved_by": "human",
+              "timestamp": "2026-12-24T03:06:42.630908+00:00",
+              "notes": "No input provided \u2014 defaulting to rejected."
+            }
+          ],
+          "summary": {
+            "total": 1,
+            "approved": 0,
+            "rejected": 1
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 1,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 2,
+      "proposals_generated": 1,
+      "proposals_approved": 0,
+      "proposals_rejected": 1
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 78.297,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_04_memory_leak The upload-service showed rising memory usage, reaching 85% of its container limit, then critical memory pressure and OOM kill, with corresponding warnings and errors logged in quick succession. 2026-08-28T14:09:00Z WARN [upload-service] Memory usage at 85% of container limit (850MB / 1024MB) Indicates high memory consumption approaching container limit. 2026-08-28T14:11:00Z ERROR [upload-service] System memory pressure critical: 990MB resident Shows memory pressure became critical, near full usage. 2026-08-28T14:11:32Z FATAL [kernel] Out of memory: Kill process 1842 (python) score 982 or sacrifice child Kernel OOM event triggered, selecting a process to kill. Several metrics show abrupt deviations around 14:11\u201114:12 UTC: memory usage, GC time and upload count spike sharply, an OOM kill appears, and memory usage strongly correlates with GC time over the observed window. RSS memory rose to 995 MB, far above the baseline mean of ~85 MB (z\u2011score > 380). GC pause time jumped to 520 ms versus a baseline mean of ~4.6 ms (z\u2011score > 1300). Active uploads increased to 15, more than double the baseline average of ~6.3 (z\u2011score \u2248 7). The diff adds a global mutable ",
+    "references_supplied": 3,
+    "unique_sources_supplied": 3,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 2,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_643f161fa36d42aa94415492706bb7f9",
+        "chunk_id": "kchk_3e01bc3df7924c16ad6a948b2b1e0136",
+        "source_type": "runbook",
+        "uri": "runbooks/memory-leak-hunting.md",
+        "content": "# Memory Leak Hunting Runbook Symptom: process RSS grows monotonically until OOM; GC pressure rises; restart temporarily fixes it. Common causes: unbounded in-process caches or registries, retained byte buffers or file handles, listeners/subscriptions never unsubscribed, or exception paths that skip cleanup. Remediation: take heap dumps at intervals and diff retained objects; audit global/class-level mutable collections for unbounded growth; verify every acquired resource (file, buffer, connection) has a release path on all branches including exceptions. Detection: memory profiling over time; a leak shows allocation sites whose retained size grows linearly with uptime or request count.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "Memory Leak Hunting Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_86bd25709d9242289a54f4cc7815c6e4",
+        "chunk_id": "kchk_f6358e9dffa34e3d80626eed19aa666c",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 2,
+        "rrf_score": 0.0315136476426799,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_0a1b040b9da649959b6e8552468dd093",
+        "chunk_id": "kchk_5d63d7d9bfca44eebc7f3c9130e41d38",
+        "source_type": "runbook",
+        "uri": "runbooks/retry-backoff-policy.md",
+        "content": "# Retry Policy Runbook Symptom: downstream service overload during incidents; error rates amplify instead of subsiding. Cause: retry policies with no backoff, no jitter, or excessive retry counts turn a partial outage into a retry storm \u2014 every failure triggers immediate retries that add load. Remediation: exponential backoff with full jitter, a small maximum retry count (typically 3), and a total deadline budget. Never retry non-idempotent operations blindly. Consider a circuit breaker so repeated failures short-circuit instead of retrying. Detection: graph retry attempts vs time during an outage; a storm shows retry volume exceeding original request volume.",
+        "rank": 3,
+        "rrf_score": 0.0315136476426799,
+        "heading_path": [
+          "Retry Policy Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "The addition of a module\u2011level global dict AUDIT_TRACE_REGISTRY that stores each uploaded file's raw bytes causes unbounded memory growth, leading to the RSS spike and OOM kill.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 3,
+    "unique_sources_supplied": 3,
+    "cited_uris": [
+      "runbooks/memory-leak-hunting.md"
+    ],
+    "cited_count": 1,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 1,
+    "structural_checks": [
+      {
+        "proposal_id": "FIX-001",
+        "status_proposed": true,
+        "human_approval_notice_present": true,
+        "evidence_ids_valid": true,
+        "files_under_service": true
+      }
+    ],
+    "all_structural_checks_pass": true,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  },
+  "execution_status": "completed"
+}

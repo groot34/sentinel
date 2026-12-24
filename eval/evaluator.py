@@ -10,7 +10,7 @@ Outputs one of:
 
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Tuple
 
 
 # Canonical root cause criteria and key causal markers for the 10 incidents
@@ -117,6 +117,10 @@ class CorrectnessEvaluator:
             return "REVIEW", f"Incident '{incident_id}' has no predefined canonical criteria."
 
         combined_text = f"{diagnosis_text}\n{reasoning_text}".lower()
+        # LLMs frequently emit typographic dash variants (non-breaking
+        # hyphen U+2011, en/em dashes) where ASCII '-' was meant. Normalise
+        # them so literal keyword matching is not defeated by glyph choice.
+        combined_text = re.sub(r"[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]", "-", combined_text)
 
         # Check for distractor blame without mentioning root cause
         blamed_distractor = False

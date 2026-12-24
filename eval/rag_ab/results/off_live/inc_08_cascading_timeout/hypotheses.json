@@ -1,0 +1,93 @@
+{
+  "incident_id": "inc_08_cascading_timeout",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The deployment introduced a 60\u202fs TAX_SERVICE_TIMEOUT and disabled the circuit breaker, causing long waits on the tax service and resulting in thread\u2011pool saturation and cascading 503/504 errors.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004"
+      ],
+      "supporting_reasoning": "Log EV-LOG-005 records the deployment of commit 9a0b1c that added a 60\u202fs timeout. EV-CODE-001 shows the code change raising TIMEOUT_SECONDS to 60.0 and disabling the circuit breaker; EV-CODE-002 confirms the previous fast 2\u202fs timeout and enabled breaker were removed. EV-CODE-003 and EV-CODE-004 reinforce that the 60\u202fs timeout is propagated through configuration and another module. The longer timeout allows requests to the tax service to block worker threads for up to a minute, which matches the observed thread\u2011pool saturation (EV-LOG-003, EV-MET-005) and downstream 503/504 errors.",
+      "falsification_criteria": [
+        "Runtime configuration shows TAX_SERVICE_TIMEOUT < 60\u202fs during the incident",
+        "Git history shows TIMEOUT_SECONDS remained 2.0\u202fs or circuit breaker stayed enabled",
+        "Tax service latency spike predates the deployment timestamp"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for commit 9a0b1c and confirm TIMEOUT_SECONDS = 60.0 and circuit breaker disabled (EV-CODE-001)",
+        "Read docker-compose.yml to verify TAX_SERVICE_TIMEOUT=60 (EV-CODE-003)",
+        "Check application.log for any later log entry that overrides TIMEOUT_SECONDS after 14:04:00",
+        "Compare timestamps: deployment log (14:04:00) vs first tax\u2011service latency spike (EV-LOG-004 at 14:05:00) and thread\u2011pool saturation (EV-LOG-003 at 14:06:00)",
+        "Query metrics/metrics.csv to ensure tax\u2011service latency spike starts after the deployment"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "An external tax service latency spike to ~25\u201130\u202fs independently caused worker threads to block, leading to thread\u2011pool saturation and the observed 503/504 cascade.",
+      "evidence_ids": [
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-008",
+        "EV-LOG-003"
+      ],
+      "supporting_reasoning": "EV-LOG-004 reports tax service latency degrading to 25\u202f000\u202fms. EV-MET-001 quantifies a 30\u202f000\u202fms latency spike. EV-MET-008 shows a very strong correlation (r\u22480.97) between external tax latency and blocked worker threads. EV-LOG-003 documents that all 30 threads were blocked waiting on the tax service, directly linking the latency spike to thread starvation.",
+      "falsification_criteria": [
+        "Metrics show tax service latency remained within normal range (<500\u202fms) during the incident",
+        "Correlation between tax latency and blocked threads disappears when examined at finer granularity"
+      ],
+      "verification_plan": [
+        "Extract tax\u2011service latency series from metrics/metrics.csv and plot values from 14:00 to 14:10 to confirm spike to ~30\u202f000\u202fms",
+        "Cross\u2011reference timestamps of latency spike with thread\u2011pool saturation log entry (EV-LOG-003 at 14:06:00)",
+        "Validate EV-MET-008 correlation by recomputing correlation on the same time window",
+        "Check external tax service monitoring (if available) for latency reports matching the spike"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "A misconfiguration or overload of the API gateway caused a surge in 504\u202fGATEWAY_TIMEOUT responses, which propagated back as blocked threads and 503 errors in the checkout service.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-003",
+        "EV-MET-004",
+        "EV-MET-009"
+      ],
+      "supporting_reasoning": "EV-LOG-002 records a 504 timeout from the upstream API gateway. EV-MET-003 shows the 504 error percentage spiking to 92\u202f%. EV-MET-004 indicates the error rate exceeded the alert threshold. EV-MET-009 reports a strong correlation (r\u22480.95) between checkout latency spikes and the gateway 504 error rate, suggesting the gateway issue contributed to the cascade.",
+      "falsification_criteria": [
+        "Gateway 504 error rate remains below alert threshold throughout the incident",
+        "504 errors appear only after thread\u2011pool saturation has already begun"
+      ],
+      "verification_plan": [
+        "Query metrics/metrics.csv for the 504 error percentage time series and confirm whether the surge precedes or follows the thread\u2011pool saturation timestamp (14:06:00)",
+        "Examine gateway logs (if accessible) for timestamps of 504 responses relative to checkout\u2011service logs",
+        "Validate the correlation reported in EV-MET-009 by recomputing it on the incident window"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "claim": "Thread\u2011pool starvation and the resulting 503 Server Busy responses are downstream symptoms of upstream latency and error spikes, not the primary cause of the incident.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-003",
+        "EV-MET-005",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "EV-LOG-001 reports thread starvation and 503 responses. EV-LOG-003 shows the worker thread pool fully saturated. EV-MET-005 records the blocked thread count rising to 30. EV-MET-007 demonstrates a very strong positive correlation (r\u22480.99) between blocked threads and checkout latency, indicating that thread starvation follows upstream performance degradation.",
+      "falsification_criteria": [
+        "Thread\u2011pool saturation occurs without any upstream latency or error spikes (e.g., tax latency or gateway 504)"
+      ],
+      "verification_plan": [
+        "Align timestamps of blocked thread count (EV-MET-005) with upstream metrics: tax latency (EV-MET-001) and gateway 504 rate (EV-MET-003) to verify causality direction",
+        "Inspect application.log for the first occurrence of thread\u2011pool saturation (EV-LOG-003) and compare to first upstream warning (EV-LOG-004)",
+        "Confirm that removing the blocked\u2011thread symptom (e.g., by increasing pool size) does not eliminate the upstream latency spikes"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

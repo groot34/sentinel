@@ -1,0 +1,64 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change introduced an N+1 query pattern in the bulk order serializer, causing a per\u2011item DB lookup that inflated queries per request and saturated the connection pool.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-005",
+        "EV-LOG-001",
+        "EV-LOG-004",
+        "EV-LOG-005"
+      ],
+      "supporting_reasoning": "Added code (EV-CODE-001/003/004) shows a loop that queries the address table for each item in an order. Metrics spike to 250 queries per request (EV-MET-002), DB CPU jumps to ~99% (EV-MET-003) and active connections reach the pool max of 20 (EV-MET-005). Logs record pool exhaustion (EV-LOG-001) and rising connection wait latency (EV-LOG-004). The bulk request that took 890\u202fms issued 250 queries (EV-LOG-005), linking the N+1 pattern to the observed overload.",
+      "falsification_criteria": [
+        "If the query count per request remains at the baseline (~1) after the code change is deployed",
+        "If the loop in service/app.py is guarded such that bulk order requests never execute the per\u2011item query",
+        "If removing the loop eliminates the spikes in EV-MET-002, EV-MET-003 and EV-MET-005"
+      ],
+      "verification_plan": [
+        "Inspect service/app.py lines 40\u201142 (EV-CODE-004) to confirm the per\u2011item query loop",
+        "Review git_diff.patch entries EV-CODE-001 and EV-CODE-003 to verify the code was added in the last deployment",
+        "Correlate the timestamp of the code change with the onset of the query\u2011per\u2011request spike in EV-MET-002",
+        "Cross\u2011reference EV-LOG-001 pool\u2011exhaustion timestamps with bulk request logs (EV-LOG-005) to confirm temporal overlap"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/api-n-plus-one-queries.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The PostgreSQL connection pool is configured with a maximum of 20 connections, which is insufficient for the concurrent bulk order requests, leading to pool exhaustion and request timeouts.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-MET-005",
+        "EV-MET-003",
+        "EV-MET-008",
+        "EV-MET-011",
+        "EV-LOG-006"
+      ],
+      "supporting_reasoning": "Logs report \"Pool exhausted: 20/20 active connections\" (EV-LOG-001) and a timeout error due to an empty pool (EV-LOG-006). Metrics show active connections at 20 (EV-MET-005), CPU at 99% (EV-MET-003) and CPU exceeding the 90% threshold (EV-MET-008). Correlation data (EV-MET-011) indicates active connections and CPU move together, suggesting the pool size is a bottleneck.",
+      "falsification_criteria": [
+        "Configuration file shows max_connections > 20 and the exhaustion persists",
+        "Increasing the pool size in a controlled test does not change the exhaustion pattern",
+        "Connection hold time metrics show connections are released quickly, indicating size, not leak, is the issue"
+      ],
+      "verification_plan": [
+        "Open the DB pool configuration source (e.g., config/db_pool.py) and record the max_connections setting",
+        "Map timestamps of EV-LOG-001 and EV-LOG-006 to the active\u2011connections series in EV-MET-005 to confirm simultaneous spikes",
+        "Check EV-MET-008 to verify CPU threshold breach coincides with pool exhaustion",
+        "Validate the high correlation from EV-MET-011 by reproducing the metric series"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    }
+  ]
+}

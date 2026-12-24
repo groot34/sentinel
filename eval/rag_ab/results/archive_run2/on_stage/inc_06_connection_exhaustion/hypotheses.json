@@ -1,0 +1,75 @@
+{
+  "incident_id": "inc_06_connection_exhaustion",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The connection pool is exhausted because the generate_report function raises a ValueError before releasing the acquired database connection, causing a connection leak on each malformed date request.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-MET-005",
+        "EV-MET-006"
+      ],
+      "supporting_reasoning": "Code diff EV-CODE-001 adds a validation that raises ValueError before conn.release(). EV-CODE-003 shows the function acquires a connection, validates the date, and raises before releasing. The warning logs EV-LOG-001 and EV-LOG-002 record such malformed dates triggering the exception. Subsequent error logs EV-LOG-003 report the pool at its maximum (10/10). Metrics EV-MET-001 and EV-MET-002 show active connections spiking and idle connections dropping to zero, while EV-MET-005 and EV-MET-006 demonstrate a strong negative correlation between active/idle connections and a strong positive correlation between active connections and invalid requests, consistent with a leak caused by the exception path.",
+      "falsification_criteria": [
+        "If a patched version that releases the connection in a finally block is deployed and malformed date requests no longer cause active\u2011connection spikes or pool\u2011exhaustion errors, the leak hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Deploy a version of generate_report that wraps the connection usage in try/finally and calls conn.release() in the finally clause.",
+        "Generate a series of malformed date requests identical to those in EV-LOG-001/002.",
+        "Monitor the connection pool metrics (active and idle counts) for any spike after each request.",
+        "Confirm that no ERROR log entries like EV-LOG-003 appear after the test.",
+        "Validate that the number of timeout errors (EV-MET-003) remains at baseline."
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The configured pool size of 10 connections is insufficient for the observed concurrent request load, so the pool reaches its limit and times out regardless of any connection\u2011leak bugs.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-003",
+        "EV-MET-004"
+      ],
+      "supporting_reasoning": "Error log EV-LOG-003 explicitly states the pool is at 10/10 with zero available connections. EV-LOG-004 shows a request failing with a timeout because the pool limit was reached. Metrics EV-MET-001 record a spike in active connections, EV-MET-003 records a spike in pool timeout errors, and EV-MET-004 shows a concurrent rise in invalid request count, indicating high overall request volume that can saturate a small pool.",
+      "falsification_criteria": [
+        "If the pool size is increased (e.g., to 20) and the same traffic pattern no longer produces pool\u2011exhaustion errors or timeout errors, the hypothesis that size alone is the cause is disproved."
+      ],
+      "verification_plan": [
+        "Change the pool configuration to allow 20 simultaneous connections.",
+        "Replay the captured traffic pattern, including both valid and malformed requests, against the updated service.",
+        "Observe connection pool metrics to ensure active connections stay well below the new limit.",
+        "Check that no new ERROR log entries similar to EV-LOG-003 or EV-LOG-004 appear.",
+        "Confirm that timeout error metric EV-MET-003 returns to baseline levels."
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "A surge of malformed date filter requests from clients drives the pool exhaustion because each such request acquires a connection before validation, and the high volume of invalid requests overwhelms the pool.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-004",
+        "EV-MET-006",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "Logs EV-LOG-001 and EV-LOG-002 capture multiple malformed date inputs. Metric EV-MET-004 shows a marked increase in invalid request count coinciding with the connection surge. Correlation metrics EV-MET-006 (active connections vs invalid requests) and EV-MET-007 (idle connections vs invalid requests) indicate that as invalid requests rise, active connections increase and idle connections drop, consistent with the hypothesis that client\u2011side bad input volume is the primary driver of exhaustion.",
+      "falsification_criteria": [
+        "If a pre\u2011validation layer is added that rejects malformed dates before a connection is acquired, and the same volume of malformed requests no longer causes pool\u2011exhaustion errors, the hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Implement input validation that checks the date format prior to calling pool.acquire().",
+        "Deploy the change to a staging environment.",
+        "Replay the same malformed request workload captured in EV-LOG-001/002.",
+        "Monitor active/idle connection metrics to verify they remain stable.",
+        "Ensure no ERROR logs like EV-LOG-003 appear and that timeout error metric EV-MET-003 does not spike."
+      ]
+    }
+  ]
+}

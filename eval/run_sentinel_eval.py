@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from agents.orchestrator import IncidentOrchestrator
+from core.domain.explanation import select_root_cause
 from eval.evaluator import CorrectnessEvaluator
 
 # ---------------------------------------------------------------------------
@@ -120,48 +121,22 @@ def save_sentinel_final(incident_id: str, data: Dict[str, Any]) -> None:
 def _extract_sentinel_root_cause(orchestrator_result: Dict[str, Any]) -> str:
     """Extract the primary root-cause claim from the orchestrator result.
 
-    Strategy (in priority order):
-    1. The CONFIRMED hypothesis claim with the highest confidence.
-    2. The first CONFIRMED hypothesis claim.
-    3. The first hypothesis claim of any verdict.
-    4. Empty string if nothing found.
+    Delegates to the shared deterministic selection in
+    ``core.domain.explanation.select_root_cause`` (Mission 30 WP-M30.1) so the
+    evaluation harness and the product API apply identical rules. The
+    ``text`` field preserves the historical return contract: the hypothesis
+    claim, or the verification reasoning when no hypothesis record exists.
     """
     ver_output = (orchestrator_result.get("stages") or {}).get("verification") or {}
     ver_data = ver_output.get("output") or {}
     hyp_output = (orchestrator_result.get("stages") or {}).get("hypotheses") or {}
     hyp_data = hyp_output.get("output") or {}
 
-    # Build hypothesis text by ID
-    hyp_by_id: Dict[str, str] = {}
-    for h in (hyp_data.get("hypotheses") or []):
-        if isinstance(h, dict):
-            hid = h.get("hypothesis_id", "")
-            claim = h.get("claim", "")
-            hyp_by_id[hid] = claim
-
-    # Find CONFIRMED results
-    confirmed = [
-        r for r in (ver_data.get("results") or [])
-        if isinstance(r, dict) and r.get("verdict") == "CONFIRMED"
-    ]
-    if confirmed:
-        # Pick highest confidence
-        best = max(confirmed, key=lambda r: r.get("confidence", 0.0))
-        hid = best.get("hypothesis_id", "")
-        return hyp_by_id.get(hid, best.get("reasoning", ""))
-
-    # Fallback: first hypothesis of any verdict
-    all_results = [r for r in (ver_data.get("results") or []) if isinstance(r, dict)]
-    if all_results:
-        hid = all_results[0].get("hypothesis_id", "")
-        return hyp_by_id.get(hid, all_results[0].get("reasoning", ""))
-
-    # Final fallback: first raw hypothesis
-    for h in (hyp_data.get("hypotheses") or []):
-        if isinstance(h, dict) and h.get("claim"):
-            return h["claim"]
-
-    return ""
+    selection = select_root_cause(
+        hyp_data.get("hypotheses") or [],
+        ver_data.get("results") or [],
+    )
+    return selection["text"] if selection else ""
 
 
 def _extract_reasoning(orchestrator_result: Dict[str, Any]) -> str:

@@ -1,0 +1,61 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_01_n_plus_one_query",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Replace per\u2011item address queries with a single batch query in the bulk order serializer.",
+      "rationale": "The confirmed root cause is an N+1 query pattern where each order item triggers a separate address lookup, inflating query count and exhausting the DB connection pool. By loading all required addresses in one batch query and reusing the result, the number of queries per request drops dramatically, eliminating the pool pressure and latency spikes demonstrated in the evidence.",
+      "changes": [
+        {
+          "file": "service/order_serializer.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Replace the loop that queries address per item with a batch address query and map results.",
+          "before": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+          "after": "        # Batch load addresses to avoid N+1 queries\n        address_ids = [item.shipping_address_id for item in order.items]\n        address_map = db_session.query_addresses_batch(address_ids)\n        for item in order.items:\n            address = address_map.get(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})"
+        }
+      ],
+      "patch": "PROPOSED PATCH\ndiff --git a/service/order_serializer.py b/service/order_serializer.py\nindex a1b2c3d..e4f5g6h 100644\n--- a/service/order_serializer.py\n+++ b/service/order_serializer.py\n@@ -12,6 +12,12 @@ class OrderSerializer:\n         data = {\n             \"id\": order.id,\n             \"total\": order.total,\n-            \"item_count\": len(order.items),\n-            \"items\": []\n+            \"item_count\": len(order.items),\n+            \"items\": []\n         }\n-        for item in order.items:\n-            address = db_session.query_address_by_id(item.shipping_address_id)\n-            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n+        # Batch load addresses to avoid N+1 queries\n+        address_ids = [item.shipping_address_id for item in order.items]\n+        address_map = db_session.query_addresses_batch(address_ids)\n+        for item in order.items:\n+            address = address_map.get(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n         return data\n",
+      "expected_effect": "Query count per bulk request drops from ~250 to 1\u20112, connection pool usage falls below max, latency returns to baseline (~10\u201120\u202fms), and error/timeout rates disappear.",
+      "risks": [
+        "If query_addresses_batch fails or returns incomplete data, some items may have missing shipping information.",
+        "Increased memory usage for storing the address map when processing very large orders.",
+        "Potential change in ordering semantics if the batch query does not preserve original order (address_map is a dict)."
+      ],
+      "validation_plan": [
+        "Run unit tests with MockDatabaseSession and assert that MockDatabaseSession.query_count increments only once (batch query) for a serializer call on an order with multiple items.",
+        "Execute a load test against the bulk order endpoint and verify that queries per request reported by metrics drop to ~1 and that DB CPU usage falls below 30%.",
+        "Check connection pool metrics to confirm active connections stay well under the pool limit during peak load.",
+        "Confirm that the serialized JSON still contains correct shipping_to values for all items.",
+        "Run integration tests to ensure no regression in other endpoints that may rely on the previous per\u2011item query behavior."
+      ],
+      "rollback_plan": "Revert service/order_serializer.py to its previous version using version control (git checkout <previous_commit> or apply the inverse diff). Verify that the system returns to the pre\u2011fix behavior and re\u2011run the validation suite to confirm rollback success.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-001",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-005"
+      ]
+    }
+  ],
+  "validation_errors": {
+    "FIX-001": [
+      "Proposed change references file 'service/order_serializer.py' which does not exist under incident directory D:\\Assignemt\\sentinel-incident-investigator\\incidents\\inc_01_n_plus_one_query."
+    ]
+  },
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

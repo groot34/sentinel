@@ -1,0 +1,70 @@
+{
+  "incident_id": "inc_02_cache_stampede",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code and configuration change that set the cache TTL to 5 seconds eliminated the intended 1\u2011hour TTL with jitter, causing cache entries to expire too quickly and triggering a cache stampede.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-001"
+      ],
+      "supporting_reasoning": "EV-CODE-002 and EV-CODE-003 show the TTL was changed from 3600\u202fs to 5\u202fs in both code and runtime configuration. EV-CODE-001 documents the original design (1\u202fh TTL with 10\u202f% jitter) meant to prevent stampedes. EV-LOG-001 records 32 concurrent requests missing the same cache key shortly after the change, a classic stampede pattern.",
+      "falsification_criteria": [
+        "If the effective TTL observed in the running service is greater than 30\u202fseconds, the short\u2011TTL hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for the line '+    DEFAULT_TTL_SECONDS = 5' (artifact git_diff.patch).",
+        "Inspect service/app.py line 22 for 'DEFAULT_TTL_SECONDS = 5' (artifact service/app.py).",
+        "Inspect docker-compose.yml for 'CACHE_TTL_SECONDS=5' (artifact docker-compose.yml).",
+        "Search logs/application.log for the cache\u2011miss warning (EV-LOG-001) and verify its timestamps fall within seconds after a TTL expiry window."
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The surge of simultaneous cache misses overloaded the Postgres connection pool, leading to lock timeouts and 503 Service Unavailable responses.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-MET-002",
+        "EV-MET-003"
+      ],
+      "supporting_reasoning": "EV-LOG-001 documents 32 concurrent cache misses. EV-LOG-002 reports a spike to 50 concurrent heavy queries, indicating the DB was hit hard. EV-MET-002 shows DB read QPS jumping to 1600, and EV-MET-003 shows error rate rising to 68.5\u202f%, consistent with DB saturation causing the 503 errors logged in EV-LOG-003.",
+      "falsification_criteria": [
+        "If DB connection pool metrics do not show a concurrent spike during the cache\u2011miss window, this hypothesis is falsified."
+      ],
+      "verification_plan": [
+        "Search logs/application.log for the connection\u2011pool spike entry (EV-LOG-002) and note its timestamp.",
+        "Extract DB read QPS from metrics/metrics.csv around the same period (EV-MET-002).",
+        "Correlate timestamps of the cache\u2011miss warning (EV-LOG-001) with the DB\u2011read spike and connection\u2011pool spike.",
+        "Confirm that the 503 error entries (EV-LOG-003) occur after the DB\u2011read spike."
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The dramatic drop in cache hit ratio and Redis operations per second is a downstream symptom of the cache stampede and DB overload.",
+      "evidence_ids": [
+        "EV-MET-004",
+        "EV-MET-005",
+        "EV-LOG-004",
+        "EV-MET-008",
+        "EV-MET-011"
+      ],
+      "supporting_reasoning": "EV-MET-004 and EV-MET-008 both record cache hit ratios falling to ~9\u201110\u202f% from ~98\u202f%. EV-MET-005 shows Redis ops per second collapsing to 410 from ~2397. EV-LOG-004 explicitly warns that the hit ratio plummeted under load. EV-MET-011 demonstrates a strong positive correlation between cache hit ratio and Redis ops, indicating they moved together as a symptom of the underlying stampede.",
+      "falsification_criteria": [
+        "If cache hit ratio and Redis ops remain stable during the period of cache\u2011miss spikes, this symptom hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Extract cache hit ratio values from metrics/metrics.csv for the incident window (EV-MET-004, EV-MET-008).",
+        "Extract Redis ops per second from metrics/metrics.csv (EV-MET-005).",
+        "Compare these time series with the timestamps of the cache\u2011miss warning (EV-LOG-001) to verify simultaneous degradation.",
+        "Validate the positive correlation reported in EV-MET-011 by recomputing correlation on the extracted data."
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

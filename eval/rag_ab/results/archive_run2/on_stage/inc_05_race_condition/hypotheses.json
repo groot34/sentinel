@@ -1,0 +1,64 @@
+{
+  "incident_id": "inc_05_race_condition",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change introduced a non\u2011atomic in\u2011memory check\u2011then\u2011act sequence (EV-CODE-002, EV-CODE-003) that allows concurrent workers to oversell inventory, causing the negative stock observed.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "EV-CODE-002 adds a read\u2011then\u2011write path without locking, a classic race\u2011condition pattern. EV-LOG-001 and EV-LOG-002 record overselling and negative stock exactly when many checkout threads spiked (EV-MET-001). The timing aligns with the code deployment, linking the unsafe pattern to the observed error.",
+      "falsification_criteria": [
+        "If a runtime code audit shows the atomic DB decrement path is still active for all reservation calls",
+        "If a controlled load test with 50 concurrent workers never produces a negative stock"
+      ],
+      "verification_plan": [
+        "Inspect the deployed service binary or repository to confirm EV-CODE-002 is present in the reservation method",
+        "Run a stress test that issues 50 simultaneous reservation requests for SKU\u2011901 and record final stock",
+        "Patch the method to use the original atomic_decrement operation and repeat the stress test to verify oversell disappears"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "Transient Redis replica lag (EV-LOG-003) caused workers to read stale stock values, allowing multiple reservations to succeed before the stock was updated, leading to oversell.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "EV-LOG-003 notes a replication ping delay of 12\u202fms, which under high concurrency (EV-MET-001) can produce windows where several workers read the same stale stock (10) as shown in EV-LOG-004, each then decrements it, resulting in negative inventory.",
+      "falsification_criteria": [
+        "If measured replication lag during the incident window is consistently <1\u202fms",
+        "If forcing reads from the primary Redis node eliminates the oversell while keeping concurrency unchanged"
+      ],
+      "verification_plan": [
+        "Collect precise replication latency metrics for the inventory Redis shard during the incident period",
+        "Configure the inventory service to bypass replicas and read directly from the master, then repeat a high\u2011concurrency reservation scenario",
+        "Introduce artificial replica delay and observe whether oversell frequency increases proportionally"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "An aggressive retry\u2011without\u2011backoff policy caused duplicate reservation attempts during the checkout surge, inflating the number of reservations and producing the oversell condition.",
+      "evidence_ids": [
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-LOG-001"
+      ],
+      "supporting_reasoning": "EV-MET-001 documents a sudden rise to 50 concurrent checkout threads, and EV-MET-002 shows a spike in oversold units. If each failed reservation is retried immediately, the effective request count can exceed the actual user intent, matching the mismatch logged in EV-LOG-001.",
+      "falsification_criteria": [
+        "If logs or instrumentation show zero retry attempts for reservation calls during the spike",
+        "If disabling retries or adding exponential backoff does not change the oversell count in a repeat load test"
+      ],
+      "verification_plan": [
+        "Examine the reservation client configuration to identify retry count and backoff settings",
+        "Instrument the service to emit a counter for reservation retries and capture its value during a simulated load spike",
+        "Modify the retry policy to include exponential backoff with jitter, rerun the load test, and compare oversell occurrences"
+      ]
+    }
+  ]
+}

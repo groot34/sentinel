@@ -1,0 +1,68 @@
+{
+  "incident_id": "inc_09_dropped_index",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "Removal of the composite index idx_tenant_status_name caused the query optimizer to choose sequential scans, which saturated disk I/O and produced the observed latency spikes.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-004",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-008"
+      ],
+      "supporting_reasoning": "The code diff shows the index was deliberately dropped (EV-CODE-001, EV-CODE-003). The warning log records a plan change to a sequential scan (EV-LOG-004). Metrics capture a surge in sequential scans per second (EV-MET-006) and near\u2011perfect correlation between those scans and both disk read rate (EV-MET-007) and request latency (EV-MET-008). Together they explain the I/O saturation (EV-LOG-001) and latency spike (EV-LOG-002).",
+      "falsification_criteria": [
+        "Re\u2011creating idx_tenant_status_name eliminates sequential scans in the query plan and returns disk read rate and latency to baseline within the next monitoring window"
+      ],
+      "verification_plan": [
+        "Inspect the current schema to confirm the index is absent",
+        "Run EXPLAIN on a representative search query to verify the plan uses a sequential scan",
+        "Create the missing index idx_tenant_status_name",
+        "Monitor sequential scans per second, disk read rate, and API latency for the next 5 minutes"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "An N+1 query pattern in the search\u2011service amplified the impact of the missing index, driving CPU usage to near\u2011full saturation and contributing to latency degradation.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-003",
+        "EV-MET-006",
+        "EV-MET-009"
+      ],
+      "supporting_reasoning": "The error log records a sharp latency spike (EV-LOG-002) that coincides with a CPU usage spike to 99.5% (EV-MET-003). Metrics show a massive increase in sequential scans per second (EV-MET-006) and a strong correlation between CPU usage and disk read rate (EV-MET-009). An N+1 pattern would generate many small queries, each triggering the sequential scan caused by the missing index, thus inflating both CPU and I/O load.",
+      "falsification_criteria": [
+        "Instrumented request handling shows a constant (O(1)) number of database queries per search request and CPU usage drops despite the index remaining absent"
+      ],
+      "verification_plan": [
+        "Enable detailed per\u2011request query logging in the search service",
+        "Execute a single search request and count the number of distinct DB queries issued",
+        "If the count grows with result\u2011set size, refactor the code to batch or join queries",
+        "Re\u2011measure CPU usage and request latency after the refactor"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "Stale or missing database statistics caused the optimizer to select sequential scans, independent of the index removal, leading to the observed I/O and latency spikes.",
+      "evidence_ids": [
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-MET-007",
+        "EV-MET-009"
+      ],
+      "supporting_reasoning": "The warning log indicates a plan change to a sequential scan (EV-LOG-004). Metrics capture a latency spike (EV-MET-001), a disk read rate spike (EV-MET-002), and strong correlations between sequential scans, disk I/O, and CPU usage (EV-MET-007, EV-MET-009). Such patterns are consistent with the optimizer mis\u2011choosing a plan due to outdated statistics.",
+      "falsification_criteria": [
+        "Running ANALYZE on the items table restores an index\u2011using plan (or reduces sequential scans) and improves latency and I/O metrics without recreating the dropped index"
+      ],
+      "verification_plan": [
+        "Execute ANALYZE on the items table to refresh statistics",
+        "Run EXPLAIN on the same search query to verify whether the plan now uses an index or a sequential scan",
+        "Monitor sequential scans per second, disk read rate, and request latency for the next 5 minutes",
+        "Compare the observed metrics to the baseline recorded before the ANALYZE"
+      ]
+    }
+  ]
+}

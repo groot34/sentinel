@@ -1,0 +1,85 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "A recent code change increased MAX_RETRIES to 10 and removed backoff, enabling immediate rapid retries that caused the outbound request surge.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-CODE-005",
+        "EV-CODE-006"
+      ],
+      "supporting_reasoning": "The git diff adds MAX_RETRIES=10 and BACKOFF_BASE_SECONDS=0.0, the service code now loops up to the new limit, and the container config mirrors these values. Immediate retries observed in EV-LOG-004 to EV-LOG-006 and the 10\u2011fold outbound rate increase (EV-LOG-002, EV-MET-001) are consistent with a policy that permits many back\u2011to\u2011back attempts.",
+      "falsification_criteria": [
+        "If the git diff does not contain the added MAX_RETRIES=10 or BACKOFF_BASE_SECONDS=0.0 lines",
+        "If service/app.py shows MAX_RETRIES still set to 2 or a non\u2011zero backoff",
+        "If docker-compose.yml does not set MAX_RETRIES=10 or BACKOFF_SECONDS=0.0"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch for lines '+    MAX_RETRIES = 10' and '+    BACKOFF_BASE_SECONDS = 0.0' (expect present)",
+        "Inspect service/app.py for constant MAX_RETRIES = 10 and loop using self.MAX_RETRIES (expect value 10)",
+        "Inspect docker-compose.yml for environment entries 'MAX_RETRIES=10' and 'BACKOFF_SECONDS=0.0' (expect present)"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "An initial transient 503 response from the downstream payment gateway triggered the retry logic, and the ensuing retries amplified load causing the gateway to collapse.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-002",
+        "EV-MET-003"
+      ],
+      "supporting_reasoning": "The first log entry (EV-LOG-003) records a 503 at 14:05:00, immediately followed by rapid retries (EV-LOG-004\u2011006) and a tenfold outbound rate increase (EV-LOG-002). Metrics show a spike in 503 responses (EV-MET-002) and 429 rate (EV-MET-003) concurrent with the surge, indicating the gateway\u2019s failure precipitated the retry storm.",
+      "falsification_criteria": [
+        "If the 503 log entry occurs after the first retry entries",
+        "If the 503 percentage spike (EV-MET-002) appears only after the outbound call surge (EV-MET-001)"
+      ],
+      "verification_plan": [
+        "Confirm timestamp ordering: EV-LOG-003 (14:05:00) precedes EV-LOG-004\u2011006 (14:05:01)",
+        "Check metrics timeline to see whether EV-MET-002 (503% spike) rises at or before the time of EV-MET-001 (outbound call surge)"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The deployment configuration overwrote the retry limits, setting MAX_RETRIES=10 and BACKOFF_SECONDS=0.0 in the container environment, reinforcing the aggressive retry behavior.",
+      "evidence_ids": [
+        "EV-CODE-005",
+        "EV-CODE-006"
+      ],
+      "supporting_reasoning": "Docker\u2011compose entries (EV-CODE-005, EV-CODE-006) define environment variables that match the aggressive values introduced in code, ensuring the running service uses the higher retry ceiling and zero backoff regardless of defaults.",
+      "falsification_criteria": [
+        "If the deployed container environment does not contain MAX_RETRIES=10 or BACKOFF_SECONDS=0.0"
+      ],
+      "verification_plan": [
+        "Inspect the docker-compose.yml used for the deployment for lines '- MAX_RETRIES=10' and '- BACKOFF_SECONDS=0.0' (expect present)",
+        "If available, examine the runtime container env dump to verify the variables are set to 10 and 0.0"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "claim": "The client treats HTTP\u202f429 responses as retryable without backoff, creating a feedback loop where rate\u2011limit rejections generate more immediate retries, further inflating the 429 rate.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-003",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "Logs show outbound request rate amplified 10\u00d7 (EV-LOG-002) coinciding with a 48% 429 error rate (EV-MET-003). The high Pearson correlation (0.82) between outbound calls and 429 rate (EV-MET-007) suggests that each 429 triggers another request, consistent with a retry\u2011on\u2011429 policy lacking backoff.",
+      "falsification_criteria": [
+        "If code inspection reveals that 429 responses are not retried or are retried with backoff"
+      ],
+      "verification_plan": [
+        "Search service/app.py for logic that retries on status code 429 without applying a delay (expect such logic)",
+        "Confirm that the correlation metric EV-MET-007 remains high (>0.7) during the incident, indicating the feedback loop"
+      ],
+      "causal_role": "contributing_factor"
+    }
+  ]
+}

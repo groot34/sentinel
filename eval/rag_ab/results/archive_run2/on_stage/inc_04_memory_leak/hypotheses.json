@@ -1,0 +1,71 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The newly introduced module\u2011level AUDIT_TRACE_REGISTRY dict that stores each uploaded file's raw bytes grows without bound, causing the process RSS to exceed the container limit and triggering an OOM kill.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-LOG-003",
+        "EV-LOG-004"
+      ],
+      "supporting_reasoning": "Code evidence shows a global mutable dict is populated with the full byte payload of every upload (EV-CODE-001, EV-CODE-003, EV-CODE-004). Metrics record a massive RSS rise to ~995\u202fMB (EV-MET-001) and a dramatic GC pause increase (EV-MET-002), both typical of a heap that is continuously expanding. The kernel OOM event and container termination (EV-LOG-003, EV-LOG-004) are consistent with the process exhausting memory due to the unbounded collection.",
+      "falsification_criteria": [
+        "If the size of AUDIT_TRACE_REGISTRY is cleared after each request and memory usage stays below 200\u202fMB under the same load, the hypothesis is disproved.",
+        "If reverting the code to remove the global dict does not change the memory\u2011RSS trajectory, the hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Instrument the application to log the number of entries and total byte size in AUDIT_TRACE_REGISTRY at regular intervals.",
+        "Run a synthetic workload that performs the same number of concurrent uploads as observed at 14:05\u201114:12 and record memory RSS and GC pause metrics.",
+        "Patch the code to delete or truncate AUDIT_TRACE_REGISTRY after each upload and repeat the workload, comparing RSS and OOM events.",
+        "Compare the results to the baseline metrics recorded in EV-MET-001 and EV-MET-002."
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden increase in concurrent upload operations raised overall memory demand, pushing the container past its limit regardless of code changes.",
+      "evidence_ids": [
+        "EV-MET-003",
+        "EV-LOG-001",
+        "EV-MET-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "Metrics show active uploads jumped to 15, more than double the baseline (EV-MET-003). At the same time, logs warn of 85% memory usage (EV-LOG-001) and then report critical memory pressure at 990\u202fMB (EV-LOG-002). The RSS spike to 995\u202fMB (EV-MET-001) aligns temporally with the upload surge, suggesting the workload itself saturated memory.",
+      "falsification_criteria": [
+        "If limiting concurrent uploads to the baseline level (\u22486) while keeping the code unchanged prevents RSS from exceeding 500\u202fMB, the hypothesis is disproved.",
+        "If the same upload volume is reproduced after scaling the container memory limit and no OOM occurs, the hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Configure the upload service to cap concurrent uploads to the historical average (\u22486).",
+        "Execute the same request pattern observed during the incident and monitor RSS and OOM events.",
+        "Increase the container memory limit to 2\u202fGB and repeat the high\u2011concurrency test; verify whether OOM still occurs.",
+        "Document the RSS trajectory and compare it to the original incident data."
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "Removing the in\u2011memory BytesIO stream (EV-CODE-002) eliminated a temporary buffer that was previously released, causing raw upload bytes to be retained elsewhere and contributing to the memory leak.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-LOG-003"
+      ],
+      "supporting_reasoning": "The diff shows the BytesIO stream creation and immediate processing were removed (EV-CODE-002). After this change, RSS surged to ~995\u202fMB (EV-MET-001) and GC pause times spiked to 520\u202fms (EV-MET-002), indicating larger heap pressure. The OOM kill (EV-LOG-03) follows these metrics, consistent with loss of a short\u2011lived buffer that previously helped keep memory usage low.",
+      "falsification_criteria": [
+        "Re\u2011introducing the BytesIO stream code and observing no reduction in RSS or GC pause under identical load disproves the hypothesis.",
+        "If profiling shows that the BytesIO buffer contributed negligible memory compared to the retained dict entries, the hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Revert the code to include the original BytesIO stream creation and _extract_text call.",
+        "Run the same upload workload and capture RSS, GC pause, and OOM events.",
+        "Compare the memory and GC metrics to those recorded in EV-MET-001 and EV-MET-002.",
+        "If memory usage remains high, conclude the BytesIO removal is not the primary cause."
+      ]
+    }
+  ]
+}

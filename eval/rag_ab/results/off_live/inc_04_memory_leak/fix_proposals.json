@@ -1,0 +1,64 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_04_memory_leak",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Remove the module\u2011level AUDIT_TRACE_REGISTRY and restore original upload processing to prevent unbounded memory growth.",
+      "rationale": "The global dict AUDIT_TRACE_REGISTRY stores the raw bytes of every uploaded file without eviction, causing memory to grow until the container is OOM\u2011killed. Removing this dict and reverting to the original processing path eliminates the unbounded allocation, ensuring memory usage remains bounded.",
+      "changes": [
+        {
+          "file": "service/document_processor.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Delete the global AUDIT_TRACE_REGISTRY and its usage; restore the original stream\u2011based processing logic.",
+          "before": "import io\n\nclass DocumentProcessor:\n    AUDIT_TRACE_REGISTRY = {}\n\n    def process_upload(self, upload_id: str, file_bytes: bytes):\n        # Retaining reference in global audit trace registry\n        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n        return len(file_bytes)",
+          "after": "import io\n\nclass DocumentProcessor:\n    def process_upload(self, upload_id: str, file_bytes: bytes):\n        stream = io.BytesIO(file_bytes)\n        return self._extract_text(stream)"
+        }
+      ],
+      "patch": "--- a/service/document_processor.py\n+++ b/service/document_processor.py\n@@\n class DocumentProcessor:\n-    AUDIT_TRACE_REGISTRY = {}\n-\n-    def process_upload(self, upload_id: str, file_bytes: bytes):\n-        # Retaining reference in global audit trace registry\n-        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n-        return len(file_bytes)\n+    def process_upload(self, upload_id: str, file_bytes: bytes):\n+        stream = io.BytesIO(file_bytes)\n+        return self._extract_text(stream)\n",
+      "expected_effect": "Memory RSS will remain near baseline (~85\u202fMB) even under load, eliminating OOM kills caused by the leak.",
+      "risks": [
+        "Removal of AUDIT_TRACE_REGISTRY eliminates any downstream audit or debugging functionality that relied on the stored byte payloads.",
+        "If other components expect the registry attribute to exist, they may raise AttributeError; ensure no such dependencies exist before deployment."
+      ],
+      "validation_plan": [
+        "Deploy the proposed change to a staging environment with a workload that uploads many files.",
+        "Monitor RSS memory via metrics/metrics.csv; verify it stays below 200\u202fMB during sustained upload bursts.",
+        "Confirm that upload processing still returns correct results (e.g., extracted text) by running existing unit and integration tests.",
+        "Check logs for absence of OOM events and verify no new errors related to missing AUDIT_TRACE_REGISTRY."
+      ],
+      "rollback_plan": "Re\u2011apply the original module\u2011level AUDIT_TRACE_REGISTRY and its usage by reverting the unified diff to the previous state; redeploy the previous container image.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-001"
+      ]
+    }
+  ],
+  "validation_errors": {
+    "FIX-001": [
+      "Proposed change references file 'service/document_processor.py' which does not exist under incident directory D:\\Assignemt\\sentinel-incident-investigator\\incidents\\inc_04_memory_leak."
+    ]
+  },
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

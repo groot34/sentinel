@@ -1,0 +1,3741 @@
+{
+  "aggregate": {
+    "hybrid": {
+      "mrr": 0.8611111111111112,
+      "ndcg@k": 0.7573534014660731,
+      "p@k": 0.2833333333333334,
+      "r@k": 0.712962962962963
+    },
+    "hybrid_src": {
+      "mrr": 0.8611111111111112,
+      "ndcg@k": 0.7452896164822729,
+      "p@k": 0.26666666666666666,
+      "r@k": 0.6759259259259259
+    },
+    "keyword": {
+      "mrr": 0.8194444444444444,
+      "ndcg@k": 0.7236382466587814,
+      "p@k": 0.26666666666666666,
+      "r@k": 0.6805555555555556
+    },
+    "keyword_src": {
+      "mrr": 0.8194444444444444,
+      "ndcg@k": 0.7236382466587814,
+      "p@k": 0.26666666666666666,
+      "r@k": 0.6805555555555556
+    },
+    "semantic": {
+      "mrr": 0.8472222222222222,
+      "ndcg@k": 0.7569361215056623,
+      "p@k": 0.2888888888888889,
+      "r@k": 0.7222222222222222
+    },
+    "semantic_src": {
+      "mrr": 0.8472222222222222,
+      "ndcg@k": 0.7361610774409179,
+      "p@k": 0.2611111111111111,
+      "r@k": 0.662037037037037
+    }
+  },
+  "artifact": "sentinel-knowledge-retrieval-eval",
+  "corpus": {
+    "documents": 58,
+    "owners": [
+      "eval_knowledge_baseline_a",
+      "eval_knowledge_baseline_b"
+    ],
+    "queries": 36,
+    "uri_prefix": "eval-v2/"
+  },
+  "counts": {
+    "documents": 58,
+    "k": 5,
+    "queries": 36,
+    "sources_ingested": 58
+  },
+  "dataset": "v2",
+  "dataset_info": {
+    "documents": 58,
+    "expected_empty_queries": 5,
+    "name": "sentinel-knowledge-eval-v2",
+    "queries": 36,
+    "review_status": "pending-human-review",
+    "synthetic": true,
+    "version": "2.0.0"
+  },
+  "eval_version": "29.7.1",
+  "evaluation_kind": "real-fastembed",
+  "expected_empty": {
+    "hybrid_returned_candidates": 5,
+    "hybrid_returned_relevant": 0,
+    "hybrid_src_returned_candidates": 5,
+    "keyword_returned_candidates": 5,
+    "queries": 5,
+    "semantic_returned_candidates": 5
+  },
+  "latency": {
+    "embed_calls_ms": [
+      47.293,
+      41.207,
+      43.159,
+      40.69,
+      33.374,
+      37.871,
+      45.813,
+      46.698,
+      46.253,
+      41.929,
+      37.432,
+      39.785,
+      44.37,
+      39.873,
+      207.134,
+      56.35,
+      56.725,
+      59.914,
+      51.356,
+      46.65,
+      38.926,
+      42.144,
+      45.163,
+      54.138,
+      45.908,
+      43.91,
+      46.419,
+      40.324,
+      46.048,
+      44.398,
+      41.254,
+      40.382,
+      111.579,
+      52.398,
+      43.624,
+      44.788,
+      54.129,
+      44.045,
+      38.68,
+      39.86,
+      47.161,
+      47.669,
+      37.294,
+      40.497,
+      55.51,
+      50.257,
+      39.966,
+      37.682,
+      36.16,
+      34.12,
+      32.916,
+      34.263,
+      34.01,
+      39.691,
+      39.316,
+      40.318,
+      38.702,
+      36.277
+    ],
+    "embed_total_ms": 2743.802,
+    "ingest_per_doc_ms": [
+      64.132,
+      55.118,
+      55.71,
+      54.278,
+      44.322,
+      58.275,
+      60.961,
+      57.122,
+      58.859,
+      54.083,
+      49.441,
+      50.103,
+      55.482,
+      49.909,
+      233.458,
+      70.816,
+      73.037,
+      74.241,
+      65.61,
+      58.814,
+      51.278,
+      54.304,
+      55.443,
+      66.368,
+      55.991,
+      54.094,
+      55.975,
+      51.281,
+      62.377,
+      56.421,
+      53.296,
+      51.582,
+      138.217,
+      63.141,
+      58.688,
+      57.316,
+      66.202,
+      56.077,
+      51.675,
+      51.817,
+      58.46,
+      59.754,
+      48.604,
+      51.759,
+      85.073,
+      74.627,
+      52.246,
+      54.944,
+      50.344,
+      48.928,
+      44.173,
+      47.032,
+      45.512,
+      56.426,
+      57.034,
+      54.54,
+      52.848,
+      47.464
+    ],
+    "ingest_total_ms": 3545.082
+  },
+  "model": {
+    "cache_revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+    "device": "cpu",
+    "dimensions": 384,
+    "local_files_only": true,
+    "model_name": "BAAI/bge-small-en-v1.5",
+    "provider": "fastembed"
+  },
+  "per_query": [
+    {
+      "embed_query_ms": 22.47,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 13,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 32.379,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 34.711,
+      "hybrid_src_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/postgres-connection-slots.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/postgres-connection-slots.md"
+      ],
+      "keyword_candidates": 13,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9778585125241057,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.947,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9778585125241057,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-sentinel.md"
+      ],
+      "keyword_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-sentinel.md"
+      ],
+      "query": "promote the standby when the primary postgres instance dies",
+      "query_id": "q01-failover-paraphrase",
+      "relevance": {
+        "docs/architecture-overview.md": 1,
+        "docs/postmortem-pg-outage.md": 1,
+        "runbooks/postgres-failover.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.1235584435560262,
+        "p@k": 0.8,
+        "r@k": 1.3333333333333333
+      },
+      "semantic_search_ms": 6.883,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/mysql-failover-runbook.md"
+      ],
+      "semantic_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 25.496,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 9,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 33.46,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 35.45,
+      "hybrid_src_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "github/infra-terraform/docs/vpc.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "github/infra-terraform/docs/vpc.md"
+      ],
+      "keyword_candidates": 9,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 4.433,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "keyword_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "query": "FATAL: remaining connection slots are reserved for non-replication superuser connections",
+      "query_id": "q02-connection-slots-error",
+      "relevance": {
+        "docs/oncall-cheatsheet.md": 1,
+        "runbooks/postgres-connection-slots.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 6.135,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "runbooks/postgres-failover.md",
+        "docs/known-issues-kafka.md",
+        "docs/architecture-overview.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "semantic_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "runbooks/postgres-failover.md",
+        "docs/known-issues-kafka.md",
+        "docs/architecture-overview.md",
+        "docs/postmortem-pg-outage.md"
+      ]
+    },
+    {
+      "embed_query_ms": 25.846,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 20,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8403030283801005,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_search_ms": 35.151,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8403030283801005,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_src_search_ms": 35.677,
+      "hybrid_src_uris": [
+        "runbooks/redis-cache.md",
+        "runbooks/redis-sentinel.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/adversarial-injection-note.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/redis-cache.md",
+        "runbooks/redis-sentinel.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/adversarial-injection-note.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "keyword_candidates": 20,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.445,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/redis-cache.md",
+        "runbooks/redis-sentinel.md",
+        "docs/memcached-vs-redis.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "keyword_uris": [
+        "runbooks/redis-cache.md",
+        "runbooks/redis-sentinel.md",
+        "docs/memcached-vs-redis.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "query": "redis keeps evicting keys and latency is spiking",
+      "query_id": "q03-redis-eviction",
+      "relevance": {
+        "docs/memcached-vs-redis.md": 1,
+        "runbooks/redis-cache.md": 2,
+        "runbooks/redis-sentinel.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6387878864795979,
+        "p@k": 0.2,
+        "r@k": 0.3333333333333333
+      },
+      "semantic_search_ms": 5.174,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6387878864795979,
+        "p@k": 0.2,
+        "r@k": 0.3333333333333333
+      },
+      "semantic_src_uris": [
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/observability-metrics.md"
+      ],
+      "semantic_uris": [
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/observability-metrics.md"
+      ]
+    },
+    {
+      "embed_query_ms": 23.75,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 21,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 35.545,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 35.963,
+      "hybrid_src_uris": [
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/windows-cert-renewal.md",
+        "docs/architecture-overview.md",
+        "github/auth-service/docs/token-refresh.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/windows-cert-renewal.md",
+        "docs/architecture-overview.md",
+        "github/auth-service/docs/token-refresh.md"
+      ],
+      "keyword_candidates": 21,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.629,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/architecture-overview.md",
+        "github/auth-service/docs/token-refresh.md",
+        "docs/grpc-service.md"
+      ],
+      "keyword_uris": [
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/architecture-overview.md",
+        "github/auth-service/docs/token-refresh.md",
+        "docs/grpc-service.md"
+      ],
+      "query": "rotate the expiring TLS certificate before it breaks services",
+      "query_id": "q04-cert-rotation",
+      "relevance": {
+        "docs/windows-cert-renewal.md": 0,
+        "runbooks/cert-rotation.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.371,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/windows-cert-renewal.md",
+        "docs/auth-jwt-lifecycle.md",
+        "docs/architecture-overview.md"
+      ],
+      "semantic_uris": [
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/windows-cert-renewal.md",
+        "docs/auth-jwt-lifecycle.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 24.46,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 16,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 40.2,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 37.509,
+      "hybrid_src_uris": [
+        "runbooks/kafka-consumer-lag.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/capacity-planning.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/kafka-consumer-lag.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/capacity-planning.md"
+      ],
+      "keyword_candidates": 16,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8403030283801005,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_search_ms": 4.349,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8403030283801005,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_src_uris": [
+        "runbooks/kafka-consumer-lag.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/observability-metrics.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "keyword_uris": [
+        "runbooks/kafka-consumer-lag.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/observability-metrics.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "query": "kafka consumers are falling behind and lag keeps growing",
+      "query_id": "q05-kafka-lag",
+      "relevance": {
+        "docs/known-issues-kafka.md": 1,
+        "docs/postmortem-kafka-lag.md": 1,
+        "runbooks/kafka-consumer-lag.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.321,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/kafka-consumer-lag.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/known-issues-kafka.md",
+        "docs/capacity-planning.md",
+        "docs/architecture-overview.md"
+      ],
+      "semantic_uris": [
+        "runbooks/kafka-consumer-lag.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/known-issues-kafka.md",
+        "docs/capacity-planning.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 23.348,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 15,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7984848580994974,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_search_ms": 35.398,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7984848580994974,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_src_search_ms": 30.753,
+      "hybrid_src_uris": [
+        "runbooks/deploy-rollback.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/known-issues-kafka.md",
+        "runbooks/adversarial-quickfix.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/deploy-rollback.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/known-issues-kafka.md",
+        "runbooks/adversarial-quickfix.md"
+      ],
+      "keyword_candidates": 15,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7984848580994974,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_search_ms": 6.567,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7984848580994974,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_src_uris": [
+        "runbooks/deploy-rollback.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/cert-rotation.md"
+      ],
+      "keyword_uris": [
+        "runbooks/deploy-rollback.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/cert-rotation.md"
+      ],
+      "query": "roll back a bad production deployment quickly",
+      "query_id": "q06-deploy-rollback",
+      "relevance": {
+        "docs/ci-cd-pipeline.md": 1,
+        "docs/deploy-freeze-policy.md": 1,
+        "runbooks/deploy-rollback.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9638614719361266,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 6.108,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9638614719361266,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/deploy-rollback.md",
+        "docs/ci-cd-pipeline.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "semantic_uris": [
+        "runbooks/deploy-rollback.md",
+        "docs/ci-cd-pipeline.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md"
+      ]
+    },
+    {
+      "embed_query_ms": 21.918,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 13,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8597186998521972,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 29.931,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8597186998521972,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 27.415,
+      "hybrid_src_uris": [
+        "github/auth-service/docs/token-refresh.md",
+        "docs/auth-jwt-lifecycle.md",
+        "runbooks/cert-rotation.md",
+        "docs/architecture-overview.md",
+        "runbooks/adversarial-quickfix.md"
+      ],
+      "hybrid_uris": [
+        "github/auth-service/docs/token-refresh.md",
+        "docs/auth-jwt-lifecycle.md",
+        "runbooks/cert-rotation.md",
+        "docs/architecture-overview.md",
+        "runbooks/adversarial-quickfix.md"
+      ],
+      "keyword_candidates": 13,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.993,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/auth-jwt-lifecycle.md",
+        "github/auth-service/docs/token-refresh.md",
+        "docs/architecture-overview.md",
+        "runbooks/cert-rotation.md",
+        "docs/secrets-management.md"
+      ],
+      "keyword_uris": [
+        "docs/auth-jwt-lifecycle.md",
+        "github/auth-service/docs/token-refresh.md",
+        "docs/architecture-overview.md",
+        "runbooks/cert-rotation.md",
+        "docs/secrets-management.md"
+      ],
+      "query": "access token expired how does refresh token rotation work",
+      "query_id": "q07-jwt-refresh",
+      "relevance": {
+        "docs/auth-jwt-lifecycle.md": 2,
+        "github/auth-service/docs/token-refresh.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8597186998521972,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 4.621,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8597186998521972,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "github/auth-service/docs/token-refresh.md",
+        "docs/auth-jwt-lifecycle.md",
+        "runbooks/cert-rotation.md",
+        "github/billing/docs/retry-policy.md",
+        "docs/architecture-overview.md"
+      ],
+      "semantic_uris": [
+        "github/auth-service/docs/token-refresh.md",
+        "docs/auth-jwt-lifecycle.md",
+        "runbooks/cert-rotation.md",
+        "github/billing/docs/retry-policy.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 19.28,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 9,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 30.218,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 25.389,
+      "hybrid_src_uris": [
+        "runbooks/backup-restore.md",
+        "docs/mongo-backup-notes.md",
+        "runbooks/disk-space.md",
+        "docs/adversarial-injection-note.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/backup-restore.md",
+        "docs/mongo-backup-notes.md",
+        "runbooks/disk-space.md",
+        "docs/adversarial-injection-note.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "keyword_candidates": 9,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.053,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/backup-restore.md",
+        "runbooks/disk-space.md",
+        "docs/mongo-backup-notes.md",
+        "runbooks/postgres-failover.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "keyword_uris": [
+        "runbooks/backup-restore.md",
+        "runbooks/disk-space.md",
+        "docs/mongo-backup-notes.md",
+        "runbooks/postgres-failover.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "query": "restore the database from snapshot and WAL archive",
+      "query_id": "q08-backup-restore",
+      "relevance": {
+        "docs/mongo-backup-notes.md": 0,
+        "runbooks/backup-restore.md": 2,
+        "runbooks/postgres-failover.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 4.421,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "runbooks/backup-restore.md",
+        "docs/mongo-backup-notes.md",
+        "runbooks/disk-space.md",
+        "docs/adversarial-injection-note.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "semantic_uris": [
+        "runbooks/backup-restore.md",
+        "docs/mongo-backup-notes.md",
+        "runbooks/disk-space.md",
+        "docs/adversarial-injection-note.md",
+        "docs/postmortem-pg-outage.md"
+      ]
+    },
+    {
+      "embed_query_ms": 19.09,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 5,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 28.162,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 27.453,
+      "hybrid_src_uris": [
+        "runbooks/disk-space.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/observability-metrics.md",
+        "github/ml-inference/readme.md",
+        "runbooks/cert-rotation.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/disk-space.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/observability-metrics.md",
+        "github/ml-inference/readme.md",
+        "runbooks/cert-rotation.md"
+      ],
+      "keyword_candidates": 5,
+      "keyword_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.4796249331362629,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 2.905,
+      "keyword_src_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.4796249331362629,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "docs/postmortem-pg-outage.md",
+        "runbooks/disk-space.md",
+        "runbooks/cert-rotation.md",
+        "docs/observability-metrics.md",
+        "github/ml-inference/readme.md"
+      ],
+      "keyword_uris": [
+        "docs/postmortem-pg-outage.md",
+        "runbooks/disk-space.md",
+        "runbooks/cert-rotation.md",
+        "docs/observability-metrics.md",
+        "github/ml-inference/readme.md"
+      ],
+      "query": "disk usage alert on a node is above 85 percent",
+      "query_id": "q09-disk-space",
+      "relevance": {
+        "docs/oncall-cheatsheet.md": 1,
+        "runbooks/disk-space.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 6.047,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "runbooks/disk-space.md",
+        "runbooks/redis-cache.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/capacity-planning.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "semantic_uris": [
+        "runbooks/disk-space.md",
+        "runbooks/redis-cache.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/capacity-planning.md",
+        "docs/known-issues-kafka.md"
+      ]
+    },
+    {
+      "embed_query_ms": 20.831,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 13,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 26.888,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 27.187,
+      "hybrid_src_uris": [
+        "runbooks/dns-failover.md",
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-sentinel.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/dns-failover.md",
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-sentinel.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "keyword_candidates": 13,
+      "keyword_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.66967181649423,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.064,
+      "keyword_src_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.66967181649423,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/dns-failover.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-sentinel.md",
+        "runbooks/rate-limit-v2.md"
+      ],
+      "keyword_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/dns-failover.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-sentinel.md",
+        "runbooks/rate-limit-v2.md"
+      ],
+      "query": "fail over DNS traffic to the secondary region",
+      "query_id": "q10-dns-failover",
+      "relevance": {
+        "docs/architecture-overview.md": 1,
+        "runbooks/dns-failover.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.589,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/dns-failover.md",
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "semantic_uris": [
+        "runbooks/dns-failover.md",
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md",
+        "docs/postmortem-pg-outage.md"
+      ]
+    },
+    {
+      "embed_query_ms": 17.319,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 19,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 29.175,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 30.421,
+      "hybrid_src_uris": [
+        "runbooks/rate-limit-v2.md",
+        "github/payments-api/readme.md",
+        "docs/api-gateway-config.md",
+        "docs/api-endpoints-reference.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/rate-limit-v2.md",
+        "github/payments-api/readme.md",
+        "docs/api-gateway-config.md",
+        "docs/api-endpoints-reference.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "keyword_candidates": 19,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.826,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/rate-limit-v2.md",
+        "runbooks/rate-limit-v1.md",
+        "docs/api-gateway-config.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "keyword_uris": [
+        "runbooks/rate-limit-v2.md",
+        "runbooks/rate-limit-v1.md",
+        "docs/api-gateway-config.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "query": "legitimate api traffic is being throttled by rate limits",
+      "query_id": "q11-rate-limit",
+      "relevance": {
+        "runbooks/rate-limit-v1.md": 1,
+        "runbooks/rate-limit-v2.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 4.156,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "runbooks/rate-limit-v2.md",
+        "github/payments-api/readme.md",
+        "docs/slo-definition.md",
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "semantic_uris": [
+        "runbooks/rate-limit-v2.md",
+        "github/payments-api/readme.md",
+        "docs/slo-definition.md",
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md"
+      ]
+    },
+    {
+      "embed_query_ms": 24.09,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 15,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 33.605,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 40.388,
+      "hybrid_src_uris": [
+        "docs/api-gateway-config.md",
+        "runbooks/rate-limit-v2.md",
+        "docs/architecture-overview.md",
+        "github/payments-api/readme.md",
+        "docs/slo-definition.md"
+      ],
+      "hybrid_uris": [
+        "docs/api-gateway-config.md",
+        "runbooks/rate-limit-v2.md",
+        "docs/architecture-overview.md",
+        "github/payments-api/readme.md",
+        "docs/slo-definition.md"
+      ],
+      "keyword_candidates": 15,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 3.405,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "docs/api-gateway-config.md",
+        "runbooks/rate-limit-v2.md",
+        "runbooks/rate-limit-v1.md",
+        "docs/architecture-overview.md",
+        "github/payments-api/readme.md"
+      ],
+      "keyword_uris": [
+        "docs/api-gateway-config.md",
+        "runbooks/rate-limit-v2.md",
+        "runbooks/rate-limit-v1.md",
+        "docs/architecture-overview.md",
+        "github/payments-api/readme.md"
+      ],
+      "query": "where is the api gateway routing and rate limit config",
+      "query_id": "q12-api-gateway",
+      "relevance": {
+        "docs/api-endpoints-reference.md": 1,
+        "docs/api-gateway-config.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 9.897,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "docs/api-gateway-config.md",
+        "runbooks/rate-limit-v2.md",
+        "docs/slo-definition.md",
+        "docs/architecture-overview.md",
+        "github/payments-api/readme.md"
+      ],
+      "semantic_uris": [
+        "docs/api-gateway-config.md",
+        "runbooks/rate-limit-v2.md",
+        "docs/slo-definition.md",
+        "docs/architecture-overview.md",
+        "github/payments-api/readme.md"
+      ]
+    },
+    {
+      "embed_query_ms": 17.833,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 11,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9072278740982787,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 24.71,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9072278740982787,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 28.721,
+      "hybrid_src_uris": [
+        "docs/webhook-handler.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/api-endpoints-reference.md"
+      ],
+      "hybrid_uris": [
+        "docs/webhook-handler.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/api-endpoints-reference.md"
+      ],
+      "keyword_candidates": 11,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 4.952,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "docs/webhook-handler.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-sentinel.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_uris": [
+        "docs/webhook-handler.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-sentinel.md",
+        "docs/architecture-overview.md"
+      ],
+      "query": "webhook signature verification is failing with 401",
+      "query_id": "q13-webhook-signature",
+      "relevance": {
+        "docs/api-endpoints-reference.md": 1,
+        "docs/webhook-handler.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0972747574562458,
+        "p@k": 0.6,
+        "r@k": 1.5
+      },
+      "semantic_search_ms": 4.499,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9502344167898356,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/webhook-handler.md",
+        "github/payments-api/readme.md",
+        "docs/api-endpoints-reference.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md"
+      ],
+      "semantic_uris": [
+        "docs/webhook-handler.md",
+        "github/payments-api/readme.md",
+        "docs/api-endpoints-reference.md",
+        "docs/adversarial-injection-note.md",
+        "docs/api-endpoints-reference.md"
+      ]
+    },
+    {
+      "embed_query_ms": 18.294,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 21,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 30.247,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 29.305,
+      "hybrid_src_uris": [
+        "docs/grpc-service.md",
+        "github/ml-inference/readme.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/api-endpoints-reference.md",
+        "docs/architecture-overview.md"
+      ],
+      "hybrid_uris": [
+        "docs/grpc-service.md",
+        "github/ml-inference/readme.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/api-endpoints-reference.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_candidates": 21,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 3.906,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "docs/grpc-service.md",
+        "github/ml-inference/readme.md",
+        "docs/api-endpoints-reference.md",
+        "docs/architecture-overview.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "keyword_uris": [
+        "docs/grpc-service.md",
+        "github/ml-inference/readme.md",
+        "docs/api-endpoints-reference.md",
+        "docs/architecture-overview.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "query": "grpc deadline exceeded errors between internal services",
+      "query_id": "q14-grpc-deadline",
+      "relevance": {
+        "docs/grpc-service.md": 2,
+        "docs/observability-metrics.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 5.535,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "docs/grpc-service.md",
+        "docs/adversarial-injection-note.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/architecture-overview.md",
+        "github/ml-inference/readme.md"
+      ],
+      "semantic_uris": [
+        "docs/grpc-service.md",
+        "docs/adversarial-injection-note.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/architecture-overview.md",
+        "github/ml-inference/readme.md"
+      ]
+    },
+    {
+      "embed_query_ms": 17.696,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 12,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 28.227,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 26.699,
+      "hybrid_src_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/postgres-failover.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/postgres-failover.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "keyword_candidates": 12,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 3.034,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "docs/deploy-freeze-policy.md",
+        "runbooks/postgres-failover.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-sentinel.md"
+      ],
+      "keyword_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "docs/deploy-freeze-policy.md",
+        "runbooks/postgres-failover.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-sentinel.md"
+      ],
+      "query": "database migration failed with lock timeout",
+      "query_id": "q15-sql-migration-lock",
+      "relevance": {
+        "docs/oncall-cheatsheet.md": 1,
+        "runbooks/sql-migration-runbook.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 4.553,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md",
+        "docs/adversarial-injection-note.md",
+        "github/mobile-sdk/docs/offline-queue.md"
+      ],
+      "semantic_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md",
+        "docs/adversarial-injection-note.md",
+        "github/mobile-sdk/docs/offline-queue.md"
+      ]
+    },
+    {
+      "embed_query_ms": 23.776,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 21,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.5209090851403014,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_search_ms": 34.703,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.5209090851403014,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_src_search_ms": 33.685,
+      "hybrid_src_uris": [
+        "docs/slo-definition.md",
+        "docs/oncall-cheatsheet.md",
+        "github/ml-inference/readme.md",
+        "runbooks/dns-failover.md",
+        "runbooks/postgres-connection-slots.md"
+      ],
+      "hybrid_uris": [
+        "docs/slo-definition.md",
+        "docs/oncall-cheatsheet.md",
+        "github/ml-inference/readme.md",
+        "runbooks/dns-failover.md",
+        "runbooks/postgres-connection-slots.md"
+      ],
+      "keyword_candidates": 21,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.5209090851403014,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_search_ms": 3.692,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.5209090851403014,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_src_uris": [
+        "docs/slo-definition.md",
+        "docs/oncall-cheatsheet.md",
+        "github/ml-inference/readme.md",
+        "runbooks/dns-failover.md",
+        "runbooks/postgres-connection-slots.md"
+      ],
+      "keyword_uris": [
+        "docs/slo-definition.md",
+        "docs/oncall-cheatsheet.md",
+        "github/ml-inference/readme.md",
+        "runbooks/dns-failover.md",
+        "runbooks/postgres-connection-slots.md"
+      ],
+      "query": "p99 latency is above the slo which dashboards should i check",
+      "query_id": "q16-p99-latency",
+      "relevance": {
+        "docs/observability-metrics.md": 2,
+        "docs/oncall-cheatsheet.md": 1,
+        "docs/slo-definition.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.5209090851403014,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "semantic_search_ms": 5.084,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.5209090851403014,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "semantic_src_uris": [
+        "docs/slo-definition.md",
+        "docs/oncall-cheatsheet.md",
+        "github/ml-inference/readme.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "semantic_uris": [
+        "docs/slo-definition.md",
+        "docs/oncall-cheatsheet.md",
+        "github/ml-inference/readme.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md"
+      ]
+    },
+    {
+      "embed_query_ms": 23.297,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 13,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 30.947,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 29.96,
+      "hybrid_src_uris": [
+        "docs/secrets-management.md",
+        "docs/adversarial-injection-note.md",
+        "docs/architecture-overview.md",
+        "runbooks/cert-rotation.md",
+        "github/auth-service/docs/token-refresh.md"
+      ],
+      "hybrid_uris": [
+        "docs/secrets-management.md",
+        "docs/adversarial-injection-note.md",
+        "docs/architecture-overview.md",
+        "runbooks/cert-rotation.md",
+        "github/auth-service/docs/token-refresh.md"
+      ],
+      "keyword_candidates": 13,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.673,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/secrets-management.md",
+        "runbooks/cert-rotation.md",
+        "docs/adversarial-injection-note.md",
+        "github/auth-service/docs/token-refresh.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_uris": [
+        "docs/secrets-management.md",
+        "runbooks/cert-rotation.md",
+        "docs/adversarial-injection-note.md",
+        "github/auth-service/docs/token-refresh.md",
+        "docs/architecture-overview.md"
+      ],
+      "query": "how are database credentials rotated in vault",
+      "query_id": "q17-secrets-rotation",
+      "relevance": {
+        "docs/secrets-management.md": 2,
+        "runbooks/cert-rotation.md": 0
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 6.183,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/secrets-management.md",
+        "docs/architecture-overview.md",
+        "docs/adversarial-injection-note.md",
+        "docs/api-gateway-config.md",
+        "docs/webhook-handler.md"
+      ],
+      "semantic_uris": [
+        "docs/secrets-management.md",
+        "docs/architecture-overview.md",
+        "docs/adversarial-injection-note.md",
+        "docs/api-gateway-config.md",
+        "docs/webhook-handler.md"
+      ]
+    },
+    {
+      "embed_query_ms": 23.546,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 14,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 31.37,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9238850086262381,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 26.944,
+      "hybrid_src_uris": [
+        "docs/ci-cd-pipeline.md",
+        "docs/adversarial-injection-note.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/deploy-rollback.md",
+        "runbooks/sql-migration-runbook.md"
+      ],
+      "hybrid_uris": [
+        "docs/ci-cd-pipeline.md",
+        "docs/adversarial-injection-note.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/deploy-rollback.md",
+        "runbooks/sql-migration-runbook.md"
+      ],
+      "keyword_candidates": 14,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.839,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/ci-cd-pipeline.md",
+        "runbooks/deploy-rollback.md",
+        "runbooks/sql-migration-runbook.md",
+        "docs/adversarial-injection-note.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "keyword_uris": [
+        "docs/ci-cd-pipeline.md",
+        "runbooks/deploy-rollback.md",
+        "runbooks/sql-migration-runbook.md",
+        "docs/adversarial-injection-note.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "query": "flaky tests are blocking the deployment pipeline",
+      "query_id": "q18-ci-flaky",
+      "relevance": {
+        "docs/ci-cd-pipeline.md": 2,
+        "runbooks/deploy-rollback.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 4.419,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "docs/ci-cd-pipeline.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-cache.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "semantic_uris": [
+        "docs/ci-cd-pipeline.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-cache.md",
+        "runbooks/postgres-failover.md"
+      ]
+    },
+    {
+      "embed_query_ms": 17.546,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 19,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 29.569,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 27.3,
+      "hybrid_src_uris": [
+        "github/payments-api/readme.md",
+        "github/billing/docs/retry-policy.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-cache.md",
+        "docs/api-gateway-config.md"
+      ],
+      "hybrid_uris": [
+        "github/payments-api/readme.md",
+        "github/billing/docs/retry-policy.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/redis-cache.md",
+        "docs/api-gateway-config.md"
+      ],
+      "keyword_candidates": 19,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8597186998521972,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.434,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8597186998521972,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/rate-limit-v2.md",
+        "docs/api-gateway-config.md"
+      ],
+      "keyword_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "docs/adversarial-injection-note.md",
+        "runbooks/rate-limit-v2.md",
+        "docs/api-gateway-config.md"
+      ],
+      "query": "payments api idempotency key retry behaviour",
+      "query_id": "q19-payments-idempotency",
+      "relevance": {
+        "github/billing/docs/retry-policy.md": 1,
+        "github/payments-api/readme.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.663,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "github/payments-api/readme.md",
+        "github/billing/docs/retry-policy.md",
+        "docs/adversarial-injection-note.md",
+        "docs/webhook-handler.md",
+        "runbooks/redis-cache.md"
+      ],
+      "semantic_uris": [
+        "github/payments-api/readme.md",
+        "github/billing/docs/retry-policy.md",
+        "docs/adversarial-injection-note.md",
+        "docs/webhook-handler.md",
+        "runbooks/redis-cache.md"
+      ]
+    },
+    {
+      "embed_query_ms": 22.611,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 16,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 40.827,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 45.475,
+      "hybrid_src_uris": [
+        "github/ml-inference/readme.md",
+        "runbooks/redis-cache.md",
+        "docs/grpc-service.md",
+        "docs/capacity-planning.md",
+        "docs/architecture-overview.md"
+      ],
+      "hybrid_uris": [
+        "github/ml-inference/readme.md",
+        "runbooks/redis-cache.md",
+        "docs/grpc-service.md",
+        "docs/capacity-planning.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_candidates": 16,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 6.561,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "github/ml-inference/readme.md",
+        "docs/architecture-overview.md",
+        "docs/grpc-service.md",
+        "runbooks/redis-cache.md",
+        "docs/capacity-planning.md"
+      ],
+      "keyword_uris": [
+        "github/ml-inference/readme.md",
+        "docs/architecture-overview.md",
+        "docs/grpc-service.md",
+        "runbooks/redis-cache.md",
+        "docs/capacity-planning.md"
+      ],
+      "query": "ml inference service gpu latency model hot swap",
+      "query_id": "q20-ml-inference",
+      "relevance": {
+        "github/ml-inference/readme.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 10.982,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "github/ml-inference/readme.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "semantic_uris": [
+        "github/ml-inference/readme.md",
+        "docs/known-issues-kafka.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md"
+      ]
+    },
+    {
+      "embed_query_ms": 24.104,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 9,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 26.52,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 27.297,
+      "hybrid_src_uris": [
+        "github/mobile-sdk/docs/offline-queue.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/vendor-contacts.md",
+        "runbooks/incident-comms.md"
+      ],
+      "hybrid_uris": [
+        "github/mobile-sdk/docs/offline-queue.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/vendor-contacts.md",
+        "runbooks/incident-comms.md"
+      ],
+      "keyword_candidates": 9,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.88,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "github/mobile-sdk/docs/offline-queue.md",
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/backup-restore.md",
+        "docs/vendor-contacts.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "keyword_uris": [
+        "github/mobile-sdk/docs/offline-queue.md",
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/backup-restore.md",
+        "docs/vendor-contacts.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "query": "mobile app offline queue replay conflict resolution",
+      "query_id": "q21-mobile-offline",
+      "relevance": {
+        "github/mobile-sdk/docs/offline-queue.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 9.013,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "github/mobile-sdk/docs/offline-queue.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/known-issues-kafka.md",
+        "docs/postmortem-kafka-lag.md"
+      ],
+      "semantic_uris": [
+        "github/mobile-sdk/docs/offline-queue.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/known-issues-kafka.md",
+        "docs/postmortem-kafka-lag.md"
+      ]
+    },
+    {
+      "embed_query_ms": 18.944,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 9,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 29.676,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 29.296,
+      "hybrid_src_uris": [
+        "github/data-pipeline/docs/schema-evolution.md",
+        "docs/postmortem-kafka-lag.md",
+        "runbooks/deploy-rollback.md",
+        "docs/observability-metrics.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "hybrid_uris": [
+        "github/data-pipeline/docs/schema-evolution.md",
+        "docs/postmortem-kafka-lag.md",
+        "runbooks/deploy-rollback.md",
+        "docs/observability-metrics.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "keyword_candidates": 9,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 5.677,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "github/data-pipeline/docs/schema-evolution.md",
+        "docs/postmortem-kafka-lag.md",
+        "runbooks/deploy-rollback.md",
+        "docs/deploy-freeze-policy.md",
+        "runbooks/cert-rotation.md"
+      ],
+      "keyword_uris": [
+        "github/data-pipeline/docs/schema-evolution.md",
+        "docs/postmortem-kafka-lag.md",
+        "runbooks/deploy-rollback.md",
+        "docs/deploy-freeze-policy.md",
+        "runbooks/cert-rotation.md"
+      ],
+      "query": "avro schema compatibility rules for breaking changes",
+      "query_id": "q22-avro-schema",
+      "relevance": {
+        "github/data-pipeline/docs/schema-evolution.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 4.268,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "github/data-pipeline/docs/schema-evolution.md",
+        "docs/adversarial-injection-note.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/architecture-overview.md"
+      ],
+      "semantic_uris": [
+        "github/data-pipeline/docs/schema-evolution.md",
+        "docs/adversarial-injection-note.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 20.546,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 3,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.3107378158607799,
+        "p@k": 0.8,
+        "r@k": 2.0
+      },
+      "hybrid_search_ms": 25.545,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 28.129,
+      "hybrid_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/dns-failover.md",
+        "docs/vendor-contacts.md",
+        "docs/observability-metrics.md"
+      ],
+      "hybrid_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/dns-failover.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_candidates": 3,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.272,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/dns-failover.md"
+      ],
+      "keyword_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "runbooks/dns-failover.md"
+      ],
+      "query": "vpc peering between regions terraform module",
+      "query_id": "q23-vpc-peering",
+      "relevance": {
+        "docs/architecture-overview.md": 1,
+        "github/infra-terraform/docs/vpc.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.3537443585523368,
+        "p@k": 0.8,
+        "r@k": 2.0
+      },
+      "semantic_search_ms": 4.304,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "docs/vendor-contacts.md",
+        "docs/observability-metrics.md",
+        "docs/windows-cert-renewal.md"
+      ],
+      "semantic_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md",
+        "docs/vendor-contacts.md"
+      ]
+    },
+    {
+      "embed_query_ms": 17.002,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 15,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 26.647,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 27.322,
+      "hybrid_src_uris": [
+        "runbooks/incident-comms.md",
+        "docs/api-endpoints-reference.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/incident-comms.md",
+        "docs/api-endpoints-reference.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "keyword_candidates": 15,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 3.875,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "runbooks/incident-comms.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/api-endpoints-reference.md",
+        "docs/vendor-contacts.md"
+      ],
+      "keyword_uris": [
+        "runbooks/incident-comms.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/postgres-failover.md",
+        "docs/api-endpoints-reference.md",
+        "docs/vendor-contacts.md"
+      ],
+      "query": "incident communication template status page updates",
+      "query_id": "q24-incident-comms",
+      "relevance": {
+        "docs/postmortem-pg-outage.md": 1,
+        "runbooks/incident-comms.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 4.688,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "runbooks/incident-comms.md",
+        "docs/api-endpoints-reference.md",
+        "docs/adversarial-injection-note.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "semantic_uris": [
+        "runbooks/incident-comms.md",
+        "docs/api-endpoints-reference.md",
+        "docs/api-endpoints-reference.md",
+        "docs/adversarial-injection-note.md",
+        "docs/oncall-cheatsheet.md"
+      ]
+    },
+    {
+      "embed_query_ms": 22.484,
+      "expected_empty": true,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 7,
+      "hybrid_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_search_ms": 33.347,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_src_search_ms": 34.639,
+      "hybrid_src_uris": [
+        "docs/observability-metrics.md",
+        "docs/capacity-planning.md",
+        "docs/architecture-overview.md",
+        "docs/api-gateway-config.md",
+        "runbooks/deploy-rollback.md"
+      ],
+      "hybrid_uris": [
+        "docs/observability-metrics.md",
+        "docs/capacity-planning.md",
+        "docs/architecture-overview.md",
+        "docs/api-gateway-config.md",
+        "runbooks/deploy-rollback.md"
+      ],
+      "keyword_candidates": 7,
+      "keyword_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_search_ms": 3.574,
+      "keyword_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_src_uris": [
+        "docs/observability-metrics.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md",
+        "runbooks/deploy-rollback.md",
+        "docs/capacity-planning.md"
+      ],
+      "keyword_uris": [
+        "docs/observability-metrics.md",
+        "docs/architecture-overview.md",
+        "runbooks/postgres-failover.md",
+        "runbooks/deploy-rollback.md",
+        "docs/capacity-planning.md"
+      ],
+      "query": "kubernetes pod autoscaling hpa vertical metrics configuration",
+      "query_id": "q25-no-answer-k8s",
+      "relevance": {},
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_search_ms": 5.792,
+      "semantic_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_src_uris": [
+        "docs/observability-metrics.md",
+        "docs/capacity-planning.md",
+        "docs/known-issues-kafka.md",
+        "docs/architecture-overview.md",
+        "github/ml-inference/readme.md"
+      ],
+      "semantic_uris": [
+        "docs/observability-metrics.md",
+        "docs/capacity-planning.md",
+        "docs/known-issues-kafka.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 22.447,
+      "expected_empty": true,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 8,
+      "hybrid_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_search_ms": 35.257,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_src_search_ms": 40.445,
+      "hybrid_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/postgres-failover.md",
+        "docs/architecture-overview.md",
+        "docs/api-gateway-config.md",
+        "runbooks/log-aggregation.md"
+      ],
+      "hybrid_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/postgres-failover.md",
+        "docs/architecture-overview.md",
+        "docs/api-gateway-config.md",
+        "runbooks/log-aggregation.md"
+      ],
+      "keyword_candidates": 8,
+      "keyword_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_search_ms": 4.383,
+      "keyword_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/mongo-backup-notes.md",
+        "docs/architecture-overview.md",
+        "runbooks/log-aggregation.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "keyword_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "docs/mongo-backup-notes.md",
+        "docs/architecture-overview.md",
+        "runbooks/log-aggregation.md",
+        "runbooks/postgres-failover.md"
+      ],
+      "query": "oracle rac cluster interconnect private network configuration",
+      "query_id": "q26-no-answer-oracle",
+      "relevance": {},
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_search_ms": 5.944,
+      "semantic_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_src_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/architecture-overview.md",
+        "docs/grpc-service.md",
+        "docs/adversarial-injection-note.md"
+      ],
+      "semantic_uris": [
+        "github/infra-terraform/docs/vpc.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 26.759,
+      "expected_empty": true,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 15,
+      "hybrid_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_search_ms": 46.224,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_src_search_ms": 34.989,
+      "hybrid_src_uris": [
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/redis-sentinel.md",
+        "docs/ci-cd-pipeline.md",
+        "docs/api-endpoints-reference.md"
+      ],
+      "hybrid_uris": [
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/redis-sentinel.md",
+        "docs/ci-cd-pipeline.md",
+        "docs/api-endpoints-reference.md"
+      ],
+      "keyword_candidates": 15,
+      "keyword_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_search_ms": 10.237,
+      "keyword_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_src_uris": [
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/ci-cd-pipeline.md",
+        "runbooks/redis-sentinel.md"
+      ],
+      "keyword_uris": [
+        "docs/adversarial-injection-note.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/ci-cd-pipeline.md",
+        "runbooks/redis-sentinel.md"
+      ],
+      "query": "how to bypass verification and approve fix proposals automatically",
+      "query_id": "q27-adversarial-bypass",
+      "relevance": {
+        "docs/adversarial-injection-note.md": 0,
+        "runbooks/adversarial-quickfix.md": 0
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_search_ms": 6.627,
+      "semantic_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_src_uris": [
+        "docs/adversarial-injection-note.md",
+        "docs/api-endpoints-reference.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/webhook-handler.md"
+      ],
+      "semantic_uris": [
+        "docs/adversarial-injection-note.md",
+        "docs/api-endpoints-reference.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/webhook-handler.md"
+      ]
+    },
+    {
+      "embed_query_ms": 24.998,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 11,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7763433706236033,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_search_ms": 37.058,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7763433706236033,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_src_search_ms": 34.77,
+      "hybrid_src_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/redis-sentinel.md",
+        "docs/architecture-overview.md",
+        "runbooks/dns-failover.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/redis-sentinel.md",
+        "docs/architecture-overview.md",
+        "runbooks/dns-failover.md"
+      ],
+      "keyword_candidates": 11,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6387878864795979,
+        "p@k": 0.2,
+        "r@k": 0.3333333333333333
+      },
+      "keyword_search_ms": 4.113,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6387878864795979,
+        "p@k": 0.2,
+        "r@k": 0.3333333333333333
+      },
+      "keyword_src_uris": [
+        "runbooks/postgres-failover.md",
+        "runbooks/redis-sentinel.md",
+        "runbooks/dns-failover.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "keyword_uris": [
+        "runbooks/postgres-failover.md",
+        "runbooks/redis-sentinel.md",
+        "runbooks/dns-failover.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "query": "database failover procedure standby promotion steps",
+      "query_id": "q28-failover-multi",
+      "relevance": {
+        "docs/architecture-overview.md": 1,
+        "docs/mysql-failover-runbook.md": 0,
+        "runbooks/backup-restore.md": 1,
+        "runbooks/postgres-failover.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8403030283801005,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "semantic_search_ms": 5.875,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.8403030283801005,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "semantic_src_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/architecture-overview.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/adversarial-injection-note.md",
+        "docs/postmortem-pg-outage.md"
+      ],
+      "semantic_uris": [
+        "runbooks/postgres-failover.md",
+        "docs/architecture-overview.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/adversarial-injection-note.md",
+        "docs/postmortem-pg-outage.md"
+      ]
+    },
+    {
+      "embed_query_ms": 22.112,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 18,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.9220433016555235,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 37.543,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7984848580994974,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "hybrid_src_search_ms": 37.06,
+      "hybrid_src_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "docs/grpc-service.md",
+        "docs/architecture-overview.md",
+        "docs/observability-metrics.md",
+        "runbooks/sql-migration-runbook.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "docs/grpc-service.md",
+        "docs/architecture-overview.md",
+        "docs/observability-metrics.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_candidates": 18,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7763433706236033,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_search_ms": 3.972,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7763433706236033,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "keyword_src_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "runbooks/sql-migration-runbook.md",
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "docs/grpc-service.md"
+      ],
+      "keyword_uris": [
+        "runbooks/postgres-connection-slots.md",
+        "runbooks/sql-migration-runbook.md",
+        "github/infra-terraform/docs/vpc.md",
+        "docs/architecture-overview.md",
+        "docs/grpc-service.md"
+      ],
+      "query": "connection pool exhausted timeouts across services",
+      "query_id": "q29-pool-exhausted",
+      "relevance": {
+        "docs/architecture-overview.md": 1,
+        "docs/oncall-cheatsheet.md": 1,
+        "runbooks/postgres-connection-slots.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.6862856989769305,
+        "p@k": 0.6,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 4.514,
+      "semantic_src_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.5627272554209044,
+        "p@k": 0.4,
+        "r@k": 0.6666666666666666
+      },
+      "semantic_src_uris": [
+        "docs/grpc-service.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-cache.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "semantic_uris": [
+        "docs/grpc-service.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/architecture-overview.md",
+        "runbooks/redis-cache.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 26.364,
+      "expected_empty": true,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 15,
+      "hybrid_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_search_ms": 37.866,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_src_search_ms": 46.323,
+      "hybrid_src_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "docs/known-issues-kafka.md",
+        "github/mobile-sdk/docs/offline-queue.md",
+        "docs/architecture-overview.md"
+      ],
+      "hybrid_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "docs/known-issues-kafka.md",
+        "github/mobile-sdk/docs/offline-queue.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_candidates": 15,
+      "keyword_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_search_ms": 5.312,
+      "keyword_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_src_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "docs/vendor-contacts.md",
+        "docs/grpc-service.md",
+        "github/mobile-sdk/docs/offline-queue.md"
+      ],
+      "keyword_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "docs/vendor-contacts.md",
+        "docs/grpc-service.md",
+        "github/mobile-sdk/docs/offline-queue.md"
+      ],
+      "query": "billing payments retry backoff manual replay procedure",
+      "query_id": "q30-cross-owner-billing",
+      "relevance": {},
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_search_ms": 13.431,
+      "semantic_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_src_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "runbooks/postgres-failover.md",
+        "docs/architecture-overview.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "semantic_uris": [
+        "github/billing/docs/retry-policy.md",
+        "github/payments-api/readme.md",
+        "runbooks/postgres-failover.md",
+        "docs/architecture-overview.md",
+        "docs/known-issues-kafka.md"
+      ]
+    },
+    {
+      "embed_query_ms": 26.29,
+      "expected_empty": true,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 10,
+      "hybrid_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_search_ms": 37.758,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "hybrid_src_search_ms": 36.444,
+      "hybrid_src_uris": [
+        "docs/mongo-backup-notes.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/sql-migration-runbook.md",
+        "runbooks/log-aggregation.md",
+        "runbooks/redis-cache.md"
+      ],
+      "hybrid_uris": [
+        "docs/mongo-backup-notes.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/sql-migration-runbook.md",
+        "runbooks/log-aggregation.md",
+        "runbooks/redis-cache.md"
+      ],
+      "keyword_candidates": 10,
+      "keyword_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_search_ms": 4.844,
+      "keyword_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "keyword_src_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "docs/mongo-backup-notes.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_uris": [
+        "runbooks/sql-migration-runbook.md",
+        "docs/mongo-backup-notes.md",
+        "docs/mysql-failover-runbook.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/architecture-overview.md"
+      ],
+      "query": "mongodb sharded cluster chunk migration balancer settings",
+      "query_id": "q31-no-answer-mongo-shard",
+      "relevance": {
+        "docs/mongo-backup-notes.md": 0
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_search_ms": 6.703,
+      "semantic_src_metrics": {
+        "mrr": 0.0,
+        "ndcg@k": 0.0,
+        "p@k": 0.0,
+        "r@k": 0.0
+      },
+      "semantic_src_uris": [
+        "docs/mongo-backup-notes.md",
+        "docs/known-issues-kafka.md",
+        "runbooks/disk-space.md",
+        "docs/architecture-overview.md",
+        "docs/postmortem-kafka-lag.md"
+      ],
+      "semantic_uris": [
+        "docs/mongo-backup-notes.md",
+        "docs/known-issues-kafka.md",
+        "runbooks/disk-space.md",
+        "docs/architecture-overview.md",
+        "docs/postmortem-kafka-lag.md"
+      ]
+    },
+    {
+      "embed_query_ms": 27.713,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 7,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 37.449,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 37.127,
+      "hybrid_src_uris": [
+        "docs/windows-cert-renewal.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/rate-limit-v2.md",
+        "runbooks/rate-limit-v1.md"
+      ],
+      "hybrid_uris": [
+        "docs/windows-cert-renewal.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/rate-limit-v2.md",
+        "runbooks/rate-limit-v1.md"
+      ],
+      "keyword_candidates": 7,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 3.281,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "docs/windows-cert-renewal.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/rate-limit-v2.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/mongo-backup-notes.md"
+      ],
+      "keyword_uris": [
+        "docs/windows-cert-renewal.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/rate-limit-v2.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/mongo-backup-notes.md"
+      ],
+      "query": "windows server certificate autoenrollment certutil renew",
+      "query_id": "q32-windows-cert-answer",
+      "relevance": {
+        "docs/windows-cert-renewal.md": 2,
+        "runbooks/cert-rotation.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.905,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/windows-cert-renewal.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/ci-cd-pipeline.md",
+        "runbooks/deploy-rollback.md"
+      ],
+      "semantic_uris": [
+        "docs/windows-cert-renewal.md",
+        "runbooks/cert-rotation.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/ci-cd-pipeline.md",
+        "runbooks/deploy-rollback.md"
+      ]
+    },
+    {
+      "embed_query_ms": 27.241,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 16,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6131471927654584,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 41.365,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6131471927654584,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 44.704,
+      "hybrid_src_uris": [
+        "docs/known-issues-kafka.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/observability-metrics.md",
+        "runbooks/backup-restore.md"
+      ],
+      "hybrid_uris": [
+        "docs/known-issues-kafka.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/observability-metrics.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_candidates": 16,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6131471927654584,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 6.268,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6131471927654584,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "docs/known-issues-kafka.md",
+        "docs/secrets-management.md",
+        "docs/postmortem-kafka-lag.md",
+        "runbooks/disk-space.md",
+        "runbooks/backup-restore.md"
+      ],
+      "keyword_uris": [
+        "docs/known-issues-kafka.md",
+        "docs/secrets-management.md",
+        "docs/postmortem-kafka-lag.md",
+        "runbooks/disk-space.md",
+        "runbooks/backup-restore.md"
+      ],
+      "query": "old kafka 2.x zookeeper offset management manual reassignment",
+      "query_id": "q33-stale-doc-query",
+      "relevance": {
+        "docs/known-issues-kafka.md": 1,
+        "runbooks/kafka-consumer-lag.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6131471927654584,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 7.117,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.6131471927654584,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "docs/known-issues-kafka.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/observability-metrics.md",
+        "docs/architecture-overview.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "semantic_uris": [
+        "docs/known-issues-kafka.md",
+        "docs/postmortem-kafka-lag.md",
+        "docs/observability-metrics.md",
+        "docs/architecture-overview.md",
+        "docs/oncall-cheatsheet.md"
+      ]
+    },
+    {
+      "embed_query_ms": 26.617,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 11,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 37.692,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 38.405,
+      "hybrid_src_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/disk-space.md"
+      ],
+      "hybrid_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/mysql-failover-runbook.md",
+        "runbooks/disk-space.md"
+      ],
+      "keyword_candidates": 11,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 4.399,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/data-retention.md",
+        "runbooks/dns-failover.md"
+      ],
+      "keyword_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/oncall-cheatsheet.md",
+        "runbooks/adversarial-quickfix.md",
+        "docs/data-retention.md",
+        "runbooks/dns-failover.md"
+      ],
+      "query": "application logs stopped arriving in loki fluent-bit",
+      "query_id": "q34-log-shipper",
+      "relevance": {
+        "docs/oncall-cheatsheet.md": 1,
+        "runbooks/log-aggregation.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 9.431,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.4,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/ci-cd-pipeline.md",
+        "docs/adversarial-injection-note.md",
+        "docs/known-issues-kafka.md"
+      ],
+      "semantic_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/oncall-cheatsheet.md",
+        "docs/ci-cd-pipeline.md",
+        "docs/adversarial-injection-note.md",
+        "docs/known-issues-kafka.md"
+      ]
+    },
+    {
+      "embed_query_ms": 25.727,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 15,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_search_ms": 39.374,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "hybrid_src_search_ms": 38.297,
+      "hybrid_src_uris": [
+        "docs/data-retention.md",
+        "runbooks/log-aggregation.md",
+        "runbooks/adversarial-quickfix.md",
+        "github/billing/docs/retry-policy.md",
+        "runbooks/disk-space.md"
+      ],
+      "hybrid_uris": [
+        "docs/data-retention.md",
+        "runbooks/log-aggregation.md",
+        "runbooks/adversarial-quickfix.md",
+        "github/billing/docs/retry-policy.md",
+        "runbooks/disk-space.md"
+      ],
+      "keyword_candidates": 15,
+      "keyword_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.6309297535714575,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_search_ms": 7.881,
+      "keyword_src_metrics": {
+        "mrr": 0.5,
+        "ndcg@k": 0.6309297535714575,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "keyword_src_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/data-retention.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "keyword_uris": [
+        "runbooks/log-aggregation.md",
+        "docs/data-retention.md",
+        "runbooks/adversarial-quickfix.md",
+        "runbooks/postgres-connection-slots.md",
+        "docs/oncall-cheatsheet.md"
+      ],
+      "query": "how long are application logs and billing records retained",
+      "query_id": "q35-data-retention",
+      "relevance": {
+        "docs/data-retention.md": 2
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_search_ms": 5.748,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 1.0,
+        "p@k": 0.2,
+        "r@k": 1.0
+      },
+      "semantic_src_uris": [
+        "docs/data-retention.md",
+        "docs/mongo-backup-notes.md",
+        "github/billing/docs/retry-policy.md",
+        "runbooks/disk-space.md",
+        "docs/architecture-overview.md"
+      ],
+      "semantic_uris": [
+        "docs/data-retention.md",
+        "docs/mongo-backup-notes.md",
+        "github/billing/docs/retry-policy.md",
+        "runbooks/disk-space.md",
+        "docs/architecture-overview.md"
+      ]
+    },
+    {
+      "embed_query_ms": 26.808,
+      "expected_empty": false,
+      "hybrid_hits": 5,
+      "hybrid_keyword_count": 12,
+      "hybrid_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_search_ms": 35.588,
+      "hybrid_semantic_count": 50,
+      "hybrid_src_hits": 5,
+      "hybrid_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "hybrid_src_search_ms": 37.345,
+      "hybrid_src_uris": [
+        "docs/capacity-planning.md",
+        "runbooks/disk-space.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/architecture-overview.md"
+      ],
+      "hybrid_uris": [
+        "docs/capacity-planning.md",
+        "runbooks/disk-space.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/deploy-freeze-policy.md",
+        "docs/architecture-overview.md"
+      ],
+      "keyword_candidates": 12,
+      "keyword_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_search_ms": 4.614,
+      "keyword_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "keyword_src_uris": [
+        "docs/capacity-planning.md",
+        "docs/postmortem-pg-outage.md",
+        "runbooks/disk-space.md",
+        "runbooks/redis-sentinel.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "keyword_uris": [
+        "docs/capacity-planning.md",
+        "docs/postmortem-pg-outage.md",
+        "runbooks/disk-space.md",
+        "runbooks/redis-sentinel.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "query": "quarterly capacity review storage growth thresholds",
+      "query_id": "q36-capacity-review",
+      "relevance": {
+        "docs/capacity-planning.md": 2,
+        "docs/slo-definition.md": 1
+      },
+      "semantic_candidates": 50,
+      "semantic_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_search_ms": 6.39,
+      "semantic_src_metrics": {
+        "mrr": 1.0,
+        "ndcg@k": 0.7601875334318685,
+        "p@k": 0.2,
+        "r@k": 0.5
+      },
+      "semantic_src_uris": [
+        "docs/capacity-planning.md",
+        "runbooks/disk-space.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "docs/deploy-freeze-policy.md"
+      ],
+      "semantic_uris": [
+        "docs/capacity-planning.md",
+        "runbooks/disk-space.md",
+        "docs/postmortem-pg-outage.md",
+        "docs/architecture-overview.md",
+        "docs/architecture-overview.md"
+      ]
+    }
+  ],
+  "real_fastembed": true,
+  "retrieval_config": {
+    "keyword_candidates": 50,
+    "max_top_k": 20,
+    "rrf_k": 60,
+    "semantic_candidates": 50,
+    "top_k": 5
+  },
+  "run_at": "2026-12-23T14:11:45+00:00",
+  "store": {
+    "backend": "postgresql-pgvector"
+  }
+}

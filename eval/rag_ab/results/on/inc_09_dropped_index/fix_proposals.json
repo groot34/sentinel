@@ -1,0 +1,57 @@
+{
+  "incident_id": "inc_09_dropped_index",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_09_dropped_index",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Reintroduce the composite index identifier in the mock database to prevent full table scans.",
+      "rationale": "The root cause is the removal of the composite index idx_tenant_status_name, which caused the query planner to fall back to sequential scans, saturating I/O and increasing latency. By ensuring the mock database reports the index as present, the search_items method will take the indexed path, eliminating unnecessary table scans and restoring expected performance.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Initialize MockDatabase with the composite index so search_items uses the indexed branch.",
+          "before": "    def __init__(self):\n        self.indexes = set()  # Missing index\n        self.table_scan_count = 0",
+          "after": "    def __init__(self):\n        self.indexes = {\"idx_tenant_status_name\"}  # Restored composite index\n        self.table_scan_count = 0"
+        }
+      ],
+      "patch": "diff --git a/service/app.py b/service/app.py\nindex abcdef..123456 100644\n--- a/service/app.py\n+++ b/service/app.py\n@@ -4,3 +4,3 @@ class MockDatabase:\n-        self.indexes = set()  # Missing index\n-        self.table_scan_count = 0\n+        self.indexes = {\"idx_tenant_status_name\"}  # Restored composite index\n+        self.table_scan_count = 0\n",
+      "expected_effect": "Search queries will use the indexed path, reducing table_scan_count to zero, lowering sequential scan metrics, disk I/O, and request latency.",
+      "risks": [
+        "The code change only affects the mock database used in tests and does not recreate the physical index in the production database, potentially masking the underlying schema issue.",
+        "If other parts of the system rely on the absence of the index for specific behavior, re\u2011adding it may introduce unexpected query plan changes."
+      ],
+      "validation_plan": [
+        "Run the SearchService.search method with typical tenant_id and status values and verify that MockDatabase.table_scan_count remains 0.",
+        "Execute the existing integration test suite and confirm no new failures appear.",
+        "Monitor metrics EV-MET-006 (sequential scans per second) and EV-MET-008 (latency) after deployment to ensure they return to baseline levels."
+      ],
+      "rollback_plan": "Revert service/app.py to its original contents by restoring the previous __init__ implementation that sets self.indexes = set().",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-004",
+        "EV-MET-002",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-008"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "REJECTED"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

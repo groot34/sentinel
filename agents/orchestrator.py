@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import time
 import uuid
@@ -73,7 +74,11 @@ from core.domain.models import IncidentStatus, StageStatus
 from core.domain.state import InvestigationState
 from core.integrations.github_client import redact_secret
 from core.llm import LLMError, get_llm_client
-from core.persistence.repository import PersistenceError, PersistenceRepository
+from core.persistence.repository import (
+    PersistenceError,
+    PersistenceRepository,
+    check_persistence_safety,
+)
 from core.events.base import DomainEvent
 from core.events.bus import EventBus
 from core.events.events import (
@@ -86,8 +91,17 @@ from core.events.events import (
     StageSkipped,
     StageStarted,
 )
+from core.knowledge.reference import (
+    DEFAULT_REFERENCE_TOP_K,
+    KNOWLEDGE_REFERENCES_METADATA_KEY,
+    build_retrieval_query,
+    knowledge_rag_enabled as _env_knowledge_rag_enabled,
+    references_from_response,
+)
 
 RESULT_SCHEMA_PATH = Path(__file__).parent.parent / "schemas" / "orchestrator_result_schema.json"
+
+logger = logging.getLogger(__name__)
 
 # Stage status constants
 STATUS_SUCCEEDED = "SUCCEEDED"
@@ -419,6 +433,34 @@ def _persisted_github_evidence(state: Any) -> List[Dict[str, Any]]:
     return collected
 
 
+def _reference_marker_unsafe(marker: Dict[str, Any]) -> bool:
+    """True when the reference marker alone would trip persistence safety.
+
+    Runs the real ``check_persistence_safety`` scan against the serialised
+    marker so a rejection can be attributed to untrusted reference content
+    rather than to a genuine database or state failure.
+    """
+    try:
+        check_persistence_safety(
+            json.dumps(marker, ensure_ascii=False, default=str)
+        )
+    except PersistenceError:
+        return True
+    except Exception:
+        return False
+    return False
+
+
+def _restore_reference_marker(
+    state: InvestigationState, had_marker: bool, previous: Any
+) -> None:
+    "Undo a failed reference-marker write, preserving prior metadata."""
+    if had_marker:
+        state.metadata[KNOWLEDGE_REFERENCES_METADATA_KEY] = previous
+    else:
+        state.metadata.pop(KNOWLEDGE_REFERENCES_METADATA_KEY, None)
+
+
 def _github_snapshot_from_result(result: Any) -> Dict[str, Any]:
     """Build the serialisable ``metadata["github_context"]`` snapshot."""
     evidence = list(getattr(result, "evidence", None) or [])
@@ -535,6 +577,8 @@ class IncidentOrchestrator:
         lease_ttl: int = 300,
         github_context: Optional[GitHubContextSource] = None,
         owner_user_id: Optional[str] = None,
+        knowledge_retriever=None,
+        knowledge_rag_enabled: Optional[bool] = None,
     ) -> None:
         """
         Args:
@@ -553,6 +597,16 @@ class IncidentOrchestrator:
                 orchestrator (Mission 28.1.2). Only applied when a brand-new
                 InvestigationState is created; an existing persisted state's
                 owner is never overwritten.
+            knowledge_retriever: Optional KnowledgeRetriever (or compatible
+                object exposing ``search(owner_user_id=, query=, top_k=)``)
+                for Mission 29.5.2 reference-knowledge retrieval. Retrieved
+                chunks are untrusted reference documentation — never incident
+                evidence. ``None`` disables retrieval even when the feature
+                flag is on.
+            knowledge_rag_enabled: Feature flag override. When None the
+                ``SENTINEL_KNOWLEDGE_RAG_ENABLED`` environment variable is
+                read (default off). Disabled means no embedding calls and no
+                retrieval queries.
         """
         self._llm_client = llm_client
         self.sleep_between_stages = float(sleep_between_stages)
@@ -565,6 +619,12 @@ class IncidentOrchestrator:
         self._lease_ttl = int(lease_ttl)
         self._github_context = github_context
         self._owner_user_id = owner_user_id
+        self._knowledge_retriever = knowledge_retriever
+        self._knowledge_rag_enabled = (
+            _env_knowledge_rag_enabled()
+            if knowledge_rag_enabled is None
+            else bool(knowledge_rag_enabled)
+        )
         self._result_schema = _load_result_schema()
         self.state: Optional[InvestigationState] = None
         self.last_state: Optional[InvestigationState] = None
@@ -1046,6 +1106,15 @@ class IncidentOrchestrator:
                 error="No evidence extracted from any source.",
             )
 
+        # ── Reference knowledge retrieval (Mission 29.5.2, optional) ──
+        # Runs once, after evidence collection and before hypothesis
+        # generation. The result is persisted in state.metadata so resumed
+        # investigations reuse the identical context. Disabled by default;
+        # failures degrade to no references and never affect the pipeline.
+        reference_knowledge = self._ensure_reference_knowledge(
+            state, logs_output, metrics_output, code_output
+        )
+
         # ── Stage 5: Hypothesis Engine ────────────────────────────────
         if should_run("hypotheses"):
             self._sleep()
@@ -1066,6 +1135,7 @@ class IncidentOrchestrator:
                     logs_output=logs_output,
                     metrics_output=metrics_output,
                     code_output=code_output,
+                    reference_knowledge=reference_knowledge,
                 )
                 if hyp_stage.get("status") == STATUS_SUCCEEDED:
                     if hyp_cache_path:
@@ -1172,6 +1242,13 @@ class IncidentOrchestrator:
                 pipeline_status=PIPELINE_PARTIAL,
             )
 
+        # Reuse the references retrieved before the Hypothesis stage (the
+        # stored marker makes this a no-op retrieval-wise). Needed here so a
+        # resume that skips straight to fix_proposals still gets context.
+        reference_knowledge = self._ensure_reference_knowledge(
+            state, logs_output, metrics_output, code_output
+        )
+
         # ── Stage 7: Fix Proposals ────────────────────────────────────
         if should_run("fix_proposals"):
             self._sleep()
@@ -1183,6 +1260,7 @@ class IncidentOrchestrator:
                 logs_output=logs_output,
                 metrics_output=metrics_output,
                 code_output=code_output,
+                reference_knowledge=reference_knowledge,
             )
             if fix_stage.get("status") == STATUS_REUSED:
                 state.mark_cached("fix_proposals", output=proposals_bundle)
@@ -1284,6 +1362,105 @@ class IncidentOrchestrator:
     # ------------------------------------------------------------------
     # Optional GitHub context enrichment
     # ------------------------------------------------------------------
+
+    def _ensure_reference_knowledge(
+        self,
+        state: InvestigationState,
+        logs_output: Optional[Dict[str, Any]],
+        metrics_output: Optional[Dict[str, Any]],
+        code_output: Optional[Dict[str, Any]],
+    ) -> Optional[List[Dict[str, Any]]]:
+        """Return reference-knowledge context for Hypothesis/Fix agents.
+
+        Mission 29.5.2: retrieval runs at most once per investigation. The
+        outcome — references, or a skip/unavailable marker — is persisted in
+        ``state.metadata`` so a resumed run reuses exactly the same context
+        and never retrieves a different set halfway through. Retrieved
+        chunks are untrusted reference documentation: they are never added
+        to ``state.evidence``, never receive ``EV-*`` identifiers, and are
+        never seen by deterministic verification.
+
+        Failure behaviour: any retrieval error is logged safely (exception
+        type only — never messages that could carry paths or content), an
+        optional StageSkipped event is emitted, and the investigation
+        continues with ``None``. Retrieval is never on the critical path.
+        """
+        if not self._knowledge_rag_enabled or self._knowledge_retriever is None:
+            return None
+        if not isinstance(state.metadata, dict):
+            state.metadata = {}
+        stored = state.metadata.get(KNOWLEDGE_REFERENCES_METADATA_KEY)
+        if isinstance(stored, dict):
+            refs = stored.get("references")
+            return refs if isinstance(refs, list) else None
+
+        owner = state.owner_user_id or self._owner_user_id
+        query = build_retrieval_query(
+            state.incident_id, logs_output, metrics_output, code_output
+        )
+        references: Optional[List[Dict[str, Any]]] = None
+        if not owner:
+            marker: Dict[str, Any] = {"status": "skipped", "reason": "no_owner"}
+        elif query is None:
+            marker = {"status": "skipped", "reason": "no_query"}
+        else:
+            try:
+                response = self._knowledge_retriever.search(
+                    owner_user_id=owner,
+                    query=query,
+                    top_k=DEFAULT_REFERENCE_TOP_K,
+                )
+                references = references_from_response(response)
+                marker = {
+                    "status": "ok",
+                    "query": query,
+                    "references": references,
+                }
+            except Exception as exc:  # noqa: BLE001 - RAG is optional by design
+                logger.warning(
+                    "Knowledge retrieval failed for investigation '%s' (%s); "
+                    "continuing without reference knowledge.",
+                    state.incident_id,
+                    type(exc).__name__,
+                )
+                self._emit(StageSkipped(
+                    investigation_id=state.incident_id,
+                    stage="knowledge_retrieval",
+                    reason="reference retrieval unavailable",
+                ))
+                marker = {"status": "unavailable", "reason": type(exc).__name__}
+
+        # Persist the marker so resumes reuse it. Reference content is
+        # untrusted: if persisting it trips the safety scan, degrade to a
+        # minimal unavailable marker instead of failing the investigation.
+        # Any other persistence failure — database outage, concurrency,
+        # unrelated unsafe state — is restored and re-raised unchanged.
+        had_marker = KNOWLEDGE_REFERENCES_METADATA_KEY in state.metadata
+        previous_marker = state.metadata.get(KNOWLEDGE_REFERENCES_METADATA_KEY)
+        state.metadata[KNOWLEDGE_REFERENCES_METADATA_KEY] = marker
+        try:
+            self._persist(state)
+        except Exception as exc:
+            _restore_reference_marker(state, had_marker, previous_marker)
+            if isinstance(exc, PersistenceError) and _reference_marker_unsafe(marker):
+                degraded = {
+                    "status": "unavailable",
+                    "reason": "PersistenceSafetyRejected",
+                }
+                state.metadata[KNOWLEDGE_REFERENCES_METADATA_KEY] = degraded
+                try:
+                    self._persist(state)
+                except Exception:
+                    _restore_reference_marker(state, had_marker, previous_marker)
+                    raise
+                logger.warning(
+                    "Reference knowledge rejected by persistence safety for "
+                    "investigation '%s'; continuing without reference knowledge.",
+                    state.incident_id,
+                )
+                return None
+            raise
+        return references
 
     def _enrich_code_evidence_with_github(
         self,
@@ -1424,6 +1601,7 @@ class IncidentOrchestrator:
         logs_output: Optional[Dict[str, Any]],
         metrics_output: Optional[Dict[str, Any]],
         code_output: Optional[Dict[str, Any]],
+        reference_knowledge: Optional[List[Dict[str, Any]]] = None,
     ):
         client = self._get_llm_client()
         tok_before = _get_token_usage_snapshot(client)
@@ -1435,6 +1613,7 @@ class IncidentOrchestrator:
                 logs_evidence=logs_output,
                 metrics_evidence=metrics_output,
                 code_evidence=code_output,
+                reference_knowledge=reference_knowledge,
             )
             tok_after = _get_token_usage_snapshot(client)
             delta = _calc_token_delta(tok_before, tok_after)
@@ -1493,6 +1672,7 @@ class IncidentOrchestrator:
         logs_output: Optional[Dict[str, Any]],
         metrics_output: Optional[Dict[str, Any]],
         code_output: Optional[Dict[str, Any]],
+        reference_knowledge: Optional[List[Dict[str, Any]]] = None,
     ):
         cache_path = self._stage_cache_path(incident_id, "fix_proposals")
         if cache_path:
@@ -1521,6 +1701,7 @@ class IncidentOrchestrator:
                 logs_evidence=logs_output,
                 metrics_evidence=metrics_output,
                 code_evidence=code_output,
+                reference_knowledge=reference_knowledge,
             )
             tok_after = _get_token_usage_snapshot(client)
             delta = _calc_token_delta(tok_before, tok_after)

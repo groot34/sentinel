@@ -17,10 +17,15 @@ import type {
   DisconnectConnectionResponse,
   EventHistoryResponse,
   GitHubConnection,
+  GitHubKnowledgeIngestRequest,
+  GitHubKnowledgeIngestResponse,
+  IngestKnowledgeSourceRequest,
   InvestigationDetail,
   InvestigationResult,
+  KnowledgeSourceSummary,
   ListConnectionsResponse,
   ListInvestigationsResponse,
+  ListKnowledgeSourcesResponse,
   SubmitApprovalRequest,
   SubmitApprovalResponse,
   VerifyConnectionResponse,
@@ -82,7 +87,15 @@ async function toApiError(response: Response): Promise<ApiError> {
  */
 export const UNAUTHORIZED_EVENT = "sentinel:unauthorized";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+interface RawResponse<T> {
+  data: T;
+  status: number;
+}
+
+async function requestRaw<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<RawResponse<T>> {
   let response: Response;
   try {
     // credentials: "include" attaches the HttpOnly session cookie to
@@ -102,11 +115,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw await toApiError(response);
   }
-  // 204 (e.g. POST /auth/logout) carries no body.
+  // 204 carries no body.
   if (response.status === 204) {
-    return undefined as T;
+    return { data: undefined as T, status: response.status };
   }
-  return (await response.json()) as T;
+  return { data: (await response.json()) as T, status: response.status };
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await requestRaw<T>(path, init)).data;
 }
 
 /** `GET /investigations` — every stored investigation ID. */
@@ -335,4 +352,96 @@ export async function register(
 /** `POST /auth/logout` — revoke the session and clear the cookie (204). */
 export async function logout(): Promise<void> {
   await request<void>("/auth/logout", { method: "POST" });
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Knowledge base (Mission 29.6). Owner-scoped reference documents used as
+ * RAG context — never incident evidence. No embeddings, chunk contents or
+ * credentials are ever returned by these endpoints.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export interface KnowledgeSourceListParams {
+  status?: string;
+  source_type?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** `GET /knowledge/sources` — owner-scoped, filterable, paginated. */
+export async function listKnowledgeSources(
+  params: KnowledgeSourceListParams = {},
+): Promise<ListKnowledgeSourcesResponse> {
+  const query = new URLSearchParams();
+  if (params.status) query.set("status", params.status);
+  if (params.source_type) query.set("source_type", params.source_type);
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  const suffix = query.size > 0 ? `?${query.toString()}` : "";
+  return request<ListKnowledgeSourcesResponse>(
+    `/knowledge/sources${suffix}`,
+  );
+}
+
+/** `GET /knowledge/sources/{id}` — one source summary (404 if foreign/missing). */
+export function getKnowledgeSource(
+  sourceId: string,
+): Promise<KnowledgeSourceSummary> {
+  return request<KnowledgeSourceSummary>(
+    `/knowledge/sources/${encodeURIComponent(sourceId)}`,
+  );
+}
+
+export interface IngestKnowledgeSourceResult {
+  source: KnowledgeSourceSummary;
+  /** True when the API answered 201 (new source); false for 200 refresh/no-op. */
+  created: boolean;
+}
+
+/**
+ * `POST /knowledge/sources` — ingest a local doc/runbook.
+ *
+ * The backend is idempotent: identical content is a no-op and changed
+ * content refreshes atomically. 201 means a new source was created; 200
+ * means an existing source was updated or left unchanged — the response
+ * does not distinguish those two, so callers should word it accordingly.
+ */
+export async function ingestKnowledgeSource(
+  body: IngestKnowledgeSourceRequest,
+): Promise<IngestKnowledgeSourceResult> {
+  const { data, status } = await requestRaw<KnowledgeSourceSummary>(
+    "/knowledge/sources",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  return { source: data, created: status === 201 };
+}
+
+/**
+ * `POST /knowledge/sources/github` — ingest explicit files from an existing
+ * connection. Per-file outcomes may be mixed; inspect `outcome_counts`.
+ */
+export function ingestGitHubKnowledgeSources(
+  body: GitHubKnowledgeIngestRequest,
+): Promise<GitHubKnowledgeIngestResponse> {
+  return request<GitHubKnowledgeIngestResponse>(
+    "/knowledge/sources/github",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+/** `DELETE /knowledge/sources/{id}` — owner-scoped hard delete (204). */
+export async function deleteKnowledgeSource(
+  sourceId: string,
+): Promise<void> {
+  await request<void>(
+    `/knowledge/sources/${encodeURIComponent(sourceId)}`,
+    { method: "DELETE" },
+  );
 }

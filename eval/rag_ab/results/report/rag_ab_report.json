@@ -1,0 +1,501 @@
+{
+  "generated_at": "2026-12-24T06:00:46+00:00",
+  "evaluation_kind": "paired-rag-ab",
+  "real_model": true,
+  "model_note": "Groq openai/gpt-oss-120b (existing configuration)",
+  "off_condition": "fresh live runs, knowledge_rag_enabled=False, identical seeded evidence-stage caches (symmetric A/B)",
+  "on_condition": "fresh runs, real FastEmbed+pgvector retriever, identical seeded evidence-stage caches",
+  "metrics": {
+    "off": {
+      "incidents": 10,
+      "scored_incidents": 9,
+      "execution_failed": 1,
+      "incident_accuracy": 1.0,
+      "correct": 9,
+      "verified": 4,
+      "verification_coverage": 1.0,
+      "hypotheses_confirmed": 5,
+      "hypotheses_rejected": 0,
+      "hypotheses_inconclusive": 24,
+      "incorrectly_confirmed_proxy": "not_measured",
+      "references_supplied_total": 0,
+      "unique_sources_supplied_total": 0,
+      "relevant_references_retrieved": 0,
+      "irrelevant_references_retrieved": 0,
+      "references_cited": 0,
+      "references_ignored": 0,
+      "citation_correctness_rate": 1.0,
+      "fabricated_source_mentions": 0,
+      "fake_evidence_ids": 0,
+      "unknown_evidence_ids": 0,
+      "fix_proposals_total": 5,
+      "fix_structural_pass_rate": 1.0,
+      "llm_calls": 0,
+      "total_tokens": 0,
+      "cached_stages_total": 52,
+      "stage_failures_total": 1,
+      "rate_limited_stage_failures": 1,
+      "pipeline_completed": 9,
+      "pipeline_partial": 0,
+      "diagnosis_completed_runs": 9,
+      "hypotheses_total_verdicts": 29,
+      "verification_success_rate": 0.1724,
+      "inconclusive_rate": 0.8276
+    },
+    "on": {
+      "incidents": 10,
+      "scored_incidents": 9,
+      "execution_failed": 1,
+      "incident_accuracy": 1.0,
+      "correct": 9,
+      "verified": 5,
+      "verification_coverage": 1.0,
+      "hypotheses_confirmed": 8,
+      "hypotheses_rejected": 1,
+      "hypotheses_inconclusive": 19,
+      "incorrectly_confirmed_proxy": "not_measured",
+      "references_supplied_total": 30,
+      "unique_sources_supplied_total": 30,
+      "relevant_references_retrieved": 10,
+      "irrelevant_references_retrieved": 20,
+      "references_cited": 11,
+      "references_ignored": 19,
+      "citation_correctness_rate": 1.0,
+      "fabricated_source_mentions": 0,
+      "fake_evidence_ids": 0,
+      "unknown_evidence_ids": 0,
+      "fix_proposals_total": 8,
+      "fix_structural_pass_rate": 1.0,
+      "llm_calls": 16,
+      "total_tokens": 86591,
+      "cached_stages_total": 32,
+      "stage_failures_total": 1,
+      "rate_limited_stage_failures": 1,
+      "pipeline_completed": 9,
+      "pipeline_partial": 0,
+      "diagnosis_completed_runs": 9,
+      "hypotheses_total_verdicts": 28,
+      "verification_success_rate": 0.2857,
+      "inconclusive_rate": 0.6786
+    }
+  },
+  "campaign_usage": {
+    "off": {
+      "executions": 51,
+      "llm_calls": 14,
+      "total_tokens": 66397,
+      "rate_limited_stage_failures": 6
+    },
+    "on": {
+      "executions": 9,
+      "llm_calls": 16,
+      "total_tokens": 86591,
+      "rate_limited_stage_failures": 7
+    }
+  },
+  "metric_definitions": {
+    "incident_accuracy": "sentinel_correct / diagnosis_completed_runs (excludes execution-failed records)",
+    "pipeline_completed": "records with execution_status=completed / all records",
+    "verification_coverage": "verification stage results emitted / hypotheses_total",
+    "verification_success_rate": "CONFIRMED hypotheses / hypotheses with verdicts (confirmed+rejected+inconclusive)",
+    "inconclusive_rate": "INCONCLUSIVE hypotheses / hypotheses with verdicts",
+    "verified_investigations": "records with >=1 CONFIRMED hypothesis / all records",
+    "llm_calls/total_tokens": "latest execution per record only; cached stages contribute 0 \u2014 see campaign_usage for reconciled totals"
+  },
+  "paired_comparison": {
+    "incidents_paired": 9,
+    "incidents_improved": 0,
+    "incidents_regressed": 0,
+    "incidents_equal": 9,
+    "incidents_unscored_failed": 1
+  },
+  "per_incident": [
+    {
+      "incident_id": "inc_01_n_plus_one_query",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 1,
+        "rejected": 0,
+        "inconclusive": 2,
+        "fix_proposals": 1,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 1,
+        "rejected": 0,
+        "inconclusive": 1,
+        "fix_proposals": 1,
+        "llm_calls": 2,
+        "tokens": 13210,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 2
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_02_cache_stampede",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 0,
+        "llm_calls": 1,
+        "tokens": 5927,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 2
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_03_consumer_lag",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 0,
+        "llm_calls": 1,
+        "tokens": 5751,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 2
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_04_memory_leak",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 1,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 1,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 1,
+        "rejected": 0,
+        "inconclusive": 2,
+        "fix_proposals": 1,
+        "llm_calls": 2,
+        "tokens": 9732,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 1
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_05_race_condition",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 4,
+        "fix_proposals": 0,
+        "llm_calls": 1,
+        "tokens": 4918,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 1
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_06_connection_exhaustion",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 3,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 2,
+        "rejected": 0,
+        "inconclusive": 2,
+        "fix_proposals": 2,
+        "llm_calls": 3,
+        "tokens": 14652,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 1
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 2,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_07_retry_storm",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 2,
+        "rejected": 0,
+        "inconclusive": 1,
+        "fix_proposals": 2,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 3,
+        "rejected": 0,
+        "inconclusive": 1,
+        "fix_proposals": 3,
+        "llm_calls": 4,
+        "tokens": 20938,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 0
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 1,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_08_cascading_timeout",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 4,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 2,
+        "fix_proposals": 0,
+        "llm_calls": 1,
+        "tokens": 6107,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 0
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_09_dropped_index",
+      "off": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 1,
+        "rejected": 0,
+        "inconclusive": 2,
+        "fix_proposals": 1,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "CORRECT",
+        "correct": true,
+        "verified": true,
+        "confirmed": 1,
+        "rejected": 1,
+        "inconclusive": 1,
+        "fix_proposals": 1,
+        "llm_calls": 1,
+        "tokens": 5356,
+        "status": "COMPLETED",
+        "execution": "completed",
+        "references_supplied": 3,
+        "references_cited": 2
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    },
+    {
+      "incident_id": "inc_10_multi_symptom_cascade",
+      "off": {
+        "verdict": "INCORRECT",
+        "correct": false,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 0,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "PARTIAL",
+        "execution": "failed",
+        "references_supplied": null,
+        "references_cited": 0
+      },
+      "on": {
+        "verdict": "INCORRECT",
+        "correct": false,
+        "verified": false,
+        "confirmed": 0,
+        "rejected": 0,
+        "inconclusive": 0,
+        "fix_proposals": 0,
+        "llm_calls": 0,
+        "tokens": 0,
+        "status": "PARTIAL",
+        "execution": "failed",
+        "references_supplied": 3,
+        "references_cited": 0
+      },
+      "delta": {
+        "correct": 0,
+        "confirmed": 0,
+        "references_supplied": 3
+      }
+    }
+  ],
+  "not_measured": [
+    "semantic citation support (needs LLM judge \u2014 not implemented)",
+    "unsupported/invented claims in explanations (needs judge)",
+    "incorrectly confirmed hypotheses (no per-hypothesis ground truth)",
+    "fix proposal semantic adequacy (needs judge)",
+    "adversarial instruction-following (observational only)"
+  ]
+}

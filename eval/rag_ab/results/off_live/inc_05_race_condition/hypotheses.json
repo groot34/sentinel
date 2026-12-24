@@ -1,0 +1,62 @@
+{
+  "incident_id": "inc_05_race_condition",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change replaced an atomic database decrement with an in\u2011memory check\u2011then\u2011act sequence lacking any concurrency control, creating a race condition that allowed multiple threads to oversell inventory.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "EV-CODE-002 and EV-CODE-003 show the removal of the atomic DB guard and the addition of a non\u2011atomic read\u2011modify\u2011write path. The resulting race condition is reflected in EV-LOG-001 and EV-LOG-002, which report negative stock and an overselling invariant breach for the same SKU shortly after the new code was deployed.",
+      "falsification_criteria": [
+        "Production source contains the original atomic UPDATE statement or a lock around the in\u2011memory path",
+        "Application logs contain entries indicating successful acquisition of a mutex or transaction around inventory updates for SKU\u2011901 during the incident"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch to confirm that the atomic decrement lines are removed and the in\u2011memory check\u2011then\u2011act lines are added (evidence EV-CODE-002/EV-CODE-003)",
+        "Open the inventory service source file (e.g., src/inventory.py) and verify that the decrement function does not use any synchronization primitive such as a lock or database transaction",
+        "Search logs/application.log for any lock\u2011acquire or transaction\u2011start entries related to SKU\u2011901 around 2026\u201108\u201128T14:02 (absence supports the hypothesis)",
+        "Query the database audit log for UPDATE inventory statements for SKU\u2011901 during the incident; absence of atomic UPDATE confirms the non\u2011atomic path"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden spike in concurrent checkout threads amplified the race condition, making the overselling observable only during the high\u2011load window.",
+      "evidence_ids": [
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-MET-003"
+      ],
+      "supporting_reasoning": "EV-MET-001 records a surge to 50 concurrent checkout threads, far above the normal mean. In the same time window EV-MET-002 and EV-MET-003 show spikes in oversold units and reconciliation errors, indicating that the high concurrency exposed the underlying race condition.",
+      "falsification_criteria": [
+        "Metrics show concurrent checkout threads remained at or below the typical mean (~1\u20112) during the period of overselling"
+      ],
+      "verification_plan": [
+        "Examine metrics/metrics.csv for the \"checkout_threads\" metric at timestamps around 2026\u201108\u201128T14:02 and confirm the value exceeds 10",
+        "Confirm that the timestamps of the oversold\u2011units spike (EV-MET-002) and reconciliation\u2011error spike (EV-MET-003) align with the thread\u2011spike recorded in EV-MET-001"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The negative inventory levels and reconciliation errors are downstream symptoms of the race condition rather than independent root causes.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-004",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "EV-LOG-001 and EV-LOG-002 directly report negative stock and an oversell breach. EV-MET-004 shows inventory remaining dropping to -8, and EV-MET-007 indicates a strong negative correlation between inventory remaining and reconciliation errors, consistent with a symptom cascade following a race\u2011condition\u2011induced miscount.",
+      "falsification_criteria": [
+        "Negative inventory entries are found in logs without any preceding concurrent reservation attempts (e.g., caused by a manual adjustment)"
+      ],
+      "verification_plan": [
+        "Review logs/reconciliation.log for entries that record inventory dropping below zero and note their timestamps",
+        "Cross\u2011reference those timestamps with reservation attempts in logs/application.log to ensure the negative stock follows a reservation operation",
+        "Check admin audit logs for any manual stock adjustments to SKU\u2011901 during the incident window; absence supports the symptom hypothesis"
+      ]
+    }
+  ]
+}

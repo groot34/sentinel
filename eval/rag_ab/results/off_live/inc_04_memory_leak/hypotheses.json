@@ -1,0 +1,87 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The introduction of a module\u2011level mutable dict (AUDIT_TRACE_REGISTRY) that stores the raw bytes of every uploaded file without any eviction policy caused unbounded memory growth, leading to the OOM kill.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-001",
+        "EV-LOG-003",
+        "EV-LOG-004"
+      ],
+      "supporting_reasoning": "The git diff adds a global dict and stores each upload's full byte payload in it. Service code declares the dict at module scope, a known source of memory leaks. Metrics show RSS memory spiking to ~995\u202fMB and logs record a kernel OOM event and container termination shortly after the dict was introduced, linking the code change to the symptom.",
+      "falsification_criteria": [
+        "A runtime memory snapshot shows AUDIT_TRACE_REGISTRY empty or its size remains constant while RSS memory still spikes",
+        "The number of entries in AUDIT_TRACE_REGISTRY does not correlate with the observed RSS memory increase"
+      ],
+      "verification_plan": [
+        "Inspect git_diff.patch (EV-CODE-001) to confirm addition of AUDIT_TRACE_REGISTRY",
+        "Inspect service/app.py (EV-CODE-004) to verify mutable dict declaration",
+        "Obtain a process memory snapshot artifact (e.g., memory_snapshot.txt) taken after a burst of uploads and count entries in AUDIT_TRACE_REGISTRY",
+        "Correlate entry count from the snapshot with RSS values in metrics/metrics.csv (EV-MET-001)"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "Removing the in\u2011memory BytesIO stream and the call to _extract_text eliminated incremental processing, causing each upload to retain the full payload in memory and increasing GC pressure.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-MET-003",
+        "EV-MET-002"
+      ],
+      "supporting_reasoning": "The diff deletes the creation of a BytesIO stream that previously allowed the payload to be processed and released. After the removal, metrics record a sharp rise in active uploads and a massive increase in GC pause times, indicating larger live allocations per request.",
+      "falsification_criteria": [
+        "Profiling data shows per\u2011upload memory allocation unchanged after the code removal",
+        "GC pause times remain at baseline levels despite the code change"
+      ],
+      "verification_plan": [
+        "Review git_diff.patch (EV-CODE-002) to verify removal of BytesIO and _extract_text",
+        "Compare GC pause metrics before and after the change using metrics/metrics.csv (EV-MET-002)",
+        "Analyze allocation_trace.txt (to be generated) for per\u2011upload allocation size before and after the change"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "A sudden surge in concurrent uploads doubled the workload, temporarily exhausting container memory and triggering the OOM kill.",
+      "evidence_ids": [
+        "EV-MET-003",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "Metrics show active uploads rising from ~6 to 15 at the time of the incident. Corresponding log warnings first indicate high memory usage and then a critical memory\u2011pressure error, matching the timeline of the upload spike.",
+      "falsification_criteria": [
+        "Upload count in metrics/metrics.csv remains at baseline levels during the OOM event"
+      ],
+      "verification_plan": [
+        "Extract the active\u2011upload column from metrics/metrics.csv (EV-MET-003) for timestamps 14:09\u201314:12 UTC",
+        "Cross\u2011reference those timestamps with the warning and error entries in logs/application.log (EV-LOG-001, EV-LOG-002)",
+        "Confirm that upload count was not elevated when the OOM logs appear"
+      ],
+      "causal_role": "symptom"
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "claim": "Excessive GC pause times, driven by memory fragmentation or inefficient collection, amplified memory pressure and contributed to the OOM condition.",
+      "evidence_ids": [
+        "EV-MET-002",
+        "EV-MET-005",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "GC pause spikes to 520\u202fms (vs. 4.6\u202fms baseline) coincide with RSS memory soaring to ~995\u202fMB. A strong positive correlation (r\u22480.90) between RSS and GC time suggests the collector struggled to reclaim memory, worsening the leak.",
+      "falsification_criteria": [
+        "GC pause durations remain low (<10\u202fms) throughout the incident despite high RSS memory"
+      ],
+      "verification_plan": [
+        "Plot GC pause times from metrics/metrics.csv (EV-MET-002) against RSS memory values (EV-MET-001) to reproduce the correlation reported in EV-MET-005",
+        "Inspect GC log artifact (gc.log, if available) for pause durations during the spike period",
+        "If pauses stay within baseline ranges, the hypothesis is falsified"
+      ],
+      "causal_role": "contributing_factor"
+    }
+  ]
+}

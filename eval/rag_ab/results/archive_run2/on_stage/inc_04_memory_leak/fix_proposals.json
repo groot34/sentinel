@@ -1,0 +1,65 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_04_memory_leak",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Remove the global AUDIT_TRACE_REGISTRY and stop storing raw upload bytes to eliminate unbounded memory growth.",
+      "rationale": "The confirmed root cause is the module\u2011level AUDIT_TRACE_REGISTRY dict that retains every uploaded file's raw bytes, causing the process heap to expand until OOM. By eliminating the dict and the storage operation, memory usage will remain bounded and the OOM condition will be prevented.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Delete the global AUDIT_TRACE_REGISTRY and replace process_upload implementation with a stateless version that only returns the byte length.",
+          "before": "    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n\n    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n        return len(file_bytes)",
+          "after": "    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        return len(file_bytes)"
+        },
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Replace clear_registry implementation with a no\u2011op since the registry is removed.",
+          "before": "    def clear_registry(self):\n        self.AUDIT_TRACE_REGISTRY.clear()",
+          "after": "    def clear_registry(self):\n        pass  # Registry removed; method retained for compatibility"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n-\n-    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n-        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n-        return len(file_bytes)\n+    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n+        return len(file_bytes)\n@@\n-    def clear_registry(self):\n-        self.AUDIT_TRACE_REGISTRY.clear()\n+    def clear_registry(self):\n+        pass  # Registry removed; method retained for compatibility\n",
+      "expected_effect": "Memory RSS will stabilize below the container limit, eliminating OOM kills and reducing GC pause times.",
+      "risks": [
+        "Removal of the registry may break any external components that relied on audit trace data being retained",
+        "The clear_registry method becomes a no\u2011op, which could mask future misuse if the registry is reintroduced"
+      ],
+      "validation_plan": [
+        "Deploy the change to a staging environment and simulate a high volume of uploads",
+        "Monitor process RSS and GC pause metrics to confirm they remain stable and below the container threshold",
+        "Run existing unit/integration tests for DocumentProcessor to ensure process_upload still returns correct lengths",
+        "Verify that calling clear_registry no longer raises AttributeError"
+      ],
+      "rollback_plan": "Revert service/app.py to the original version using version control or the stored backup, restoring the AUDIT_TRACE_REGISTRY definition and its usage in process_upload and clear_registry.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-002"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

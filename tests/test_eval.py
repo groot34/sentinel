@@ -361,3 +361,65 @@ def test_evaluation_does_not_modify_incident_data(tmp_path, mock_llm_client):
     after_files = set(inc_dir.rglob("*"))
 
     assert before_files == after_files, "Incident directory was modified during evaluation!"
+
+
+def test_evaluator_normalises_typographic_hyphens():
+    """LLM output often uses U+2011 non-breaking hyphens; literal keyword
+    matching must not fail on glyph choice."""
+    evaluator = CorrectnessEvaluator()
+    verdict, _ = evaluator.evaluate_diagnosis(
+        "inc_05_race_condition",
+        "non\u2011atomic check\u2011then\u2011act race condition",
+    )
+    assert verdict == "CORRECT"
+
+
+def test_root_cause_prefers_confirmed_root_cause_role():
+    """A confirmed downstream-symptom hypothesis must not automatically
+    become 'the root cause' when a confirmed root_cause-role hypothesis
+    exists (WP4 inc_10 regression guard)."""
+    from eval.run_sentinel_eval import _extract_sentinel_root_cause
+
+    orch = {
+        "stages": {
+            "hypotheses": {"output": {"hypotheses": [
+                {"hypothesis_id": "HYP-001",
+                 "claim": "connection pool leaked connections",
+                 "causal_role": "symptom"},
+                {"hypothesis_id": "HYP-002",
+                 "claim": "dropped composite index caused table scans",
+                 "causal_role": "root_cause"},
+            ]}},
+            "verification": {"output": {"results": [
+                {"hypothesis_id": "HYP-001", "verdict": "CONFIRMED",
+                 "confidence": 0.9},
+                {"hypothesis_id": "HYP-002", "verdict": "CONFIRMED",
+                 "confidence": 0.6},
+            ]}},
+        }
+    }
+    assert _extract_sentinel_root_cause(orch) == (
+        "dropped composite index caused table scans"
+    )
+
+
+def test_root_cause_falls_back_without_role_labels():
+    """Historical investigations carry no causal_role — behaviour must be
+    unchanged (highest-confidence CONFIRMED wins)."""
+    from eval.run_sentinel_eval import _extract_sentinel_root_cause
+
+    orch = {
+        "stages": {
+            "hypotheses": {"output": {"hypotheses": [
+                {"hypothesis_id": "HYP-001", "claim": "symptom claim"},
+                {"hypothesis_id": "HYP-002", "claim": "root claim"},
+            ]}},
+            "verification": {"output": {"results": [
+                {"hypothesis_id": "HYP-001", "verdict": "CONFIRMED",
+                 "confidence": 0.9},
+                {"hypothesis_id": "HYP-002", "verdict": "CONFIRMED",
+                 "confidence": 0.6},
+            ]}},
+        }
+    }
+    assert _extract_sentinel_root_cause(orch) == "symptom claim"

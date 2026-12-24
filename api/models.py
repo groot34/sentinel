@@ -12,6 +12,8 @@ import re
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from core.domain.knowledge import _validate_metadata
+
 _SAFE_ID_REGEX = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$")
 
 #: GitHub-token-shaped values that must never be accepted from a client. The
@@ -588,6 +590,14 @@ class HypothesisResultResponse(BaseModel):
     supporting_reasoning: Optional[str] = None
     falsification_criteria: List[str] = Field(default_factory=list)
     verification_plan: List[str] = Field(default_factory=list)
+    #: LLM-generated causal classification projected verbatim after
+    #: validation: ``root_cause`` | ``contributing_factor`` | ``symptom`` |
+    #: ``unlabeled``. This is a hypothesis-level label, never a verification
+    #: result — ``verdict`` remains the only confirmed-status signal.
+    causal_role: str = "unlabeled"
+    #: URIs of knowledge-base references the hypothesis cited as advisory
+    #: context. These are never incident evidence and carry no EV-* ids.
+    knowledge_references: List[str] = Field(default_factory=list)
 
 
 class VerificationCheckResponse(BaseModel):
@@ -607,6 +617,11 @@ class VerificationCheckResponse(BaseModel):
     #: marks the evidence-grounding fallback: such a PASS only confirms the
     #: referenced evidence exists and can never, alone, confirm a hypothesis.
     discriminating: Optional[bool] = None
+    #: Sanitised check code/query text (Mission 30.4). Present only when the
+    #: persisted verification record carries it; secrets redacted, bounded.
+    check_code_or_query: Optional[str] = None
+    #: Sanitised execution output (Mission 30.4). Line breaks preserved.
+    execution_output: Optional[str] = None
 
 
 class VerificationResultResponse(BaseModel):
@@ -657,6 +672,121 @@ class ProposalResultResponse(BaseModel):
     human_approval_notice: Optional[str] = None
 
 
+class ExplanationHypothesisResponse(BaseModel):
+    """One hypothesis inside an explanation certainty group.
+
+    ``verdict`` is the deterministic verification outcome (CONFIRMED /
+    REJECTED / INCONCLUSIVE, or None when the hypothesis was never
+    verified); ``causal_role`` is the LLM-generated label and is never
+    treated as proof.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    hypothesis_id: str
+    claim: str
+    causal_role: str = "unlabeled"
+    verdict: Optional[str] = None
+    confidence: Optional[float] = None
+    evidence_ids: List[str] = Field(default_factory=list)
+    supporting_reasoning: Optional[str] = None
+    verification_reasoning: Optional[str] = None
+
+
+class UnresolvedQuestionResponse(BaseModel):
+    """One deterministic open question derived from investigation state.
+
+    ``kind`` is one of ``inconclusive_verification``,
+    ``missing_verification``, ``missing_evidence`` or ``stage_incomplete``.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str
+    hypothesis_id: Optional[str] = None
+    stage: Optional[str] = None
+    detail: Optional[str] = None
+    evidence_ids: List[str] = Field(default_factory=list)
+
+
+class InvestigationExplanationResponse(BaseModel):
+    """Deterministic explanation/certainty projection (Mission 30).
+
+    Computed at read time from persisted state — no LLM involvement.
+    ``root_cause`` is only populated when the shared selection resolves to
+    a CONFIRMED hypothesis; fallback candidates are never promoted.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    root_cause: Optional[ExplanationHypothesisResponse] = None
+    confirmed_findings: List[ExplanationHypothesisResponse] = Field(default_factory=list)
+    likely_causes: List[ExplanationHypothesisResponse] = Field(default_factory=list)
+    contributing_factors: List[ExplanationHypothesisResponse] = Field(default_factory=list)
+    symptoms: List[ExplanationHypothesisResponse] = Field(default_factory=list)
+    rejected: List[ExplanationHypothesisResponse] = Field(default_factory=list)
+    unresolved_questions: List[UnresolvedQuestionResponse] = Field(default_factory=list)
+
+
+class KnowledgeReferenceResponse(BaseModel):
+    """Allowlisted projection of one retrieved knowledge reference.
+
+    Contextual background documentation — explicitly NOT incident
+    evidence: no EV-* identifier, never a verification input.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    uri: Optional[str] = None
+    source_id: Optional[str] = None
+    chunk_id: Optional[str] = None
+    source_type: Optional[str] = None
+    content: Optional[str] = None
+    rank: Optional[float] = None
+    rrf_score: Optional[float] = None
+    heading_path: Optional[List[str]] = None
+    start_line: Optional[int] = None
+    end_line: Optional[int] = None
+    repo_full_name: Optional[str] = None
+    commit_sha: Optional[str] = None
+    path: Optional[str] = None
+    requested_ref: Optional[str] = None
+    blob_url: Optional[str] = None
+    connection_id: Optional[str] = None
+    file_sha: Optional[str] = None
+
+
+class KnowledgeReferencesResponse(BaseModel):
+    """Knowledge references retrieved for an investigation, if any.
+
+    ``status`` mirrors the persisted retrieval marker: ``ok`` (references
+    present), ``skipped``/``unavailable`` (retrieval did not run or
+    failed), or ``none`` (RAG disabled / no marker — the normal case while
+    ``SENTINEL_KNOWLEDGE_RAG_ENABLED=false``).
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = "none"
+    reason: Optional[str] = None
+    references: List[KnowledgeReferenceResponse] = Field(default_factory=list)
+
+
+class ProposalRelationshipResponse(BaseModel):
+    """Deterministic advisory relationship between two fix proposals.
+
+    ``classification`` is ``conflict`` (strong evidence of incompatible
+    recommendations), ``possible_conflict`` (meaningful overlap needing
+    engineer review) or ``related`` (shared context only — never proof of
+    compatibility). Advisory only: nothing here merges, ranks, blocks or
+    applies proposals.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    relationship_id: str
+    proposal_ids: List[str] = Field(default_factory=list)
+    classification: str
+    reasons: List[str] = Field(default_factory=list)
+    affected_files: List[str] = Field(default_factory=list)
+    affected_parameters: List[str] = Field(default_factory=list)
+    human_review_required: bool = False
+
+
 class InvestigationResultResponse(BaseModel):
     """Allowlisted response for GET /investigations/{id}/result.
 
@@ -675,6 +805,12 @@ class InvestigationResultResponse(BaseModel):
     evidence: List[EvidenceResultResponse] = Field(default_factory=list)
     verification: List[VerificationResultResponse] = Field(default_factory=list)
     proposals: List[ProposalResultResponse] = Field(default_factory=list)
+    #: Deterministic explanation/certainty projection (Mission 30.1).
+    explanation: Optional[InvestigationExplanationResponse] = None
+    #: Contextual knowledge references — background only, never evidence.
+    knowledge_references: Optional[KnowledgeReferencesResponse] = None
+    #: Deterministic proposal conflict/relationship projection (Mission 30.3).
+    proposal_relationships: List[ProposalRelationshipResponse] = Field(default_factory=list)
     #: GitHub retrieval context, present only when the investigation used a
     #: GitHub connection.
     github_context: Optional[GitHubContextResponse] = None
@@ -1089,6 +1225,261 @@ class AuthMeResponse(BaseModel):
 
     user: AuthUserResponse
     session: AuthSessionInfoResponse
+
+
+class KnowledgeSearchRequest(BaseModel):
+    """Request schema for POST /knowledge/search.
+
+    Carries only the query text and result limit. No owner identifier field
+    exists — the searching user is always the authenticated principal, and
+    ``extra="forbid"`` rejects any attempt to supply one (or a credential).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(
+        ..., min_length=1, max_length=4000,
+        description="Free-text search query over the caller's knowledge base",
+    )
+    top_k: int = Field(
+        default=5, ge=1, le=20,
+        description="Maximum number of fused hits to return (1-20)",
+    )
+
+    @field_validator("query")
+    @classmethod
+    def validate_query(cls, v: str) -> str:
+        if not isinstance(v, str):
+            raise ValueError("query must be a string")
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("query cannot be empty or whitespace-only")
+        return stripped
+
+    @field_validator("top_k", mode="before")
+    @classmethod
+    def validate_top_k(cls, v: Any) -> Any:
+        if isinstance(v, bool):
+            raise ValueError("top_k must be an integer")
+        return v
+
+
+#: Metadata keys a client may never supply on local ingestion: the
+#: ingestion-generated block, GitHub provenance fields and credential
+#: references are all written server-side only.
+_KNOWLEDGE_INGEST_RESERVED_METADATA_KEYS = frozenset({
+    "ingestion",
+    "credential_ref",
+    "connection_id",
+    "repo_full_name",
+    "commit_sha",
+    "requested_ref",
+    "blob_url",
+    "path",
+    "file_sha",
+})
+
+
+class IngestKnowledgeSourceRequest(BaseModel):
+    """Request schema for POST /knowledge/sources.
+
+    Accepts a local ``doc`` or ``runbook`` document for owner-scoped
+    ingestion. No owner identifier, source ID, content hash, embedding or
+    provenance field exists — ``extra="forbid"`` rejects any attempt to
+    supply one, and reserved metadata keys are rejected so callers cannot
+    forge ingestion provenance.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_type: str = Field(
+        ..., description="Knowledge source type: 'doc' or 'runbook'",
+    )
+    uri: str = Field(
+        ..., min_length=1, max_length=512,
+        description="Caller-chosen source URI (canonicalised server-side)",
+    )
+    content: str = Field(
+        ..., min_length=1, max_length=1_048_576,
+        description="UTF-8 document text (bounded by the 1 MiB input limit)",
+    )
+    metadata: Optional[Dict[str, Any]] = None
+
+    @field_validator("source_type")
+    @classmethod
+    def validate_source_type(cls, v: str) -> str:
+        if v not in ("doc", "runbook"):
+            raise ValueError("source_type must be 'doc' or 'runbook'")
+        return v
+
+    @field_validator("uri")
+    @classmethod
+    def validate_uri(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("uri cannot be empty or whitespace-only")
+        return stripped
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, v: str) -> str:
+        if not isinstance(v, str):
+            raise ValueError("content must be a string")
+        if not v.strip():
+            raise ValueError("content cannot be empty or whitespace-only")
+        return v
+
+    @field_validator("metadata")
+    @classmethod
+    def validate_metadata(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if v is None:
+            return None
+        if not isinstance(v, dict):
+            raise ValueError("metadata must be an object")
+        # Reuses the domain rules: JSON-compatible values only, bounded size.
+        _validate_metadata(v)
+        reserved = _KNOWLEDGE_INGEST_RESERVED_METADATA_KEYS & set(v.keys())
+        if reserved:
+            raise ValueError(
+                "metadata contains reserved keys: "
+                + ", ".join(sorted(reserved))
+            )
+        return v
+
+
+class GitHubKnowledgeIngestRequest(BaseModel):
+    """Request schema for POST /knowledge/sources/github.
+
+    Selects an existing owner-scoped GitHub connection, a ref and an
+    explicit list of repository-relative file paths. No owner ID,
+    repository name, commit SHA, token or provenance field exists —
+    ``extra="forbid"`` rejects any attempt to supply one. Path safety is
+    enforced again by the ingestion service before any network access.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    connection_id: str = Field(
+        ..., min_length=1, max_length=200,
+        description="ID of the caller's existing GitHub connection",
+    )
+    ref: str = Field(
+        ..., min_length=1, max_length=MAX_GITHUB_REF_LENGTH,
+        description="Git ref to pin (resolved to one commit SHA per batch)",
+    )
+    paths: List[str] = Field(
+        ..., min_length=1, max_length=20,
+        description="Explicit repository-relative file paths (max 20)",
+    )
+
+    @field_validator("connection_id", "ref")
+    @classmethod
+    def validate_nonblank(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("value cannot be empty or whitespace-only")
+        return stripped
+
+    @field_validator("paths")
+    @classmethod
+    def validate_paths(cls, v: List[str]) -> List[str]:
+        if not isinstance(v, list):
+            raise ValueError("paths must be a list of strings")
+        cleaned: List[str] = []
+        seen = set()
+        for p in v:
+            if not isinstance(p, str) or not p.strip():
+                raise ValueError("each path must be a non-empty string")
+            candidate = p.strip()
+            if len(candidate) > 1024:
+                raise ValueError("path exceeds 1024 characters")
+            if candidate in seen:
+                raise ValueError("paths must not contain duplicates")
+            seen.add(candidate)
+            cleaned.append(candidate)
+        return cleaned
+
+
+class GitHubIngestedFileResponse(BaseModel):
+    """Per-file outcome of a GitHub knowledge ingestion batch."""
+
+    path: str
+    outcome: str
+    source_id: Optional[str] = None
+    content_hash: Optional[str] = None
+    detail: Optional[str] = None
+    source: Optional["KnowledgeSourceSummaryResponse"] = None
+
+
+class GitHubKnowledgeIngestResponse(BaseModel):
+    """Aggregate result of POST /knowledge/sources/github.
+
+    ``owner``/``repo`` are the GitHub repository coordinates resolved from
+    the stored connection — never client input. ``outcome_counts`` makes
+    partial batches explicit; ``files`` carries each path's outcome.
+    """
+
+    connection_id: str
+    owner: str
+    repo: str
+    requested_ref: str
+    commit_sha: str
+    files: List[GitHubIngestedFileResponse]
+    outcome_counts: Dict[str, int]
+
+
+class KnowledgeSourceIngestionInfo(BaseModel):
+    """Allowlisted ingestion-provenance fields from source metadata.
+
+    Only scalar pipeline facts are projected — never arbitrary user metadata.
+    """
+
+    normalised_chars: Optional[int] = None
+    chunk_count: Optional[int] = None
+    chunker_version: Optional[str] = None
+    embedding_provider: Optional[str] = None
+    embedding_model: Optional[str] = None
+
+
+class KnowledgeSourceProvenance(BaseModel):
+    """Approved GitHub provenance fields for ``github_doc`` sources.
+
+    ``credential_ref`` and every other metadata key are deliberately absent.
+    """
+
+    repo_full_name: Optional[str] = None
+    commit_sha: Optional[str] = None
+    requested_ref: Optional[str] = None
+    path: Optional[str] = None
+    blob_url: Optional[str] = None
+    file_sha: Optional[str] = None
+
+
+class KnowledgeSourceSummaryResponse(BaseModel):
+    """One knowledge source as exposed by the source-management API.
+
+    Contains no chunk contents, no embeddings and no raw metadata blob.
+    """
+
+    source_id: str
+    source_type: str
+    uri: str
+    status: str
+    content_hash: str
+    chunk_count: int
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+    ingestion: Optional[KnowledgeSourceIngestionInfo] = None
+    provenance: Optional[KnowledgeSourceProvenance] = None
+
+
+class ListKnowledgeSourcesResponse(BaseModel):
+    """Paginated owner-scoped knowledge source listing."""
+
+    items: List[KnowledgeSourceSummaryResponse]
+    total: int
+    limit: int
+    offset: int
 
 
 def _format_sse_event(

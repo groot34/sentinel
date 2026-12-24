@@ -136,4 +136,79 @@ describe("HypothesisCard", () => {
     expect(screen.getAllByText("evidence grounding")).toHaveLength(1);
     expect(screen.getAllByText("PASS")).toHaveLength(2);
   });
+
+  /* ── Mission 30.4: execution detail ───────────────────────────────── */
+
+  it("renders sanitised execution detail inside an expandable section", async () => {
+    const user = userEvent.setup();
+    render(
+      <HypothesisCard
+        outcome={makeOutcome({
+          verification: makeVerification({
+            checks: [
+              {
+                check_id: "CHK-001",
+                description: "TTL invariant holds",
+                result: "PASS",
+                reference: "service/app.py:42",
+                detail: null,
+                evidence_ids: ["EV-LOG-001"],
+                check_type: "code_invariant",
+                discriminating: true,
+                check_code_or_query: "assert cache_ttl == 3600",
+                execution_output: "SELECT count(*) FROM sessions;\nrows=0",
+              },
+            ],
+          }),
+        })}
+        onFocusEvidence={vi.fn()}
+      />,
+    );
+
+    // Collapsed by default; content present in the DOM but hidden.
+    const details = document.querySelector("details.checks__execution");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(screen.getByText("assert cache_ttl == 3600")).toBeInTheDocument();
+    expect(screen.getByText(/SELECT count\(\*\)/)).toBeInTheDocument();
+
+    await user.click(screen.getByText("Execution detail"));
+    expect(details).toHaveAttribute("open");
+  });
+
+  it("omits the execution-detail section when no detail was persisted", () => {
+    render(<HypothesisCard outcome={makeOutcome()} onFocusEvidence={vi.fn()} />);
+    expect(
+      document.querySelector("details.checks__execution"),
+    ).toBeNull();
+  });
+
+  it("renders execution output as text, never as HTML", () => {
+    render(
+      <HypothesisCard
+        outcome={makeOutcome({
+          verification: makeVerification({
+            checks: [
+              {
+                check_id: "CHK-001",
+                description: "x",
+                result: "PASS",
+                reference: null,
+                detail: null,
+                evidence_ids: [],
+                check_code_or_query: null,
+                execution_output: "<img src=x onerror=alert(1)>",
+              },
+            ],
+          }),
+        })}
+        onFocusEvidence={vi.fn()}
+      />,
+    );
+    // Rendered as a text node inside <pre> — no element is created.
+    expect(document.querySelector("details.checks__execution img")).toBeNull();
+    expect(
+      screen.getByText("<img src=x onerror=alert(1)>"),
+    ).toBeInTheDocument();
+  });
 });

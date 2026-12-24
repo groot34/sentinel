@@ -19,12 +19,10 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-import jsonschema
 
 from agents.fix_tools import (
     HUMAN_APPROVAL_NOTICE,
     ProposalValidationError,
-    load_approval_schema,
     validate_approval_record_schema,
 )
 
@@ -39,6 +37,24 @@ _AFFIRMATIVE = frozenset({"y", "yes"})
 
 def _utc_now() -> str:
     return datetime.now(tz=timezone.utc).isoformat()
+
+
+def _pprint(*args: Any, **kwargs: Any) -> None:
+    """``print`` that survives consoles unable to encode the text.
+
+    LLM-generated proposal fields may contain Unicode (e.g. non-breaking
+    hyphens, emoji) that raises ``UnicodeEncodeError`` on legacy Windows
+    consoles (cp1252). Fall back to the stream's encoding with unencodable
+    characters replaced rather than crashing the approval stage.
+    """
+    try:
+        print(*args, **kwargs)
+    except UnicodeEncodeError:
+        stream = kwargs.get("file") or sys.stdout
+        encoding = getattr(stream, "encoding", None) or "utf-8"
+        text = " ".join(str(a) for a in args)
+        safe = text.encode(encoding, errors="replace").decode(encoding, errors="replace")
+        print(safe, file=stream)
 
 
 def _is_interactive() -> bool:
@@ -130,7 +146,7 @@ class ApprovalGate:
             answer = self._prompt_for_decision(proposal_id)
         else:
             # Non-interactive: default REJECTED
-            print(
+            _pprint(
                 f"\n[ApprovalGate] Non-interactive mode detected. "
                 f"Proposal {proposal_id} automatically REJECTED.",
                 file=sys.stderr,
@@ -201,41 +217,41 @@ class ApprovalGate:
         changes = proposal.get("changes") or []
         risks = proposal.get("risks") or []
 
-        print("\n" + "=" * 70)
-        print(f"  FIX PROPOSAL: {pid}")
-        print(f"  Hypothesis:   {hid}")
-        print(f"  Incident:     {proposal.get('incident_id', '?')}")
-        print("=" * 70)
-        print(f"\nSummary:\n  {summary}")
-        print(f"\nRationale:\n  {rationale}")
-        print(f"\nEvidence IDs: {ev_ids}")
+        _pprint("\n" + "=" * 70)
+        _pprint(f"  FIX PROPOSAL: {pid}")
+        _pprint(f"  Hypothesis:   {hid}")
+        _pprint(f"  Incident:     {proposal.get('incident_id', '?')}")
+        _pprint("=" * 70)
+        _pprint(f"\nSummary:\n  {summary}")
+        _pprint(f"\nRationale:\n  {rationale}")
+        _pprint(f"\nEvidence IDs: {ev_ids}")
         if changes:
-            print(f"\nProposed changes ({len(changes)}):")
+            _pprint(f"\nProposed changes ({len(changes)}):")
             for ch in changes:
                 f = ch.get("file", "?")
                 desc = ch.get("description", "")
                 sl = ch.get("start_line")
                 el = ch.get("end_line")
                 loc = f" (lines {sl}–{el})" if sl and el else ""
-                print(f"  [{f}{loc}] {desc}")
+                _pprint(f"  [{f}{loc}] {desc}")
         if risks:
-            print("\nRisks:")
+            _pprint("\nRisks:")
             for r in risks:
-                print(f"  ⚠  {r}")
+                _pprint(f"  ⚠  {r}")
         val_plan = proposal.get("validation_plan") or []
         if val_plan:
-            print("\nValidation plan:")
+            _pprint("\nValidation plan:")
             for i, step in enumerate(val_plan, 1):
-                print(f"  {i}. {step}")
-        print(f"\nRollback plan:\n  {proposal.get('rollback_plan', '')}")
+                _pprint(f"  {i}. {step}")
+        _pprint(f"\nRollback plan:\n  {proposal.get('rollback_plan', '')}")
         patch = proposal.get("patch", "")
         if patch and patch.strip():
             preview = patch.strip()[:600]
-            print(f"\nPatch preview (PROPOSED — not applied):\n{preview}")
+            _pprint(f"\nPatch preview (PROPOSED — not applied):\n{preview}")
             if len(patch.strip()) > 600:
-                print("  ... [patch truncated for display]")
-        print(f"\n⚠  {HUMAN_APPROVAL_NOTICE}")
-        print("=" * 70)
+                _pprint("  ... [patch truncated for display]")
+        _pprint(f"\n⚠  {HUMAN_APPROVAL_NOTICE}")
+        _pprint("=" * 70)
 
     def _prompt_for_decision(self, proposal_id: str) -> str:
         """Read a line from stdin. Handles EOF gracefully."""
@@ -260,9 +276,9 @@ class ApprovalGate:
 
     def _print_decision(self, proposal_id: str, status: str) -> None:
         marker = "✅ APPROVED" if status == STATE_APPROVED else "❌ REJECTED"
-        print(f"\n  Decision for {proposal_id}: {marker}")
+        _pprint(f"\n  Decision for {proposal_id}: {marker}")
         if status == STATE_APPROVED:
-            print(
+            _pprint(
                 "  ⚠  IMPORTANT: Approval records the human decision ONLY.\n"
                 "     The patch has NOT been applied. No files were modified.\n"
                 "     No git commits were made."

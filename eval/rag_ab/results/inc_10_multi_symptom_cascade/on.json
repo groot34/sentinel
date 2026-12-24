@@ -1,0 +1,654 @@
+{
+  "incident_id": "inc_10_multi_symptom_cascade",
+  "condition": "on",
+  "sentinel_verdict": "INCORRECT",
+  "sentinel_correct": false,
+  "sentinel_verified": false,
+  "sentinel_confirmed_hypotheses": 0,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 0,
+  "sentinel_fix_proposals": 0,
+  "sentinel_llm_calls": 0,
+  "sentinel_tokens": 0,
+  "sentinel_status": "PARTIAL",
+  "_orchestrator_result": {
+    "incident_id": "inc_10_multi_symptom_cascade",
+    "pipeline_status": "PARTIAL",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_10_multi_symptom_cascade",
+          "agent": "logs_agent",
+          "summary": "Multiple warnings and errors observed between 14:04 and 14:07, including transient disk pressure, query latency spikes, client retries, DB connection\u2011pool saturation, health\u2011check timeouts, gateway timeouts and pod termination, indicating escalating resource pressure and cascading failures.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:30Z ERROR [ledger-service] [db-pool] Connection pool saturated: 15/15 connections held by long-running sequential scans",
+              "interpretation": "DB connection pool fully utilized by long\u2011running scans, showing resource contention."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [ledger-service] GET /api/v1/health 500 INTERNAL_SERVER_ERROR - Healthcheck failed to acquire DB connection within 500ms",
+              "interpretation": "Health endpoint could not obtain a DB connection quickly, reflecting pool pressure."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:11",
+              "timestamp": "2026-08-28T14:06:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:30Z FATAL [k8s] Readiness probe failed 3 consecutive times. Kubernetes killing pod ledger-service-67b8d-x9q42",
+              "interpretation": "Kubernetes marked the pod unready and terminated it after repeated probe failures."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:12",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:00Z ERROR [ingress] 502 BAD_GATEWAY: No live upstream backend pods available for ledger-service",
+              "interpretation": "Ingress reported no healthy backend pods, likely a consequence of the pod termination."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:04:45Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:45Z WARN [ledger-service] [db] Query 'SELECT * FROM ledger_entries WHERE account_id = ? ORDER BY entry_date DESC' query time jumped to 1850ms (Seq Scan on 5M rows)",
+              "interpretation": "Database query latency spiked, indicating heavy scanning workload."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [ledger-service] [client] Balance check timeout after 1000ms -> triggering automatic retry attempt 1",
+              "interpretation": "Client observed a timeout and initiated the first retry."
+            },
+            {
+              "evidence_id": "EV-LOG-007",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [ledger-service] [client] Balance check timeout after 1000ms -> triggering automatic retry attempt 2",
+              "interpretation": "A second retry was triggered shortly after the first, showing repeated timeouts."
+            },
+            {
+              "evidence_id": "EV-LOG-008",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:15Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:15Z WARN [ledger-service] [k8s-autoscaler] Worker node 4 reported transient disk pressure event - distractor",
+              "interpretation": "Node reported transient disk pressure, a potential I/O stress indicator."
+            },
+            {
+              "evidence_id": "EV-LOG-009",
+              "source": "logs",
+              "reference": "logs/application.log:10",
+              "timestamp": "2026-08-28T14:06:15Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:15Z ERROR [ledger-service] GET /api/v1/accounts/10293/balance 504 GATEWAY_TIMEOUT",
+              "interpretation": "Client request timed out, likely due to underlying DB latency or pool saturation."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_10_multi_symptom_cascade",
+          "agent": "metrics_agent",
+          "summary": "Several metrics exhibit simultaneous extreme deviations at 2026-08-28T14:07:00Z, including query latency, client retries, error rate, and pod readiness failures, with a preceding rise in active DB connections. The error rate surpasses the 90% threshold and shows a large period change. High positive correlations among these metrics indicate they moved together during the observed window.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "ledger_query_duration_ms",
+              "value": 10000.0,
+              "type": "spike",
+              "interpretation": "ledger_query_duration_ms spiked to 10000\u202fms, far above its baseline mean of ~3.5\u202fms."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "client_retries_sec",
+              "value": 120.0,
+              "type": "spike",
+              "interpretation": "client_retries_sec jumped to 120\u202fseconds, a dramatic increase from a baseline of 0\u202fs."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "error_rate_pct",
+              "value": 100.0,
+              "type": "spike",
+              "interpretation": "error_rate_pct spiked to 100\u202f%, indicating total failures during the sample."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "metric": "active_db_conns",
+              "value": 15.0,
+              "type": "spike",
+              "interpretation": "active_db_conns rose to 15, well above its baseline mean of ~2.3 connections."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "pod_readiness_failures",
+              "value": 5.0,
+              "type": "spike",
+              "interpretation": "pod_readiness_failures increased to 5 failures, whereas the baseline is 0."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "error_rate_pct",
+              "value": 100.0,
+              "type": "threshold",
+              "interpretation": "error_rate_pct reached 100\u202f%, exceeding the defined 90\u202f% threshold."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "error_rate_pct",
+              "value": 100.0,
+              "type": "period_change",
+              "interpretation": "error_rate_pct shifted from a baseline mean of 0\u202f% to an average of 47\u202f% in the period, a delta of 47\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:07:00Z",
+              "metric": "pod_readiness_failures~error_rate_pct",
+              "value": 0.997117889419821,
+              "type": "correlation",
+              "interpretation": "pod readiness failures and error rate are almost perfectly positively correlated (Pearson r\u22480.997) over the 7\u2011sample window."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_10_multi_symptom_cascade",
+          "agent": "code_agent",
+          "summary": "Observed a connection\u2011acquire method that increments active connections without a guaranteed release, and a migration change that adds a comment before a DROP INDEX statement without altering the actual SQL command.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "code",
+              "reference": "service/app.py:9-13",
+              "type": "suspicious_pattern",
+              "excerpt": "    def acquire(self):\n        if self.active_conns >= self.max_conns:\n            raise TimeoutError(\"DB Pool Full\")\n        self.active_conns += 1\n        return self",
+              "interpretation": "The acquire method raises an error when the pool is full and increments active_conns, but there is no explicit release path shown, which may affect connection lifecycle."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-DROP INDEX IF EXISTS idx_ledger_account_entry_date;",
+              "interpretation": "The original migration line that drops the index was removed in the diff, indicating a change to the migration script."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+-- Dropped index on ledger_entries table\n+DROP INDEX IF EXISTS idx_ledger_account_entry_date;",
+              "interpretation": "A comment line was added before the DROP INDEX statement; the SQL command itself remains unchanged."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "changed_config",
+              "excerpt": "-DROP INDEX IF EXISTS idx_ledger_account_entry_date;\n+-- Dropped index on ledger_entries table\n+DROP INDEX IF EXISTS idx_ledger_account_entry_date;",
+              "interpretation": "The migration file was edited to include a descriptive comment, which does not modify the operational effect of the DROP INDEX command."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_10_multi_symptom_cascade",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:30Z ERROR [ledger-service] [db-pool] Connection pool saturated: 15/15 connections held by long-running sequential scans",
+              "interpretation": "DB connection pool fully utilized by long\u2011running scans, showing resource contention."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [ledger-service] GET /api/v1/health 500 INTERNAL_SERVER_ERROR - Healthcheck failed to acquire DB connection within 500ms",
+              "interpretation": "Health endpoint could not obtain a DB connection quickly, reflecting pool pressure."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:11",
+              "timestamp": "2026-08-28T14:06:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:30Z FATAL [k8s] Readiness probe failed 3 consecutive times. Kubernetes killing pod ledger-service-67b8d-x9q42",
+              "interpretation": "Kubernetes marked the pod unready and terminated it after repeated probe failures."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:12",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:00Z ERROR [ingress] 502 BAD_GATEWAY: No live upstream backend pods available for ledger-service",
+              "interpretation": "Ingress reported no healthy backend pods, likely a consequence of the pod termination."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:04:45Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:45Z WARN [ledger-service] [db] Query 'SELECT * FROM ledger_entries WHERE account_id = ? ORDER BY entry_date DESC' query time jumped to 1850ms (Seq Scan on 5M rows)",
+              "interpretation": "Database query latency spiked, indicating heavy scanning workload."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [ledger-service] [client] Balance check timeout after 1000ms -> triggering automatic retry attempt 1",
+              "interpretation": "Client observed a timeout and initiated the first retry."
+            },
+            {
+              "evidence_id": "EV-LOG-007",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [ledger-service] [client] Balance check timeout after 1000ms -> triggering automatic retry attempt 2",
+              "interpretation": "A second retry was triggered shortly after the first, showing repeated timeouts."
+            },
+            {
+              "evidence_id": "EV-LOG-008",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:15Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:15Z WARN [ledger-service] [k8s-autoscaler] Worker node 4 reported transient disk pressure event - distractor",
+              "interpretation": "Node reported transient disk pressure, a potential I/O stress indicator."
+            },
+            {
+              "evidence_id": "EV-LOG-009",
+              "source": "logs",
+              "reference": "logs/application.log:10",
+              "timestamp": "2026-08-28T14:06:15Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:15Z ERROR [ledger-service] GET /api/v1/accounts/10293/balance 504 GATEWAY_TIMEOUT",
+              "interpretation": "Client request timed out, likely due to underlying DB latency or pool saturation."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "ledger_query_duration_ms",
+              "value": 10000.0,
+              "type": "spike",
+              "interpretation": "ledger_query_duration_ms spiked to 10000\u202fms, far above its baseline mean of ~3.5\u202fms."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "client_retries_sec",
+              "value": 120.0,
+              "type": "spike",
+              "interpretation": "client_retries_sec jumped to 120\u202fseconds, a dramatic increase from a baseline of 0\u202fs."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "error_rate_pct",
+              "value": 100.0,
+              "type": "spike",
+              "interpretation": "error_rate_pct spiked to 100\u202f%, indicating total failures during the sample."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "metric": "active_db_conns",
+              "value": 15.0,
+              "type": "spike",
+              "interpretation": "active_db_conns rose to 15, well above its baseline mean of ~2.3 connections."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "pod_readiness_failures",
+              "value": 5.0,
+              "type": "spike",
+              "interpretation": "pod_readiness_failures increased to 5 failures, whereas the baseline is 0."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "error_rate_pct",
+              "value": 100.0,
+              "type": "threshold",
+              "interpretation": "error_rate_pct reached 100\u202f%, exceeding the defined 90\u202f% threshold."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "error_rate_pct",
+              "value": 100.0,
+              "type": "period_change",
+              "interpretation": "error_rate_pct shifted from a baseline mean of 0\u202f% to an average of 47\u202f% in the period, a delta of 47\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:07:00Z",
+              "metric": "pod_readiness_failures~error_rate_pct",
+              "value": 0.997117889419821,
+              "type": "correlation",
+              "interpretation": "pod readiness failures and error rate are almost perfectly positively correlated (Pearson r\u22480.997) over the 7\u2011sample window."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "code",
+              "reference": "service/app.py:9-13",
+              "type": "suspicious_pattern",
+              "excerpt": "    def acquire(self):\n        if self.active_conns >= self.max_conns:\n            raise TimeoutError(\"DB Pool Full\")\n        self.active_conns += 1\n        return self",
+              "interpretation": "The acquire method raises an error when the pool is full and increments active_conns, but there is no explicit release path shown, which may affect connection lifecycle."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-DROP INDEX IF EXISTS idx_ledger_account_entry_date;",
+              "interpretation": "The original migration line that drops the index was removed in the diff, indicating a change to the migration script."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+-- Dropped index on ledger_entries table\n+DROP INDEX IF EXISTS idx_ledger_account_entry_date;",
+              "interpretation": "A comment line was added before the DROP INDEX statement; the SQL command itself remains unchanged."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "changed_config",
+              "excerpt": "-DROP INDEX IF EXISTS idx_ledger_account_entry_date;\n+-- Dropped index on ledger_entries table\n+DROP INDEX IF EXISTS idx_ledger_account_entry_date;",
+              "interpretation": "The migration file was edited to include a descriptive comment, which does not modify the operational effect of the DROP INDEX command."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-007",
+            "EV-LOG-008",
+            "EV-LOG-009",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007",
+            "EV-MET-008"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "FAILED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "error": "LLMRateLimitError: Groq API rate limit exceeded after 3 attempts: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m16kp04teaesa8aw30r059za` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198517, Requested 3541. Please try again in 14m49.056s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+      },
+      "verification": {
+        "status": "SKIPPED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "error": "Hypothesis stage failed; cannot verify."
+      },
+      "fix_proposals": {
+        "status": "SKIPPED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "approvals": {
+        "status": "SKIPPED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 0,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 0,
+      "proposals_generated": 0,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 12.422,
+  "sentinel_hypotheses_total": 0,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_10_multi_symptom_cascade Multiple warnings and errors observed between 14:04 and 14:07, including transient disk pressure, query latency spikes, client retries, DB connection\u2011pool saturation, health\u2011check timeouts, gateway timeouts and pod termination, indicating escalating resource pressure and cascading failures. 2026-08-28T14:05:30Z ERROR [ledger-service] [db-pool] Connection pool saturated: 15/15 connections held by long-running sequential scans DB connection pool fully utilized by long\u2011running scans, showing resource contention. 2026-08-28T14:06:00Z ERROR [ledger-service] GET /api/v1/health 500 INTERNAL_SERVER_ERROR - Healthcheck failed to acquire DB connection within 500ms Health endpoint could not obtain a DB connection quickly, reflecting pool pressure. 2026-08-28T14:06:30Z FATAL [k8s] Readiness probe failed 3 consecutive times. Kubernetes killing pod ledger-service-67b8d-x9q42 Kubernetes marked the pod unready and terminated it after repeated probe failures. Several metrics exhibit simultaneous extreme deviations at 2026-08-28T14:07:00Z, including query latency, client retries, error rate, and pod readiness failures, with a preceding rise in active DB connecti",
+    "references_supplied": 3,
+    "unique_sources_supplied": 3,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 2,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_78fe9813cb674bfeae281b8c6de4765d",
+        "chunk_id": "kchk_39a595e8be1640a9bf1a170fdc6f19df",
+        "source_type": "runbook",
+        "uri": "runbooks/postgres-connection-pool.md",
+        "content": "# PostgreSQL Connection Pool Runbook Symptom: 'connection pool exhausted' errors, request timeouts, rising wait-queue depth while DB CPU is moderate. Causes: connections leaked on exception paths (missing release/close in finally or context manager), undersized pool for concurrency, or long-held transactions. Remediation: ensure every checkout has a guaranteed release (try/finally or context manager); audit exception paths raised between acquire and release. Right-size pool = (cores * 2) + spindle count as a starting point, then tune. Detection: track pool checked-out vs idle counts and wait time; leaked connections show checked-out count pinned at max while active queries are few.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "PostgreSQL Connection Pool Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_f49cea3886a94b78b592577c3a0451a5",
+        "chunk_id": "kchk_e6d52c391e144b45a37a3c4b208c92e4",
+        "source_type": "runbook",
+        "uri": "runbooks/redis-cache-stampede.md",
+        "content": "# Redis Cache Stampede Runbook Symptom: periodic latency spikes and database connection saturation coinciding with cache expiry. Cause: hot keys with short TTLs expiring simultaneously; every worker misses and queries the database at once (thundering herd). Remediation: add jitter to TTLs, use request coalescing/single-flight locks, or serve stale while revalidating. Avoid setting very short TTLs on hot aggregate keys without a stampede guard. Detection: correlate cache miss rate spikes with downstream DB load; a stampede shows near-simultaneous misses across workers.",
+        "rank": 2,
+        "rrf_score": 0.03128054740957967,
+        "heading_path": [
+          "Redis Cache Stampede Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_da9b1abe12014eaeb657938750e4c9d0",
+        "chunk_id": "kchk_daf1236751d444dca139b030f7229d44",
+        "source_type": "runbook",
+        "uri": "runbooks/circuit-breaker-pattern.md",
+        "content": "# Circuit Breaker Pattern Runbook Symptom: a slow or failing dependency causes worker threads to block until the whole service exhausts its thread pool; unrelated endpoints degrade. Cause: unbounded or very long timeouts on downstream calls with no failure isolation. Threads pile up waiting on the slow dependency. Remediation: wrap downstream calls in a circuit breaker (closed/open/half-open) with a strict timeout budget; fail fast when the breaker is open. Size timeouts so the worst-case call cannot starve the worker pool. Detection: thread/connection pool saturation correlated with one dependency's latency; a breaker prevents pool exhaustion by rejecting calls early.",
+        "rank": 3,
+        "rrf_score": 0.030776515151515152,
+        "heading_path": [
+          "Circuit Breaker Pattern Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "cached_stages": [
+    "logs",
+    "metrics",
+    "code"
+  ],
+  "failed_stages": {
+    "hypotheses": "LLMRateLimitError: Groq API rate limit exceeded after 3 attempts: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m16kp04teaesa8aw30r059za` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198517, Requested 3541. Please try again in 14m49.056s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+  },
+  "rate_limited_stage_failures": 1,
+  "_sentinel_root_cause": "",
+  "_sentinel_verdict_explanation": "No root-cause claim could be extracted.",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 3,
+    "unique_sources_supplied": 3,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  },
+  "execution_status": "failed"
+}

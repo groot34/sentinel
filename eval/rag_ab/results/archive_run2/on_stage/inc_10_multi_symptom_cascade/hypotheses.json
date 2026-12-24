@@ -1,0 +1,69 @@
+{
+  "incident_id": "inc_10_multi_symptom_cascade",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "A connection leak in the ledger-service code prevents DB connections from being released, causing the connection pool to exhaust and cascade failures.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-004",
+        "EV-CODE-001"
+      ],
+      "supporting_reasoning": "Logs show the pool saturated (15/15) and health\u2011check requests failing to acquire a connection. Metrics record active connections at the maximum. The acquire() implementation increments active_conns but no corresponding release path is evident, indicating leaked connections.",
+      "falsification_criteria": [
+        "Active connection count drops below the pool maximum after fixing the release logic",
+        "Logs subsequently show release events and no \"DB Pool Full\" errors"
+      ],
+      "verification_plan": [
+        "Instrument the connection pool to log each release operation",
+        "Deploy a patched version of acquire() that guarantees a release in a finally block",
+        "Run a sustained load test and record EV-MET-004 (active_db_conns)",
+        "Confirm that error_rate_pct (EV-MET-003) returns to baseline"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The removal of the index on ledger_entries caused sequential scans, dramatically increasing query latency and holding DB connections for long periods, which exhausted the pool.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-MET-001",
+        "EV-LOG-001",
+        "EV-CODE-002"
+      ],
+      "supporting_reasoning": "A warning log reports a query taking 1850\u202fms with a sequential scan on 5\u202fM rows. Metrics show query duration spiking to 10\u202fs. The same period shows the pool saturated. The git diff indicates a change to the migration that drops the index, suggesting the index may no longer exist.",
+      "falsification_criteria": [
+        "EXPLAIN on the problematic query shows an index scan after the index is recreated",
+        "Re\u2011creating the index eliminates the latency spike and reduces active connections"
+      ],
+      "verification_plan": [
+        "Inspect the database schema for idx_ledger_account_entry_date",
+        "Run EXPLAIN ANALYZE on the SELECT query to verify the plan",
+        "If the index is missing, create it and re\u2011run the query under load",
+        "Measure EV-MET-001 (ledger_query_duration_ms) and EV-MET-004 (active_db_conns) for improvement"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "Client\u2011side retry storms amplified the DB load: timeouts triggered rapid successive retries, which added load, further increasing latency and causing more timeouts in a feedback loop.",
+      "evidence_ids": [
+        "EV-LOG-006",
+        "EV-LOG-007",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-001"
+      ],
+      "supporting_reasoning": "Warnings show two consecutive retry attempts after a balance\u2011check timeout. Metrics record client_retries_sec jumping to 120\u202fs and error_rate_pct reaching 100\u202f%. The same window shows query latency spiking to 10\u202fs, indicating that retries contributed additional load to an already stressed DB.",
+      "falsification_criteria": [
+        "Disabling or lengthening the client timeout eliminates the retry bursts while query latency remains unchanged",
+        "Error_rate_pct returns to baseline without a change in DB query patterns"
+      ],
+      "verification_plan": [
+        "Increase the client timeout threshold to prevent immediate retries",
+        "Deploy the configuration change and monitor EV-MET-002 (client_retries_sec) and EV-MET-003 (error_rate_pct)",
+        "Run a controlled load test to confirm that reduced retries lower DB connection usage (EV-MET-004)",
+        "Validate that the health\u2011check endpoint (EV-LOG-002) succeeds after the change"
+      ]
+    }
+  ]
+}

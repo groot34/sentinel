@@ -323,6 +323,8 @@ class TestSchemaVerificationUnit:
             ("github_integrations",),
             ("users",),
             ("auth_sessions",),
+            ("knowledge_sources",),
+            ("knowledge_chunks",),
         ]
         # 2. get_applied_versions
         applied = [("001_initial_schema",), ("002_outbox_schema",)]
@@ -360,6 +362,16 @@ class TestSchemaVerificationUnit:
         # 15. auth_sessions indexes
         sess_idxs = [(idx,) for idx in EXPECTED_TABLES["auth_sessions"]["indexes"]]
 
+        # 16. knowledge_sources columns
+        ksrc_cols = [(col,) for col in EXPECTED_TABLES["knowledge_sources"]["columns"]]
+        # 17. knowledge_sources indexes
+        ksrc_idxs = [(idx,) for idx in EXPECTED_TABLES["knowledge_sources"]["indexes"]]
+
+        # 18. knowledge_chunks columns
+        kchk_cols = [(col,) for col in EXPECTED_TABLES["knowledge_chunks"]["columns"]]
+        # 19. knowledge_chunks indexes
+        kchk_idxs = [(idx,) for idx in EXPECTED_TABLES["knowledge_chunks"]["indexes"]]
+
         mock_cur.fetchall.side_effect = [
             tables,
             applied,
@@ -376,6 +388,10 @@ class TestSchemaVerificationUnit:
             user_idxs,
             sess_cols,
             sess_idxs,
+            ksrc_cols,
+            ksrc_idxs,
+            kchk_cols,
+            kchk_idxs,
         ]
 
         report = verify_schema(mock_conn, raise_on_error=True)

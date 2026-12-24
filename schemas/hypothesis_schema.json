@@ -55,7 +55,17 @@
             "type": "array",
             "minItems": 1,
             "items": {"type": "string"},
-            "description": "Ordered list of concrete verification steps to test the hypothesis."
+            "description": "Ordered list of concrete verification steps to test the hypothesis. Each step must name a concrete incident artifact to inspect (source file, metric, log pattern, git_diff/migration, or supplied evidence ID) and the observable that would confirm or falsify the claim."
+          },
+          "causal_role": {
+            "type": "string",
+            "enum": ["root_cause", "contributing_factor", "symptom"],
+            "description": "Optional. Whether this hypothesis claims the upstream root cause, a contributing mechanism, or a downstream symptom. Verification confirms the mechanism only; causal role is a hypothesis-level label, not a verification result."
+          },
+          "knowledge_references": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Optional. URIs of supplied reference-knowledge documents that informed this hypothesis. Must be a subset of the references actually supplied; citations are context metadata, never incident evidence."
           }
         },
         "additionalProperties": false

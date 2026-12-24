@@ -1,0 +1,820 @@
+{
+  "incident_id": "inc_08_cascading_timeout",
+  "condition": "off",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": false,
+  "sentinel_confirmed_hypotheses": 0,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 4,
+  "sentinel_fix_proposals": 0,
+  "sentinel_llm_calls": 0,
+  "sentinel_tokens": 0,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_08_cascading_timeout",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "agent": "logs_agent",
+          "summary": "Log lines show a rapid degradation of the external tax service latency, causing the checkout service thread pool to saturate, upstream gateway 504 responses, and ultimately 503 Server Busy rejections. A recent deployment introduced a 60\u202fs default timeout for the tax provider.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:00Z ERROR [checkout-service] Thread starvation: Incoming checkout requests rejected with 503 Server Busy",
+              "interpretation": "Indicates that all worker threads are blocked, leading to request rejections."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:06:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:30Z ERROR [checkout-service] Upstream API gateway returned 504 GATEWAY_TIMEOUT on /api/v1/checkout",
+              "interpretation": "Shows a downstream timeout from the API gateway, likely caused by delayed upstream calls."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:06:00Z WARN [checkout-service] Worker thread pool saturation: 30/30 threads blocked waiting on tax service response",
+              "interpretation": "Thread pool fully occupied waiting for the tax service, a bottleneck point."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [checkout-service] External tax service latency degraded to 25,000ms",
+              "interpretation": "Tax service response time spiked to 25\u202fs, far exceeding normal latency."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:3",
+              "timestamp": "2026-08-28T14:04:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:04:00Z INFO [checkout-service] Deploy commit 9a0b1c: Integrated external tax calculation provider with 60s default timeout",
+              "interpretation": "Deployment introduced a new tax provider with a 60\u202fs timeout setting."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:25Z",
+              "type": "context",
+              "excerpt": "2026-08-28T14:04:25Z INFO [checkout-service] [tls] Ingress TLS cert check completed (valid for 89 days) - distractor",
+              "interpretation": "TLS check unrelated to the observed performance issue."
+            },
+            {
+              "evidence_id": "EV-LOG-007",
+              "source": "logs",
+              "reference": "logs/application.log:2",
+              "timestamp": "2026-08-28T14:02:00Z",
+              "type": "context",
+              "excerpt": "2026-08-28T14:02:00Z INFO [checkout-service] Average checkout response time: 65ms",
+              "interpretation": "Baseline response time before the latency degradation began."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "agent": "metrics_agent",
+          "summary": "Multiple metrics show extreme spikes and strong positive relationships during the 14:00\u201114:08 window: external tax latency and checkout latency both jumped to 30\u202f000\u202fms, gateway 504 error rate rose to 92\u202f%, and blocked worker threads increased to 30. Correlation analysis reveals very high Pearson r values (>0.9) linking these metrics, indicating they moved together in this period.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "external_tax_latency_ms",
+              "value": 30000.0,
+              "type": "spike",
+              "interpretation": "Latency for external tax service spiked to 30\u202f000\u202fms, far above the baseline mean of 46.5\u202fms (z\u224819969)."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "p95_checkout_latency_ms",
+              "value": 30000.0,
+              "type": "spike",
+              "interpretation": "95th\u2011percentile checkout latency spiked to 30\u202f000\u202fms, orders of magnitude above the typical 66.5\u202fms baseline (z\u224819956)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_504_pct",
+              "value": 92.0,
+              "type": "spike",
+              "interpretation": "Gateway 504 error percentage surged to 92\u202f%, whereas baseline is essentially 0\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_504_pct",
+              "value": 92.0,
+              "type": "threshold",
+              "interpretation": "Error rate exceeds the defined alert threshold of 90\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "blocked_worker_threads",
+              "value": 30.0,
+              "type": "spike",
+              "interpretation": "Count of blocked worker threads rose to 30, well above the baseline mean of 2."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_504_pct",
+              "value": 92.0,
+              "type": "period_change",
+              "interpretation": "Gateway 504% shifted from a baseline mean of 0\u202f% to a period mean of 41.25\u202f%, a delta of 41.25\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "blocked_worker_threads~p95_checkout_latency_ms",
+              "value": 0.9918607924458439,
+              "type": "correlation",
+              "interpretation": "Very strong positive correlation (r\u22480.99) between blocked threads and checkout latency over the 8\u2011minute window."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "external_tax_latency_ms~blocked_worker_threads",
+              "value": 0.9725449695631029,
+              "type": "correlation",
+              "interpretation": "High correlation (r\u22480.97) linking external tax latency with blocked worker threads."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "p95_checkout_latency_ms~gateway_504_pct",
+              "value": 0.9456398265289149,
+              "type": "correlation",
+              "interpretation": "Strong correlation (r\u22480.95) between checkout latency spikes and gateway 504 error rate."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "agent": "code_agent",
+          "summary": "The changes increase the service timeout from 2 seconds to 60 seconds, disable the circuit\u2011breaker comment, and propagate the longer timeout to configuration and another module, indicating a shift to a much slower failure\u2011handling policy.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    # Raised timeout, circuit breaker disabled\n+    TIMEOUT_SECONDS = 60.0",
+              "interpretation": "Added code raises the timeout constant to 60.0 seconds and notes that the circuit breaker is now disabled."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-    # Circuit breaker enabled, fast timeout\n-    TIMEOUT_SECONDS = 2.0",
+              "interpretation": "Removed code shows the previous fast timeout of 2.0 seconds and an enabled circuit breaker."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "config",
+              "reference": "docker-compose.yml:8",
+              "type": "suspicious_pattern",
+              "excerpt": "      - TAX_SERVICE_TIMEOUT=60",
+              "interpretation": "Docker\u2011compose sets the TAX_SERVICE_TIMEOUT environment variable to 60 seconds, matching the new code constant."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:12",
+              "type": "suspicious_pattern",
+              "excerpt": "    TIMEOUT_SECONDS = 60.0",
+              "interpretation": "Another module defines TIMEOUT_SECONDS as 60.0, reinforcing the longer timeout across the codebase."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:07:00Z ERROR [checkout-service] Thread starvation: Incoming checkout requests rejected with 503 Server Busy",
+              "interpretation": "Indicates that all worker threads are blocked, leading to request rejections."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:06:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:30Z ERROR [checkout-service] Upstream API gateway returned 504 GATEWAY_TIMEOUT on /api/v1/checkout",
+              "interpretation": "Shows a downstream timeout from the API gateway, likely caused by delayed upstream calls."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:06:00Z WARN [checkout-service] Worker thread pool saturation: 30/30 threads blocked waiting on tax service response",
+              "interpretation": "Thread pool fully occupied waiting for the tax service, a bottleneck point."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [checkout-service] External tax service latency degraded to 25,000ms",
+              "interpretation": "Tax service response time spiked to 25\u202fs, far exceeding normal latency."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:3",
+              "timestamp": "2026-08-28T14:04:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:04:00Z INFO [checkout-service] Deploy commit 9a0b1c: Integrated external tax calculation provider with 60s default timeout",
+              "interpretation": "Deployment introduced a new tax provider with a 60\u202fs timeout setting."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:25Z",
+              "type": "context",
+              "excerpt": "2026-08-28T14:04:25Z INFO [checkout-service] [tls] Ingress TLS cert check completed (valid for 89 days) - distractor",
+              "interpretation": "TLS check unrelated to the observed performance issue."
+            },
+            {
+              "evidence_id": "EV-LOG-007",
+              "source": "logs",
+              "reference": "logs/application.log:2",
+              "timestamp": "2026-08-28T14:02:00Z",
+              "type": "context",
+              "excerpt": "2026-08-28T14:02:00Z INFO [checkout-service] Average checkout response time: 65ms",
+              "interpretation": "Baseline response time before the latency degradation began."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "external_tax_latency_ms",
+              "value": 30000.0,
+              "type": "spike",
+              "interpretation": "Latency for external tax service spiked to 30\u202f000\u202fms, far above the baseline mean of 46.5\u202fms (z\u224819969)."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "p95_checkout_latency_ms",
+              "value": 30000.0,
+              "type": "spike",
+              "interpretation": "95th\u2011percentile checkout latency spiked to 30\u202f000\u202fms, orders of magnitude above the typical 66.5\u202fms baseline (z\u224819956)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_504_pct",
+              "value": 92.0,
+              "type": "spike",
+              "interpretation": "Gateway 504 error percentage surged to 92\u202f%, whereas baseline is essentially 0\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_504_pct",
+              "value": 92.0,
+              "type": "threshold",
+              "interpretation": "Error rate exceeds the defined alert threshold of 90\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "blocked_worker_threads",
+              "value": 30.0,
+              "type": "spike",
+              "interpretation": "Count of blocked worker threads rose to 30, well above the baseline mean of 2."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_504_pct",
+              "value": 92.0,
+              "type": "period_change",
+              "interpretation": "Gateway 504% shifted from a baseline mean of 0\u202f% to a period mean of 41.25\u202f%, a delta of 41.25\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "blocked_worker_threads~p95_checkout_latency_ms",
+              "value": 0.9918607924458439,
+              "type": "correlation",
+              "interpretation": "Very strong positive correlation (r\u22480.99) between blocked threads and checkout latency over the 8\u2011minute window."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "external_tax_latency_ms~blocked_worker_threads",
+              "value": 0.9725449695631029,
+              "type": "correlation",
+              "interpretation": "High correlation (r\u22480.97) linking external tax latency with blocked worker threads."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "p95_checkout_latency_ms~gateway_504_pct",
+              "value": 0.9456398265289149,
+              "type": "correlation",
+              "interpretation": "Strong correlation (r\u22480.95) between checkout latency spikes and gateway 504 error rate."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    # Raised timeout, circuit breaker disabled\n+    TIMEOUT_SECONDS = 60.0",
+              "interpretation": "Added code raises the timeout constant to 60.0 seconds and notes that the circuit breaker is now disabled."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-    # Circuit breaker enabled, fast timeout\n-    TIMEOUT_SECONDS = 2.0",
+              "interpretation": "Removed code shows the previous fast timeout of 2.0 seconds and an enabled circuit breaker."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "config",
+              "reference": "docker-compose.yml:8",
+              "type": "suspicious_pattern",
+              "excerpt": "      - TAX_SERVICE_TIMEOUT=60",
+              "interpretation": "Docker\u2011compose sets the TAX_SERVICE_TIMEOUT environment variable to 60 seconds, matching the new code constant."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:12",
+              "type": "suspicious_pattern",
+              "excerpt": "    TIMEOUT_SECONDS = 60.0",
+              "interpretation": "Another module defines TIMEOUT_SECONDS as 60.0, reinforcing the longer timeout across the codebase."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-007",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007",
+            "EV-MET-008",
+            "EV-MET-009"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "The deployment introduced a 60\u202fs TAX_SERVICE_TIMEOUT and disabled the circuit breaker, causing long waits on the tax service and resulting in thread\u2011pool saturation and cascading 503/504 errors.",
+              "evidence_ids": [
+                "EV-LOG-005",
+                "EV-CODE-001",
+                "EV-CODE-002",
+                "EV-CODE-003",
+                "EV-CODE-004"
+              ],
+              "supporting_reasoning": "Log EV-LOG-005 records the deployment of commit 9a0b1c that added a 60\u202fs timeout. EV-CODE-001 shows the code change raising TIMEOUT_SECONDS to 60.0 and disabling the circuit breaker; EV-CODE-002 confirms the previous fast 2\u202fs timeout and enabled breaker were removed. EV-CODE-003 and EV-CODE-004 reinforce that the 60\u202fs timeout is propagated through configuration and another module. The longer timeout allows requests to the tax service to block worker threads for up to a minute, which matches the observed thread\u2011pool saturation (EV-LOG-003, EV-MET-005) and downstream 503/504 errors.",
+              "falsification_criteria": [
+                "Runtime configuration shows TAX_SERVICE_TIMEOUT < 60\u202fs during the incident",
+                "Git history shows TIMEOUT_SECONDS remained 2.0\u202fs or circuit breaker stayed enabled",
+                "Tax service latency spike predates the deployment timestamp"
+              ],
+              "verification_plan": [
+                "Inspect git_diff.patch for commit 9a0b1c and confirm TIMEOUT_SECONDS = 60.0 and circuit breaker disabled (EV-CODE-001)",
+                "Read docker-compose.yml to verify TAX_SERVICE_TIMEOUT=60 (EV-CODE-003)",
+                "Check application.log for any later log entry that overrides TIMEOUT_SECONDS after 14:04:00",
+                "Compare timestamps: deployment log (14:04:00) vs first tax\u2011service latency spike (EV-LOG-004 at 14:05:00) and thread\u2011pool saturation (EV-LOG-003 at 14:06:00)",
+                "Query metrics/metrics.csv to ensure tax\u2011service latency spike starts after the deployment"
+              ],
+              "causal_role": "root_cause"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "An external tax service latency spike to ~25\u201130\u202fs independently caused worker threads to block, leading to thread\u2011pool saturation and the observed 503/504 cascade.",
+              "evidence_ids": [
+                "EV-LOG-004",
+                "EV-MET-001",
+                "EV-MET-008",
+                "EV-LOG-003"
+              ],
+              "supporting_reasoning": "EV-LOG-004 reports tax service latency degrading to 25\u202f000\u202fms. EV-MET-001 quantifies a 30\u202f000\u202fms latency spike. EV-MET-008 shows a very strong correlation (r\u22480.97) between external tax latency and blocked worker threads. EV-LOG-003 documents that all 30 threads were blocked waiting on the tax service, directly linking the latency spike to thread starvation.",
+              "falsification_criteria": [
+                "Metrics show tax service latency remained within normal range (<500\u202fms) during the incident",
+                "Correlation between tax latency and blocked threads disappears when examined at finer granularity"
+              ],
+              "verification_plan": [
+                "Extract tax\u2011service latency series from metrics/metrics.csv and plot values from 14:00 to 14:10 to confirm spike to ~30\u202f000\u202fms",
+                "Cross\u2011reference timestamps of latency spike with thread\u2011pool saturation log entry (EV-LOG-003 at 14:06:00)",
+                "Validate EV-MET-008 correlation by recomputing correlation on the same time window",
+                "Check external tax service monitoring (if available) for latency reports matching the spike"
+              ],
+              "causal_role": "contributing_factor"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "A misconfiguration or overload of the API gateway caused a surge in 504\u202fGATEWAY_TIMEOUT responses, which propagated back as blocked threads and 503 errors in the checkout service.",
+              "evidence_ids": [
+                "EV-LOG-002",
+                "EV-MET-003",
+                "EV-MET-004",
+                "EV-MET-009"
+              ],
+              "supporting_reasoning": "EV-LOG-002 records a 504 timeout from the upstream API gateway. EV-MET-003 shows the 504 error percentage spiking to 92\u202f%. EV-MET-004 indicates the error rate exceeded the alert threshold. EV-MET-009 reports a strong correlation (r\u22480.95) between checkout latency spikes and the gateway 504 error rate, suggesting the gateway issue contributed to the cascade.",
+              "falsification_criteria": [
+                "Gateway 504 error rate remains below alert threshold throughout the incident",
+                "504 errors appear only after thread\u2011pool saturation has already begun"
+              ],
+              "verification_plan": [
+                "Query metrics/metrics.csv for the 504 error percentage time series and confirm whether the surge precedes or follows the thread\u2011pool saturation timestamp (14:06:00)",
+                "Examine gateway logs (if accessible) for timestamps of 504 responses relative to checkout\u2011service logs",
+                "Validate the correlation reported in EV-MET-009 by recomputing it on the incident window"
+              ],
+              "causal_role": "contributing_factor"
+            },
+            {
+              "hypothesis_id": "HYP-004",
+              "claim": "Thread\u2011pool starvation and the resulting 503 Server Busy responses are downstream symptoms of upstream latency and error spikes, not the primary cause of the incident.",
+              "evidence_ids": [
+                "EV-LOG-001",
+                "EV-LOG-003",
+                "EV-MET-005",
+                "EV-MET-007"
+              ],
+              "supporting_reasoning": "EV-LOG-001 reports thread starvation and 503 responses. EV-LOG-003 shows the worker thread pool fully saturated. EV-MET-005 records the blocked thread count rising to 30. EV-MET-007 demonstrates a very strong positive correlation (r\u22480.99) between blocked threads and checkout latency, indicating that thread starvation follows upstream performance degradation.",
+              "falsification_criteria": [
+                "Thread\u2011pool saturation occurs without any upstream latency or error spikes (e.g., tax latency or gateway 504)"
+              ],
+              "verification_plan": [
+                "Align timestamps of blocked thread count (EV-MET-005) with upstream metrics: tax latency (EV-MET-001) and gateway 504 rate (EV-MET-003) to verify causality direction",
+                "Inspect application.log for the first occurrence of thread\u2011pool saturation (EV-LOG-003) and compare to first upstream warning (EV-LOG-004)",
+                "Confirm that removing the blocked\u2011thread symptom (e.g., by increasing pool size) does not eliminate the upstream latency spikes"
+              ],
+              "causal_role": "symptom"
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "verification": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-005",
+                    "EV-CODE-001",
+                    "EV-CODE-002",
+                    "EV-CODE-003",
+                    "EV-CODE-004"
+                  ],
+                  "reference": "logs/application.log:3; git_diff.patch:hunk 1; git_diff.patch:hunk 1; service/app.py:12",
+                  "detail": "4 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-004",
+                    "EV-MET-001",
+                    "EV-MET-008",
+                    "EV-LOG-003"
+                  ],
+                  "reference": "logs/application.log:5; metrics/metrics.csv:row 7; metrics/metrics.csv; logs/application.log:6",
+                  "detail": "4 of 4 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "No candidate metric spikes could be ordered.",
+                  "result": "INCONCLUSIVE",
+                  "evidence": [
+                    "EV-LOG-004",
+                    "EV-MET-001",
+                    "EV-MET-008",
+                    "EV-LOG-003"
+                  ],
+                  "reference": null,
+                  "detail": null,
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "No candidate metric spikes could be ordered.",
+                  "result": "INCONCLUSIVE",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-MET-003",
+                    "EV-MET-004",
+                    "EV-MET-009"
+                  ],
+                  "reference": null,
+                  "detail": null,
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-MET-003",
+                    "EV-MET-004",
+                    "EV-MET-009"
+                  ],
+                  "reference": "logs/application.log:7; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7; metrics/metrics.csv",
+                  "detail": "4 of 4 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-004",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-001",
+                    "EV-LOG-003",
+                    "EV-MET-005",
+                    "EV-MET-007"
+                  ],
+                  "reference": "logs/application.log:8; logs/application.log:6; metrics/metrics.csv:row 6; metrics/metrics.csv",
+                  "detail": "4 of 4 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "proposals": [],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-004",
+              "verdict": "INCONCLUSIVE"
+            }
+          ],
+          "message": "No CONFIRMED hypotheses found. No fix proposals generated."
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_08_cascading_timeout",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 0,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 4,
+      "proposals_generated": 0,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 12.031,
+  "sentinel_hypotheses_total": 4,
+  "rag": {
+    "enabled": false,
+    "mode": "fresh_live",
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "structural_no_references": true
+  },
+  "cached_stages": [
+    "logs",
+    "metrics",
+    "code",
+    "hypotheses",
+    "verification"
+  ],
+  "failed_stages": {},
+  "rate_limited_stage_failures": 0,
+  "_sentinel_root_cause": "The deployment introduced a 60\u202fs TAX_SERVICE_TIMEOUT and disabled the circuit breaker, causing long waits on the tax service and resulting in thread\u2011pool saturation and cascading 503/504 errors.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 0,
+    "unique_sources_supplied": 0,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  },
+  "execution_status": "completed"
+}

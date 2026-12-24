@@ -1,0 +1,99 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_07_retry_storm",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Revert retry configuration to limit retries to 2 with a 0.5\u2011second backoff.",
+      "rationale": "The aggressive configuration (MAX_RETRIES=10 and BACKOFF_BASE_SECONDS=0.0) removed any delay between attempts, causing a rapid retry storm that overloaded the downstream payment gateway. Restoring the original limits re\u2011introduces back\u2011off and caps the number of attempts, preventing the stampede while still allowing a couple of retries for transient failures.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Restore original retry limits and back\u2011off in PaymentClient.",
+          "before": "    MAX_RETRIES = 10\n    BACKOFF_BASE_SECONDS = 0.0",
+          "after": "    MAX_RETRIES = 2\n    BACKOFF_BASE_SECONDS = 0.5  # Restores original backoff"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-    MAX_RETRIES = 10\n-    BACKOFF_BASE_SECONDS = 0.0\n+    MAX_RETRIES = 2\n+    BACKOFF_BASE_SECONDS = 0.5  # Restores original backoff\n",
+      "expected_effect": "Outbound request volume returns to baseline levels, eliminating the retry\u2011induced spike and reducing 429/503 error rates.",
+      "risks": [
+        "Reduced tolerance for transient downstream failures may increase the number of failed charges if the service remains unavailable for longer than the reduced retry window."
+      ],
+      "validation_plan": [
+        "Run the payment client against a mock gateway that returns HTTP\u202f503 for the first three calls and 200 thereafter.",
+        "Verify that the client makes at most 2 attempts before giving up, as observed in logs.",
+        "Measure outbound request rate and ensure it stays near the pre\u2011storm baseline (~50\u202freq/s).",
+        "Confirm that 429 and 503 error percentages drop to normal levels in metrics.",
+        "Review application logs to ensure no \"Immediate retry\" entries appear."
+      ],
+      "rollback_plan": "Re\u2011apply the previous configuration by setting MAX_RETRIES back to 10 and BACKOFF_BASE_SECONDS to 0.0 in service/app.py, then redeploy the service.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-001",
+        "EV-MET-007"
+      ]
+    },
+    {
+      "proposal_id": "FIX-002",
+      "hypothesis_id": "HYP-003",
+      "incident_id": "inc_07_retry_storm",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Reduce retry count and restore backoff in PaymentClient to stop the coordinated retry storm.",
+      "rationale": "The aggressive retry configuration (MAX_RETRIES=10, BACKOFF_BASE_SECONDS=0.0) propagated via environment variables caused immediate, repeated calls across all instances, amplifying outbound traffic. Lowering the retry limit and re\u2011introducing a backoff delay limits the number of rapid retries per request, breaking the storm while still allowing transient failures to be retried.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Set safer retry defaults: limit retries to 3 and add a 0.5\u202fs backoff.",
+          "before": "class PaymentClient:\n    MAX_RETRIES = 10\n    BACKOFF_BASE_SECONDS = 0.0",
+          "after": "class PaymentClient:\n    MAX_RETRIES = 3\n    BACKOFF_BASE_SECONDS = 0.5  # Restored backoff"
+        }
+      ],
+      "patch": "PROPOSED PATCH\ndiff --git a/service/app.py b/service/app.py\nindex abcdef1..1234567 100644\n--- a/service/app.py\n+++ b/service/app.py\n@@\n class PaymentClient:\n-    MAX_RETRIES = 10\n-    BACKOFF_BASE_SECONDS = 0.0\n+    MAX_RETRIES = 3\n+    BACKOFF_BASE_SECONDS = 0.5  # Restored backoff\n",
+      "expected_effect": "Outbound request rate returns to baseline levels, retry attempts per request drop dramatically, and inbound traffic stabilises as the system no longer generates a retry storm.",
+      "risks": [
+        "Legitimate transient failures may now fail after fewer retries, potentially increasing error responses to callers",
+        "Reduced retry count could expose downstream services to occasional hiccups without sufficient retry coverage"
+      ],
+      "validation_plan": [
+        "Run unit tests against PaymentClient with a MockGateway that returns 503 for the first N calls and verify that execute_charge retries at most 3 times",
+        "Execute an integration test where the downstream gateway returns 503 repeatedly and confirm that the client gives up after 3 attempts and respects the 0.5\u202fs backoff (measure elapsed time)",
+        "Deploy to a staging environment and generate load that triggers 503 responses; monitor metrics/metrics.csv to ensure outbound calls per second drop from ~525 to near baseline and inbound request rate remains stable",
+        "Review logs (application.log) to confirm that immediate retry messages no longer appear beyond the third attempt"
+      ],
+      "rollback_plan": "Revert service/app.py to the original constants (MAX_RETRIES = 10, BACKOFF_BASE_SECONDS = 0.0) via version control rollback or apply the inverse diff, then redeploy the previous version after confirming regression.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-001",
+        "EV-MET-004"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

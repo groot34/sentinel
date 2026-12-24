@@ -1,0 +1,97 @@
+{
+  "incident_id": "inc_06_connection_exhaustion",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "Connections are leaked when a ValueError is raised before the acquired DB connection is released, causing the pool to exhaust.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "supporting_reasoning": "The added validation (EV-CODE-001) raises ValueError before any explicit conn.release(). generate_report (EV-CODE-003) acquires a connection, validates the date, and raises on invalid input, leaving the connection held. Log entries EV-LOG-001 and EV-LOG-002 show such invalid dates triggering warnings and exceptions, matching the code path that can leak connections.",
+      "falsification_criteria": [
+        "A finally block or context manager releasing the connection is present in generate_report for the error path",
+        "Metrics show no increase in active connections after each invalid-date request"
+      ],
+      "verification_plan": [
+        "Inspect service/app.py around generate_report (artifact: service/app.py) to confirm whether conn.release() is called in a finally clause after the ValueError raise",
+        "Run a static check on the git_diff.patch to verify that the added validation does not include a release path",
+        "Query metrics/metrics.csv for active connection count immediately after EV-LOG-001 and EV-LOG-002 timestamps to see if count remains unchanged"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The configured connection pool size (10) is insufficient for the observed request concurrency, leading to exhaustion under normal load.",
+      "evidence_ids": [
+        "EV-MET-001",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-LOG-003"
+      ],
+      "supporting_reasoning": "Metrics show a spike in active connections (EV-MET-001) and a drop to zero idle connections (EV-MET-002) coinciding with a surge in pool timeout errors (EV-MET-003). The error log EV-LOG-003 records the pool reaching its maximum size, indicating demand exceeded capacity.",
+      "falsification_criteria": [
+        "Peak concurrent request count at the time of exhaustion is below the pool size",
+        "Increasing the pool size in a test environment eliminates the timeout errors without changing other code"
+      ],
+      "verification_plan": [
+        "Examine the pool configuration file (artifact: config/pool.yaml) to read the declared size (expected 10)",
+        "Correlate request timestamps from logs/application.log with active connection counts in metrics/metrics.csv to compute peak concurrent requests",
+        "Simulate the same request pattern in a staging environment with a larger pool size and verify that EV-MET-003 spikes disappear"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "A high volume of malformed date filter requests generates exceptions that both increase active connections and prevent their release, amplifying pool exhaustion.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-MET-004",
+        "EV-MET-006",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "Invalid date warnings (EV-LOG-001, EV-LOG-002) coincide with a marked rise in invalid request count (EV-MET-004). Correlation evidence EV-MET-006 shows a strong positive link between active connections and invalid requests, while EV-MET-007 shows idle connections drop as invalid requests rise, suggesting these bad inputs drive pool usage.",
+      "falsification_criteria": [
+        "Statistical analysis shows no significant correlation between invalid request count and active connections",
+        "The number of malformed date requests is negligible compared to total traffic"
+      ],
+      "verification_plan": [
+        "Compute Pearson correlation between the 'invalid request' metric and 'active connections' metric using metrics/metrics.csv",
+        "Count occurrences of the warning pattern from logs/application.log for the period of the spike and compare to total request count",
+        "Check whether each invalid-date request follows the code path that acquires a connection without releasing (artifact: service/app.py)"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-004",
+      "claim": "The pool.acquire() implementation increments the active counter without guaranteeing a matching release on any early exit, allowing leaks from any code path that raises before release.",
+      "evidence_ids": [
+        "EV-CODE-002"
+      ],
+      "supporting_reasoning": "The acquire method (EV-CODE-002) simply increments active and returns the connection, with no built\u2011in finally or context\u2011manager semantics. Any exception after acquire but before an explicit release will leave the counter inflated, contributing to exhaustion.",
+      "falsification_criteria": [
+        "All acquire() calls in the codebase are wrapped in try/finally or context managers that ensure release even on exception"
+      ],
+      "verification_plan": [
+        "Search the repository for 'pool.acquire()' usages (artifact: repository source code) and verify each occurrence includes a corresponding 'conn.release()' in a finally block",
+        "Review unit tests for the pool implementation to confirm they assert release on exception paths"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/postgres-connection-pool.md"
+      ]
+    }
+  ]
+}

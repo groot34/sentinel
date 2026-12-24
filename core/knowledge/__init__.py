@@ -1,0 +1,143 @@
+"""Knowledge-ingestion foundation for Sentinel RAG.
+
+Exposes deterministic text normalisation, content hashing, heading-aware
+chunking and the local document ingestion service (Mission 29.3.3). No
+retrieval, API or agent integration lives here.
+"""
+
+from __future__ import annotations
+
+from core.knowledge.chunker import (
+    CHUNKER_VERSION,
+    ChunkedDocument,
+    TextChunk,
+    chunk_document,
+)
+from core.knowledge.errors import (
+    KnowledgeChunkLimitExceededError,
+    KnowledgeConfigurationError,
+    KnowledgeDocumentTooLargeError,
+    KnowledgeEmptyDocumentError,
+    KnowledgeEncodingError,
+    KnowledgeError,
+    KnowledgeIngestionError,
+    KnowledgeInputError,
+    KnowledgeInvalidCharacterError,
+    KnowledgeQuotaExceededError,
+    KnowledgeRetrievalError,
+    KnowledgeSourceDeletedError,
+    KnowledgeUriError,
+)
+from core.knowledge.github_ingest import (
+    GITHUB_DOC_SOURCE_TYPE,
+    GitHubDocIngestionService,
+    GitHubFileResult,
+    GitHubIngestionResult,
+    MAX_GITHUB_DOC_FILES,
+    MAX_GITHUB_DOC_FILE_BYTES,
+    MAX_GITHUB_DOC_TOTAL_BYTES,
+)
+from core.knowledge.ingest import (
+    DEFAULT_EMBED_BATCH_SIZE,
+    IngestionResult,
+    KnowledgeIngestionService,
+    LOCAL_SOURCE_TYPES,
+    MAX_URI_LENGTH,
+    canonicalise_uri,
+)
+from core.knowledge.limits import (
+    DEFAULT_CHUNK_LIMITS,
+    DEFAULT_LIMITS,
+    DEFAULT_MAX_CHUNK_CHARS,
+    DEFAULT_MAX_CHUNKS_PER_DOCUMENT,
+    DEFAULT_MAX_INPUT_BYTES,
+    DEFAULT_MAX_NORMALISED_CHARS,
+    MAX_CHUNKS_PER_OWNER,
+    MAX_SOURCES_PER_OWNER,
+    ChunkLimits,
+    KnowledgeLimits,
+)
+from core.knowledge.normalise import NormalisedDocument, normalise_document
+from core.knowledge.reference import (
+    DEFAULT_REFERENCE_TOP_K,
+    ENV_KNOWLEDGE_RAG_ENABLED,
+    KNOWLEDGE_REFERENCES_METADATA_KEY,
+    MAX_QUERY_CHARS,
+    MAX_REFERENCE_CONTENT_CHARS,
+    build_retrieval_query,
+    format_reference_block,
+    knowledge_rag_enabled,
+    references_from_response,
+)
+from core.knowledge.retriever import (
+    DEFAULT_KEYWORD_CANDIDATES,
+    DEFAULT_RRF_K,
+    DEFAULT_SEMANTIC_CANDIDATES,
+    DEFAULT_TOP_K,
+    MAX_QUERY_LENGTH,
+    MAX_TOP_K,
+    KnowledgeRetriever,
+    fuse_rankings,
+)
+
+__all__ = [
+    "CHUNKER_VERSION",
+    "DEFAULT_CHUNK_LIMITS",
+    "DEFAULT_EMBED_BATCH_SIZE",
+    "DEFAULT_LIMITS",
+    "DEFAULT_MAX_CHUNK_CHARS",
+    "DEFAULT_MAX_CHUNKS_PER_DOCUMENT",
+    "DEFAULT_MAX_INPUT_BYTES",
+    "DEFAULT_MAX_NORMALISED_CHARS",
+    "DEFAULT_REFERENCE_TOP_K",
+    "ENV_KNOWLEDGE_RAG_ENABLED",
+    "KNOWLEDGE_REFERENCES_METADATA_KEY",
+    "MAX_CHUNKS_PER_OWNER",
+    "MAX_QUERY_CHARS",
+    "MAX_REFERENCE_CONTENT_CHARS",
+    "MAX_SOURCES_PER_OWNER",
+    "ChunkLimits",
+    "ChunkedDocument",
+    "GITHUB_DOC_SOURCE_TYPE",
+    "GitHubDocIngestionService",
+    "GitHubFileResult",
+    "GitHubIngestionResult",
+    "DEFAULT_KEYWORD_CANDIDATES",
+    "DEFAULT_RRF_K",
+    "DEFAULT_SEMANTIC_CANDIDATES",
+    "DEFAULT_TOP_K",
+    "IngestionResult",
+    "KnowledgeChunkLimitExceededError",
+    "KnowledgeConfigurationError",
+    "KnowledgeDocumentTooLargeError",
+    "KnowledgeEmptyDocumentError",
+    "KnowledgeEncodingError",
+    "KnowledgeError",
+    "KnowledgeIngestionError",
+    "KnowledgeInputError",
+    "KnowledgeInvalidCharacterError",
+    "KnowledgeIngestionService",
+    "KnowledgeLimits",
+    "KnowledgeQuotaExceededError",
+    "KnowledgeRetrievalError",
+    "KnowledgeRetriever",
+    "KnowledgeSourceDeletedError",
+    "KnowledgeUriError",
+    "LOCAL_SOURCE_TYPES",
+    "build_retrieval_query",
+    "format_reference_block",
+    "knowledge_rag_enabled",
+    "references_from_response",
+    "MAX_GITHUB_DOC_FILES",
+    "MAX_GITHUB_DOC_FILE_BYTES",
+    "MAX_GITHUB_DOC_TOTAL_BYTES",
+    "MAX_QUERY_LENGTH",
+    "MAX_TOP_K",
+    "MAX_URI_LENGTH",
+    "NormalisedDocument",
+    "TextChunk",
+    "canonicalise_uri",
+    "chunk_document",
+    "fuse_rankings",
+    "normalise_document",
+]

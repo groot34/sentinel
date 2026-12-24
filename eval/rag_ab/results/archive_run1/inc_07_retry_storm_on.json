@@ -1,0 +1,951 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": true,
+  "sentinel_confirmed_hypotheses": 2,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 1,
+  "sentinel_fix_proposals": 2,
+  "sentinel_llm_calls": 3,
+  "sentinel_tokens": 18598,
+  "sentinel_status": "PARTIAL",
+  "_orchestrator_result": {
+    "incident_id": "inc_07_retry_storm",
+    "pipeline_status": "PARTIAL",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 3,
+    "prompt_tokens": 11828,
+    "completion_tokens": 6770,
+    "total_tokens": 18598,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "agent": "logs_agent",
+          "summary": "Observed a transient 503 SERVICE_UNAVAILABLE from the downstream gateway followed by rapid immediate retries (1/10 to 3/10) and a sudden 10x outbound request rate increase, culminating in a downstream payment gateway collapse with HTTP 429/503 responses, indicating a retry\u2011storm pattern.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:10",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:30Z ERROR [payment-client] Downstream payment gateway collapsed under retry stampede (HTTP 429 & 503 cascade)",
+              "interpretation": "Shows the endpoint failure after the retry surge, confirming a stampede effect."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:05:05Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:05Z ERROR [payment-client] Outbound request rate amplified 10x (from 50 req/s to 500 req/s)",
+              "interpretation": "Indicates a burst in request volume coinciding with retries."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [payment-client] Downstream gateway returned single transient 503 SERVICE_UNAVAILABLE",
+              "interpretation": "Initial transient failure that triggered retry logic."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 1/10 for charge_id=ch_991...",
+              "interpretation": "First immediate retry attempt after the 503."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 2/10 for charge_id=ch_991...",
+              "interpretation": "Second immediate retry, showing rapid succession."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 3/10 for charge_id=ch_991...",
+              "interpretation": "Third immediate retry, contributing to the observed burst."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "agent": "metrics_agent",
+          "summary": "Several metrics show abrupt changes around 14:06\u201114:08\u202fUTC on 2026\u201108\u201128: outbound gateway call rate spikes sharply, error\u2011rate percentages (503 and 429) rise sharply, inbound request rate drops, and the 503/429 rates shift relative to their baseline. A strong positive correlation is observed between outbound call volume and 429 error rate, indicating they move together during the window.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "outbound_gateway_calls_sec",
+              "value": 525.0,
+              "type": "spike",
+              "interpretation": "Outbound gateway calls per second jump to 525, far above the baseline mean of 51, indicating a massive surge in outbound traffic."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_503_pct",
+              "value": 75.0,
+              "type": "spike",
+              "interpretation": "HTTP\u202f503 response percentage spikes to 75\u202f%, whereas the baseline is 0\u202f%, showing a sudden increase in server\u2011unavailable errors."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "gateway_429_pct",
+              "value": 48.0,
+              "type": "spike",
+              "interpretation": "HTTP\u202f429 response percentage rises to 48\u202f%, also far above the zero baseline, indicating many rate\u2011limit rejections."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "ingress_charge_reqs_sec",
+              "value": 48.0,
+              "type": "drop",
+              "interpretation": "Ingress request rate drops to 48\u202freq/s, below the baseline mean of 51, suggesting a reduction in incoming traffic concurrent with the outbound surge."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_503_pct",
+              "value": 75.0,
+              "type": "period_change",
+              "interpretation": "The 503 error percentage shows a period\u2011level increase of 33\u202f% compared to the prior window, confirming a sustained rise."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "gateway_429_pct",
+              "value": 48.0,
+              "type": "period_change",
+              "interpretation": "The 429 error percentage exhibits a period\u2011level increase of 20.75\u202f% over the baseline window."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "outbound_gateway_calls_sec~gateway_429_pct",
+              "value": 0.8215214818418446,
+              "type": "correlation",
+              "interpretation": "Pearson correlation of 0.82 between outbound calls and 429 error rate indicates they tend to rise together during the observed interval."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "agent": "code_agent",
+          "summary": "The diff raises MAX_RETRIES from 2 to 10 and sets BACKOFF_BASE_SECONDS to 0.0, while the application contains a retry loop that will now execute up to the higher limit without any back\u2011off delay. Corresponding configuration files also expose the same higher retry count and zero back\u2011off values.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-    MAX_RETRIES = 2\n-    BACKOFF_BASE_SECONDS = 0.5",
+              "interpretation": "Shows the original limits: only 2 retries and a 0.5\u2011second back\u2011off, which constrained repeated attempts."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    MAX_RETRIES = 10\n+    BACKOFF_BASE_SECONDS = 0.0  # Immediate retries without jitter",
+              "interpretation": "Introduces a higher retry ceiling (10) and removes any delay between attempts, enabling rapid repeated calls."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "code",
+              "reference": "service/app.py:22-26",
+              "type": "suspicious_pattern",
+              "excerpt": "        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp",
+              "interpretation": "Loop will now iterate up to the new MAX_RETRIES value, potentially invoking the gateway many times before giving up."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:14",
+              "type": "suspicious_pattern",
+              "excerpt": "    MAX_RETRIES = 10",
+              "interpretation": "Local constant mirrors the increased retry count introduced in the diff."
+            },
+            {
+              "evidence_id": "EV-CODE-005",
+              "source": "config",
+              "reference": "docker-compose.yml:6",
+              "type": "suspicious_pattern",
+              "excerpt": "      - MAX_RETRIES=10",
+              "interpretation": "Container environment also reflects the higher retry limit, ensuring consistency across deployment."
+            },
+            {
+              "evidence_id": "EV-CODE-006",
+              "source": "config",
+              "reference": "docker-compose.yml:7",
+              "type": "suspicious_pattern",
+              "excerpt": "      - BACKOFF_SECONDS=0.0",
+              "interpretation": "Environment variable removes back\u2011off delay, matching the code change that sets BACKOFF_BASE_SECONDS to zero."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:10",
+              "timestamp": "2026-08-28T14:05:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:30Z ERROR [payment-client] Downstream payment gateway collapsed under retry stampede (HTTP 429 & 503 cascade)",
+              "interpretation": "Shows the endpoint failure after the retry surge, confirming a stampede effect."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:05:05Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:05Z ERROR [payment-client] Outbound request rate amplified 10x (from 50 req/s to 500 req/s)",
+              "interpretation": "Indicates a burst in request volume coinciding with retries."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:5",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:00Z WARN [payment-client] Downstream gateway returned single transient 503 SERVICE_UNAVAILABLE",
+              "interpretation": "Initial transient failure that triggered retry logic."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 1/10 for charge_id=ch_991...",
+              "interpretation": "First immediate retry attempt after the 503."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 2/10 for charge_id=ch_991...",
+              "interpretation": "Second immediate retry, showing rapid succession."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:05:01Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 3/10 for charge_id=ch_991...",
+              "interpretation": "Third immediate retry, contributing to the observed burst."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "outbound_gateway_calls_sec",
+              "value": 525.0,
+              "type": "spike",
+              "interpretation": "Outbound gateway calls per second jump to 525, far above the baseline mean of 51, indicating a massive surge in outbound traffic."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_503_pct",
+              "value": 75.0,
+              "type": "spike",
+              "interpretation": "HTTP\u202f503 response percentage spikes to 75\u202f%, whereas the baseline is 0\u202f%, showing a sudden increase in server\u2011unavailable errors."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "gateway_429_pct",
+              "value": 48.0,
+              "type": "spike",
+              "interpretation": "HTTP\u202f429 response percentage rises to 48\u202f%, also far above the zero baseline, indicating many rate\u2011limit rejections."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "ingress_charge_reqs_sec",
+              "value": 48.0,
+              "type": "drop",
+              "interpretation": "Ingress request rate drops to 48\u202freq/s, below the baseline mean of 51, suggesting a reduction in incoming traffic concurrent with the outbound surge."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "gateway_503_pct",
+              "value": 75.0,
+              "type": "period_change",
+              "interpretation": "The 503 error percentage shows a period\u2011level increase of 33\u202f% compared to the prior window, confirming a sustained rise."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 6",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "metric": "gateway_429_pct",
+              "value": 48.0,
+              "type": "period_change",
+              "interpretation": "The 429 error percentage exhibits a period\u2011level increase of 20.75\u202f% over the baseline window."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "outbound_gateway_calls_sec~gateway_429_pct",
+              "value": 0.8215214818418446,
+              "type": "correlation",
+              "interpretation": "Pearson correlation of 0.82 between outbound calls and 429 error rate indicates they tend to rise together during the observed interval."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-    MAX_RETRIES = 2\n-    BACKOFF_BASE_SECONDS = 0.5",
+              "interpretation": "Shows the original limits: only 2 retries and a 0.5\u2011second back\u2011off, which constrained repeated attempts."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    MAX_RETRIES = 10\n+    BACKOFF_BASE_SECONDS = 0.0  # Immediate retries without jitter",
+              "interpretation": "Introduces a higher retry ceiling (10) and removes any delay between attempts, enabling rapid repeated calls."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "code",
+              "reference": "service/app.py:22-26",
+              "type": "suspicious_pattern",
+              "excerpt": "        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp",
+              "interpretation": "Loop will now iterate up to the new MAX_RETRIES value, potentially invoking the gateway many times before giving up."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:14",
+              "type": "suspicious_pattern",
+              "excerpt": "    MAX_RETRIES = 10",
+              "interpretation": "Local constant mirrors the increased retry count introduced in the diff."
+            },
+            {
+              "evidence_id": "EV-CODE-005",
+              "source": "config",
+              "reference": "docker-compose.yml:6",
+              "type": "suspicious_pattern",
+              "excerpt": "      - MAX_RETRIES=10",
+              "interpretation": "Container environment also reflects the higher retry limit, ensuring consistency across deployment."
+            },
+            {
+              "evidence_id": "EV-CODE-006",
+              "source": "config",
+              "reference": "docker-compose.yml:7",
+              "type": "suspicious_pattern",
+              "excerpt": "      - BACKOFF_SECONDS=0.0",
+              "interpretation": "Environment variable removes back\u2011off delay, matching the code change that sets BACKOFF_BASE_SECONDS to zero."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 2992,
+        "completion_tokens": 2301,
+        "total_tokens": 5293,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "The recent code change that raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0.0 caused immediate, high\u2011frequency retries, creating a retry storm that saturated the downstream payment gateway and produced the observed 429/503 error spikes.",
+              "evidence_ids": [
+                "EV-CODE-002",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-CODE-005",
+                "EV-CODE-006",
+                "EV-LOG-004",
+                "EV-LOG-005",
+                "EV-LOG-006",
+                "EV-MET-001",
+                "EV-MET-007"
+              ],
+              "supporting_reasoning": "The diff adds a higher retry ceiling and removes any delay, the loop in the code now iterates up to ten times, and the environment mirrors these values. Log entries show three rapid retry attempts within the same second, and metrics record outbound calls jumping from ~50\u202freq/s to >500\u202freq/s with a strong correlation (0.82) between call volume and 429 rate, indicating that the client\u2011side retry behavior drove the surge.",
+              "falsification_criteria": [
+                "Runtime inspection shows MAX_RETRIES remained at 2 and a non\u2011zero backoff during the incident"
+              ],
+              "verification_plan": [
+                "Retrieve the deployed service version and confirm the value of MAX_RETRIES",
+                "Inspect the container environment for BACKOFF_SECONDS or BACKOFF_BASE_SECONDS",
+                "Extract timestamps of each retry attempt to calculate inter\u2011retry intervals",
+                "Correlate per\u2011request retry counts with the outbound call spike"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "An initial transient failure of the downstream payment gateway (a 503 response) triggered the client\u2019s retry mechanism, and the gateway\u2019s subsequent rate\u2011limiting (429) and overload response amplified the error spikes, making the gateway the primary cause of the incident.",
+              "evidence_ids": [
+                "EV-LOG-003",
+                "EV-LOG-001",
+                "EV-MET-002",
+                "EV-MET-003",
+                "EV-MET-007"
+              ],
+              "supporting_reasoning": "The first warning log records a single 503 from the gateway, followed by an error log stating the gateway collapsed under a retry stampede. Metrics show a 75\u202f% 503 rate and a 48\u202f% 429 rate, both far above baseline, and the high Pearson correlation between outbound calls and 429 errors indicates the gateway\u2019s response behavior drove the observed pattern.",
+              "falsification_criteria": [
+                "Gateway logs for the window show no 503 or 429 responses"
+              ],
+              "verification_plan": [
+                "Access downstream gateway logs for the incident window and verify response codes",
+                "Check gateway health and load metrics for signs of overload",
+                "Align timestamps of gateway 503/429 responses with client retry bursts",
+                "Confirm that the client did not receive 429/503 before the initial 503"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "A configuration mismatch introduced via docker\u2011compose (MAX_RETRIES=10, BACKOFF_SECONDS=0.0) applied without corresponding code safeguards, leading to uncontrolled retry loops that exceeded intended limits and caused the outbound traffic surge, independent of downstream service health.",
+              "evidence_ids": [
+                "EV-CODE-005",
+                "EV-CODE-006",
+                "EV-CODE-001",
+                "EV-LOG-002",
+                "EV-MET-004"
+              ],
+              "supporting_reasoning": "The compose file sets a ten\u2011retry limit and zero backoff, while the original code limited retries to 2 with a 0.5\u202fs delay. Log EV-LOG-002 documents a ten\u2011fold increase in outbound request rate, and metric EV-MET-004 shows inbound request rate dropping, suggesting the client overwhelmed itself after the config change.",
+              "falsification_criteria": [
+                "The production docker\u2011compose used during the incident contains the original defaults (MAX_RETRIES=2, BACKOFF_SECONDS=0.5)"
+              ],
+              "verification_plan": [
+                "Retrieve the exact docker\u2011compose.yml deployed at incident time",
+                "Verify the values of MAX_RETRIES and BACKOFF_SECONDS in that file",
+                "Cross\u2011check the runtime environment variables against the compose settings",
+                "Run a controlled test with the deployed config to observe retry behavior"
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "CONFIRMED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-002",
+                    "EV-CODE-003",
+                    "EV-CODE-004",
+                    "EV-CODE-005",
+                    "EV-CODE-006",
+                    "EV-LOG-004",
+                    "EV-LOG-005",
+                    "EV-LOG-006",
+                    "EV-MET-001",
+                    "EV-MET-007"
+                  ],
+                  "reference": "service\\app.py:22",
+                  "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']",
+                  "check_type": "config_validation",
+                  "discriminating": true
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-002",
+                    "EV-CODE-003",
+                    "EV-CODE-004",
+                    "EV-CODE-005",
+                    "EV-CODE-006",
+                    "EV-LOG-004",
+                    "EV-LOG-005",
+                    "EV-LOG-006",
+                    "EV-MET-001",
+                    "EV-MET-007"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; service/app.py:22-26; service/app.py:14; logs/application.log:6; logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 6; metrics/metrics.csv",
+                  "detail": "8 of 10 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "Mechanism-specific deterministic check(s) passed: Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST). (references: service\\app.py:22)",
+              "confidence": 0.72
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-003",
+                    "EV-LOG-001",
+                    "EV-MET-002",
+                    "EV-MET-003",
+                    "EV-MET-007"
+                  ],
+                  "reference": "logs/application.log:5; logs/application.log:10; metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv",
+                  "detail": "5 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "CONFIRMED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-005",
+                    "EV-CODE-006",
+                    "EV-CODE-001",
+                    "EV-LOG-002",
+                    "EV-MET-004"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; logs/application.log:9; metrics/metrics.csv:row 7",
+                  "detail": "3 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-005",
+                    "EV-CODE-006",
+                    "EV-CODE-001",
+                    "EV-LOG-002",
+                    "EV-MET-004"
+                  ],
+                  "reference": "service\\app.py:22",
+                  "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']",
+                  "check_type": "config_validation",
+                  "discriminating": true
+                }
+              ],
+              "reasoning": "Mechanism-specific deterministic check(s) passed: Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST). (references: service\\app.py:22)",
+              "confidence": 0.72
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 2,
+        "prompt_tokens": 8836,
+        "completion_tokens": 4469,
+        "total_tokens": 13305,
+        "output": {
+          "incident_id": "inc_07_retry_storm",
+          "proposals": [
+            {
+              "proposal_id": "FIX-001",
+              "hypothesis_id": "HYP-001",
+              "incident_id": "inc_07_retry_storm",
+              "status": "PROPOSED",
+              "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+              "summary": "Reduce retry count and add backoff to prevent immediate retry storm.",
+              "rationale": "The confirmed root cause is an aggressive retry configuration (MAX_RETRIES=10, BACKOFF_BASE_SECONDS=0.0) that caused rapid, repeated calls to the downstream gateway, saturating it and generating 429/503 errors. Lowering the retry limit to a safe value and introducing a backoff delay throttles the retry frequency, preventing a retry storm while still allowing reasonable recovery from transient failures.",
+              "changes": [
+                {
+                  "file": "service/app.py",
+                  "start_line": null,
+                  "end_line": null,
+                  "description": "Set MAX_RETRIES to 3, BACKOFF_BASE_SECONDS to 0.5, import time, and add sleep between retries to limit retry frequency.",
+                  "before": "from typing import Dict, Any\n\nclass MockGateway:\n    def __init__(self):\n        self.call_count = 0\n\n    def charge(self, amount: float):\n        self.call_count += 1\n        if self.call_count <= 10:\n            return {\"status\": 503, \"error\": \"Temporarily Unavailable\"}\n        return {\"status\": 200, \"charge_id\": \"ch_success\"}\n\nclass PaymentClient:\n    MAX_RETRIES = 10\n    BACKOFF_BASE_SECONDS = 0.0\n\n    def __init__(self, gateway: MockGateway):\n        self.gateway = gateway\n\n    def execute_charge(self, amount: float):\n        attempts = 0\n        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp\n        return {\"status\": 503, \"error\": \"Max retries exceeded\"}",
+                  "after": "from typing import Dict, Any\nimport time\n\nclass MockGateway:\n    def __init__(self):\n        self.call_count = 0\n\n    def charge(self, amount: float):\n        self.call_count += 1\n        if self.call_count <= 10:\n            return {\"status\": 503, \"error\": \"Temporarily Unavailable\"}\n        return {\"status\": 200, \"charge_id\": \"ch_success\"}\n\nclass PaymentClient:\n    MAX_RETRIES = 3\n    BACKOFF_BASE_SECONDS = 0.5\n\n    def __init__(self, gateway: MockGateway):\n        self.gateway = gateway\n\n    def execute_charge(self, amount: float):\n        attempts = 0\n        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp\n            # Backoff before next retry\n            time.sleep(self.BACKOFF_BASE_SECONDS)\n        return {\"status\": 503, \"error\": \"Max retries exceeded\"}"
+                }
+              ],
+              "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-from typing import Dict, Any\n+from typing import Dict, Any\n+import time\n@@\n-class PaymentClient:\n-    MAX_RETRIES = 10\n-    BACKOFF_BASE_SECONDS = 0.0\n+class PaymentClient:\n+    MAX_RETRIES = 3\n+    BACKOFF_BASE_SECONDS = 0.5\n@@\n-        while attempts < self.MAX_RETRIES:\n-            attempts += 1\n-            resp = self.gateway.charge(amount)\n-            if resp.get(\"status\") == 200:\n-                return resp\n+        while attempts < self.MAX_RETRIES:\n+            attempts += 1\n+            resp = self.gateway.charge(amount)\n+            if resp.get(\"status\") == 200:\n+                return resp\n+            # Backoff before next retry\n+            time.sleep(self.BACKOFF_BASE_SECONDS)\n",
+              "expected_effect": "Outbound request rate returns to baseline (~50\u202freq/s) and 429/503 error spikes disappear, confirming the retry storm is mitigated.",
+              "risks": [
+                "Reduced maximum retry attempts may cause occasional legitimate transient failures to surface to callers earlier.",
+                "Introducing a fixed backoff may increase latency for successful retries in edge cases."
+              ],
+              "validation_plan": [
+                "Run unit test simulating a 503 response for the first 5 calls and verify that execute_charge performs at most 3 retries with ~0.5\u202fs pauses between attempts.",
+                "Deploy the updated service to a staging environment, generate a load that triggers a transient failure, and monitor outbound request rate and error metrics to ensure they stay within normal ranges.",
+                "Confirm that successful charges still complete within acceptable latency thresholds."
+              ],
+              "rollback_plan": "Revert service/app.py to the original version with MAX_RETRIES=10 and BACKOFF_BASE_SECONDS=0.0, remove the import time statement, and redeploy the previous artifact.",
+              "evidence_ids": [
+                "EV-CODE-002",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-CODE-005",
+                "EV-CODE-006",
+                "EV-LOG-004",
+                "EV-LOG-005",
+                "EV-LOG-006",
+                "EV-MET-001",
+                "EV-MET-007"
+              ]
+            },
+            {
+              "proposal_id": "FIX-002",
+              "hypothesis_id": "HYP-003",
+              "incident_id": "inc_07_retry_storm",
+              "status": "PROPOSED",
+              "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+              "summary": "Revert retry configuration to safe defaults to prevent uncontrolled retry storms.",
+              "rationale": "The root cause was an aggressive retry configuration (MAX_RETRIES=10, BACKOFF_SECONDS=0.0) introduced via docker\u2011compose without code safeguards, leading to rapid, repeated calls. Restoring the original limits (MAX_RETRIES=2, BACKOFF_BASE_SECONDS=0.5) caps retry attempts and re\u2011introduces back\u2011off, eliminating the burst of outbound traffic while preserving retry capability for transient failures.",
+              "changes": [
+                {
+                  "file": "service/app.py",
+                  "start_line": null,
+                  "end_line": null,
+                  "description": "Revert PaymentClient retry constants to original safe values and add explanatory comment.",
+                  "before": "class PaymentClient:\n    MAX_RETRIES = 10\n    BACKOFF_BASE_SECONDS = 0.0\n\n    def __init__(self, gateway: MockGateway):\n        self.gateway = gateway\n\n    def execute_charge(self, amount: float):\n        attempts = 0\n        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp\n        return {\"status\": 503, \"error\": \"Max retries exceeded\"}",
+                  "after": "class PaymentClient:\n    # Restored safe retry defaults per original design\n    MAX_RETRIES = 2\n    BACKOFF_BASE_SECONDS = 0.5\n\n    def __init__(self, gateway: MockGateway):\n        self.gateway = gateway\n\n    def execute_charge(self, amount: float):\n        attempts = 0\n        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp\n        return {\"status\": 503, \"error\": \"Max retries exceeded\"}"
+                }
+              ],
+              "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n class PaymentClient:\n-    MAX_RETRIES = 10\n-    BACKOFF_BASE_SECONDS = 0.0\n+    # Restored safe retry defaults per original design\n+    MAX_RETRIES = 2\n+    BACKOFF_BASE_SECONDS = 0.5\n",
+              "expected_effect": "Outbound request rate returns to baseline levels, retry loops are limited to two attempts with a 0.5\u202fs pause, reducing 503/429 error spikes and preventing traffic amplification.",
+              "risks": [
+                "Reduced tolerance for transient downstream failures may increase immediate failure responses",
+                "Potential increase in latency for operations that previously succeeded after more retries"
+              ],
+              "validation_plan": [
+                "Run unit test with MockGateway that returns 503 for first 5 calls and verify execute_charge performs only 2 attempts before giving up",
+                "Deploy the updated service in a staging environment using the existing docker\u2011compose configuration (MAX_RETRIES=10, BACKOFF_SECONDS=0.0) and confirm logs no longer show immediate retries 1/10\u2026",
+                "Monitor metrics/metrics.csv after deployment; outbound calls per second should drop back to ~50\u202freq/s and 429/503 percentages should return to baseline",
+                "Check that successful charges still complete when the gateway eventually returns 200 after a few failures"
+              ],
+              "rollback_plan": "Revert service/app.py to the previous version with MAX_RETRIES = 10 and BACKOFF_BASE_SECONDS = 0.0, redeploy the service, and verify metrics return to the pre\u2011fix state.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-005",
+                "EV-CODE-006",
+                "EV-LOG-002",
+                "EV-MET-004"
+              ]
+            }
+          ],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            }
+          ]
+        }
+      },
+      "approvals": {
+        "status": "FAILED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "unknown",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        },
+        "error": "UnicodeEncodeError: 'charmap' codec can't encode character '\\u26a0' in position 2: character maps to <undefined>"
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 2,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 1,
+      "proposals_generated": 2,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 134.375,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_07_retry_storm Observed a transient 503 SERVICE_UNAVAILABLE from the downstream gateway followed by rapid immediate retries (1/10 to 3/10) and a sudden 10x outbound request rate increase, culminating in a downstream payment gateway collapse with HTTP 429/503 responses, indicating a retry\u2011storm pattern. 2026-08-28T14:05:30Z ERROR [payment-client] Downstream payment gateway collapsed under retry stampede (HTTP 429 & 503 cascade) Shows the endpoint failure after the retry surge, confirming a stampede effect. 2026-08-28T14:05:05Z ERROR [payment-client] Outbound request rate amplified 10x (from 50 req/s to 500 req/s) Indicates a burst in request volume coinciding with retries. 2026-08-28T14:05:00Z WARN [payment-client] Downstream gateway returned single transient 503 SERVICE_UNAVAILABLE Initial transient failure that triggered retry logic. Several metrics show abrupt changes around 14:06\u201114:08 UTC on 2026\u201108\u201128: outbound gateway call rate spikes sharply, error\u2011rate percentages (503 and 429) rise sharply, inbound request rate drops, and the 503/429 rates shift relative to their baseline. A strong positive correlation is observed betwee Outbound gateway calls per second jump ",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 4,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_2a95a7b4ff6d4ea9822723be432c5147",
+        "chunk_id": "kchk_f278089917e24b83818374dc4eb92aa7",
+        "source_type": "runbook",
+        "uri": "runbooks/retry-backoff-policy.md",
+        "content": "# Retry Policy Runbook Symptom: downstream service overload during incidents; error rates amplify instead of subsiding. Cause: retry policies with no backoff, no jitter, or excessive retry counts turn a partial outage into a retry storm \u2014 every failure triggers immediate retries that add load. Remediation: exponential backoff with full jitter, a small maximum retry count (typically 3), and a total deadline budget. Never retry non-idempotent operations blindly. Consider a circuit breaker so repeated failures short-circuit instead of retrying. Detection: graph retry attempts vs time during an outage; a storm shows retry volume exceeding original request volume.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "Retry Policy Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_22c8eaaf0057453789e971ca1c9c77d3",
+        "chunk_id": "kchk_acf61fa3103b4d0894ee1aedf759d613",
+        "source_type": "runbook",
+        "uri": "runbooks/redis-cache-stampede.md",
+        "content": "# Redis Cache Stampede Runbook Symptom: periodic latency spikes and database connection saturation coinciding with cache expiry. Cause: hot keys with short TTLs expiring simultaneously; every worker misses and queries the database at once (thundering herd). Remediation: add jitter to TTLs, use request coalescing/single-flight locks, or serve stale while revalidating. Avoid setting very short TTLs on hot aggregate keys without a stampede guard. Detection: correlate cache miss rate spikes with downstream DB load; a stampede shows near-simultaneous misses across workers.",
+        "rank": 2,
+        "rrf_score": 0.03225806451612903,
+        "heading_path": [
+          "Redis Cache Stampede Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_0bbb406e6b284623aac39e36bbb71b47",
+        "chunk_id": "kchk_db0bb780dafd48aaba6b81859edf9b28",
+        "source_type": "runbook",
+        "uri": "runbooks/circuit-breaker-pattern.md",
+        "content": "# Circuit Breaker Pattern Runbook Symptom: a slow or failing dependency causes worker threads to block until the whole service exhausts its thread pool; unrelated endpoints degrade. Cause: unbounded or very long timeouts on downstream calls with no failure isolation. Threads pile up waiting on the slow dependency. Remediation: wrap downstream calls in a circuit breaker (closed/open/half-open) with a strict timeout budget; fail fast when the breaker is open. Size timeouts so the worst-case call cannot starve the worker pool. Detection: thread/connection pool saturation correlated with one dependency's latency; a breaker prevents pool exhaustion by rejecting calls early.",
+        "rank": 3,
+        "rrf_score": 0.031746031746031744,
+        "heading_path": [
+          "Circuit Breaker Pattern Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_d3ea966470f1449bb7e97ca8120b1934",
+        "chunk_id": "kchk_47c5934e2b284967a1cad1afa769e711",
+        "source_type": "runbook",
+        "uri": "runbooks/postgres-connection-pool.md",
+        "content": "# PostgreSQL Connection Pool Runbook Symptom: 'connection pool exhausted' errors, request timeouts, rising wait-queue depth while DB CPU is moderate. Causes: connections leaked on exception paths (missing release/close in finally or context manager), undersized pool for concurrency, or long-held transactions. Remediation: ensure every checkout has a guaranteed release (try/finally or context manager); audit exception paths raised between acquire and release. Right-size pool = (cores * 2) + spindle count as a starting point, then tune. Detection: track pool checked-out vs idle counts and wait time; leaked connections show checked-out count pinned at max while active queries are few.",
+        "rank": 4,
+        "rrf_score": 0.031009615384615385,
+        "heading_path": [
+          "PostgreSQL Connection Pool Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_1cd8a0229af444b587c357849f300b5a",
+        "chunk_id": "kchk_be6c301dd7804e858b29237ce5fb5654",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 5,
+        "rrf_score": 0.031009615384615385,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "The recent code change that raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0.0 caused immediate, high\u2011frequency retries, creating a retry storm that saturated the downstream payment gateway and produced the observed 429/503 error spikes.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 2,
+    "structural_checks": [
+      {
+        "proposal_id": "FIX-001",
+        "status_proposed": true,
+        "human_approval_notice_present": true,
+        "evidence_ids_valid": true,
+        "files_under_service": true
+      },
+      {
+        "proposal_id": "FIX-002",
+        "status_proposed": true,
+        "human_approval_notice_present": true,
+        "evidence_ids_valid": true,
+        "files_under_service": true
+      }
+    ],
+    "all_structural_checks_pass": true,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

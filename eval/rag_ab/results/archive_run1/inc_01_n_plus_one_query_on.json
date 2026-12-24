@@ -1,0 +1,1049 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": true,
+  "sentinel_confirmed_hypotheses": 1,
+  "sentinel_rejected_hypotheses": 0,
+  "sentinel_inconclusive_hypotheses": 2,
+  "sentinel_fix_proposals": 1,
+  "sentinel_llm_calls": 2,
+  "sentinel_tokens": 12058,
+  "sentinel_status": "PARTIAL",
+  "_orchestrator_result": {
+    "incident_id": "inc_01_n_plus_one_query",
+    "pipeline_status": "PARTIAL",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 2,
+    "prompt_tokens": 8529,
+    "completion_tokens": 3529,
+    "total_tokens": 12058,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "agent": "logs_agent",
+          "summary": "Observed increasing DB pool latency, pool exhaustion, and high query counts per bulk request leading to HTTP timeouts and degraded healthcheck queue depth; occasional network retransmissions noted but not directly linked.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:10:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:10:30Z ERROR [order-service] [db-pool] Pool exhausted: 20/20 active connections held by bulk order serializer",
+              "interpretation": "DB connection pool reached its maximum capacity, all 20 connections in use, indicating strong pool pressure during bulk order processing."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:10:05Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:10:05Z ERROR [order-service] [http-worker-4] GET /api/v1/orders/bulk?page=3 504 GATEWAY_TIMEOUT - 10002ms (queries executed: 184 before timeout)",
+              "interpretation": "HTTP request for bulk orders timed out after >10\u202fs after executing many queries, reflecting request\u2011level latency issues."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:12",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:15:00Z ERROR [order-service] [http-worker-1] Healthcheck degraded: DB query queue depth = 142",
+              "interpretation": "Healthcheck reports a large DB query queue depth, suggesting backlog in query processing."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:09:12Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:09:12Z WARN [order-service] [db-pool] Query pool latency exceeding threshold: 450ms avg wait",
+              "interpretation": "Average wait time for acquiring a DB connection rose above the acceptable threshold, indicating growing contention."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:08:45Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:08:45Z WARN [order-service] [http-worker-1] GET /api/v1/orders/bulk?page=2 200 OK - 890ms (queries: 250)",
+              "interpretation": "Bulk order request completed successfully but took 890\u202fms and issued 250 queries, showing high per\u2011request query volume."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:11",
+              "timestamp": "2026-08-28T14:12:15Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:12:15Z ERROR [order-service] [http-worker-2] GET /api/v1/orders/1002 500 INTERNAL_SERVER_ERROR - TimeoutAcquiringConnection: pool empty",
+              "interpretation": "Request failed due to inability to acquire a DB connection, reinforcing evidence of pool exhaustion."
+            },
+            {
+              "evidence_id": "EV-LOG-007",
+              "source": "logs",
+              "reference": "logs/application.log:10",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:11:00Z WARN [order-service] [network-monitor] TCP retransmissions observed on replica bond0 (packet_loss=0.01%) - distractor",
+              "interpretation": "Minor network retransmissions observed; low packet loss suggests limited impact on the primary symptoms."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "agent": "metrics_agent",
+          "summary": "Multiple metrics show extreme deviations around 14:10\u201114:15\u202fUTC: latency, DB CPU, query load per request, error rate and active connections spike sharply, request rate first spikes then drops, and several metrics exhibit very strong correlations, indicating a period of intense database stress and degraded service.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 9",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "latency_p95_ms",
+              "value": 10000.0,
+              "type": "spike",
+              "interpretation": "p95 latency jumps to 10\u202fseconds, far above the ~13.5\u202fms baseline, indicating severe latency degradation."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:10:00Z",
+              "metric": "db_queries_per_req",
+              "value": 250.0,
+              "type": "spike",
+              "interpretation": "Queries per request spikes to 250, far above the ~1.07 baseline, suggesting an unusually heavy query load per request."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "db_cpu_percent",
+              "value": 99.1,
+              "type": "spike",
+              "interpretation": "Database CPU usage reaches 99.1%, near saturation compared to the ~8.6% baseline."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "error_rate_pct",
+              "value": 78.1,
+              "type": "spike",
+              "interpretation": "Error rate rises to 78.1%, whereas the baseline is 0%."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:10:00Z",
+              "metric": "active_db_connections",
+              "value": 20.0,
+              "type": "spike",
+              "interpretation": "Active DB connections increase to 20, well above the ~2.33 baseline."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "req_per_sec",
+              "value": 52.1,
+              "type": "spike",
+              "interpretation": "Requests per second rise to 52.1, modestly above the ~46.4 baseline."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "req_per_sec",
+              "value": 35.0,
+              "type": "drop",
+              "interpretation": "Requests per second drop to 35, below the baseline, indicating reduced traffic or throttling."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "db_cpu_percent",
+              "value": 99.0,
+              "type": "threshold",
+              "interpretation": "Database CPU exceeds the 90% threshold."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "db_cpu_percent",
+              "value": 99.1,
+              "type": "period_change",
+              "interpretation": "DB CPU mean jumps from 8.6% to 84.35% in this window."
+            },
+            {
+              "evidence_id": "EV-MET-010",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "error_rate_pct",
+              "value": 78.1,
+              "type": "period_change",
+              "interpretation": "Error rate mean rises from 0% to 34.17% in this period."
+            },
+            {
+              "evidence_id": "EV-MET-011",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "active_db_connections~db_cpu_percent",
+              "value": 0.996675266278448,
+              "type": "correlation",
+              "interpretation": "Active DB connections and DB CPU percent are almost perfectly positively correlated (r\u22480.997)."
+            },
+            {
+              "evidence_id": "EV-MET-012",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "db_queries_per_req~db_cpu_percent",
+              "value": 0.9733594034700669,
+              "type": "correlation",
+              "interpretation": "DB queries per request and DB CPU percent show a strong positive correlation (r\u22480.973)."
+            },
+            {
+              "evidence_id": "EV-MET-013",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "latency_p95_ms~error_rate_pct",
+              "value": 0.9555315012990383,
+              "type": "correlation",
+              "interpretation": "High latency and error rate are strongly positively correlated (r\u22480.956)."
+            },
+            {
+              "evidence_id": "EV-MET-014",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "db_queries_per_req~active_db_connections",
+              "value": 0.9539356054761096,
+              "type": "correlation",
+              "interpretation": "DB queries per request and active connections are strongly positively correlated (r\u22480.954)."
+            },
+            {
+              "evidence_id": "EV-MET-015",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "error_rate_pct~req_per_sec",
+              "value": -0.9061195516635708,
+              "type": "correlation",
+              "interpretation": "Error rate and request rate are strongly negatively correlated (r\u2248-0.906)."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "agent": "code_agent",
+          "summary": "The recent change adds an \"items\" array to the order serialization and populates it by looping over order.items, performing a database lookup for each item's shipping address. The diff also introduces a trailing comma on the \"item_count\" line and removes the original line without the comma. The loop with a per\u2011item DB query is highlighted as a suspicious pattern that may affect performance.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+              "interpretation": "Shows the newly added code that initializes an items list and iterates over order.items, issuing a DB query for each item's shipping address."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-            \"item_count\": len(order.items)",
+              "interpretation": "Indicates the original line was removed; the new version adds a trailing comma, altering syntax but not logic."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-            \"item_count\": len(order.items)\n+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+              "interpretation": "Pattern flagged as a query inside an added loop, highlighting the new per\u2011item database access."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:40-42",
+              "type": "suspicious_pattern",
+              "excerpt": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+              "interpretation": "Same loop appears in application code, confirming the per\u2011item query pattern outside of the diff context."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:10:30Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:10:30Z ERROR [order-service] [db-pool] Pool exhausted: 20/20 active connections held by bulk order serializer",
+              "interpretation": "DB connection pool reached its maximum capacity, all 20 connections in use, indicating strong pool pressure during bulk order processing."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:10:05Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:10:05Z ERROR [order-service] [http-worker-4] GET /api/v1/orders/bulk?page=3 504 GATEWAY_TIMEOUT - 10002ms (queries executed: 184 before timeout)",
+              "interpretation": "HTTP request for bulk orders timed out after >10\u202fs after executing many queries, reflecting request\u2011level latency issues."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:12",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:15:00Z ERROR [order-service] [http-worker-1] Healthcheck degraded: DB query queue depth = 142",
+              "interpretation": "Healthcheck reports a large DB query queue depth, suggesting backlog in query processing."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:09:12Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:09:12Z WARN [order-service] [db-pool] Query pool latency exceeding threshold: 450ms avg wait",
+              "interpretation": "Average wait time for acquiring a DB connection rose above the acceptable threshold, indicating growing contention."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:08:45Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:08:45Z WARN [order-service] [http-worker-1] GET /api/v1/orders/bulk?page=2 200 OK - 890ms (queries: 250)",
+              "interpretation": "Bulk order request completed successfully but took 890\u202fms and issued 250 queries, showing high per\u2011request query volume."
+            },
+            {
+              "evidence_id": "EV-LOG-006",
+              "source": "logs",
+              "reference": "logs/application.log:11",
+              "timestamp": "2026-08-28T14:12:15Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:12:15Z ERROR [order-service] [http-worker-2] GET /api/v1/orders/1002 500 INTERNAL_SERVER_ERROR - TimeoutAcquiringConnection: pool empty",
+              "interpretation": "Request failed due to inability to acquire a DB connection, reinforcing evidence of pool exhaustion."
+            },
+            {
+              "evidence_id": "EV-LOG-007",
+              "source": "logs",
+              "reference": "logs/application.log:10",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:11:00Z WARN [order-service] [network-monitor] TCP retransmissions observed on replica bond0 (packet_loss=0.01%) - distractor",
+              "interpretation": "Minor network retransmissions observed; low packet loss suggests limited impact on the primary symptoms."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 9",
+              "timestamp": "2026-08-28T14:12:00Z",
+              "metric": "latency_p95_ms",
+              "value": 10000.0,
+              "type": "spike",
+              "interpretation": "p95 latency jumps to 10\u202fseconds, far above the ~13.5\u202fms baseline, indicating severe latency degradation."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:10:00Z",
+              "metric": "db_queries_per_req",
+              "value": 250.0,
+              "type": "spike",
+              "interpretation": "Queries per request spikes to 250, far above the ~1.07 baseline, suggesting an unusually heavy query load per request."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "db_cpu_percent",
+              "value": 99.1,
+              "type": "spike",
+              "interpretation": "Database CPU usage reaches 99.1%, near saturation compared to the ~8.6% baseline."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "error_rate_pct",
+              "value": 78.1,
+              "type": "spike",
+              "interpretation": "Error rate rises to 78.1%, whereas the baseline is 0%."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 7",
+              "timestamp": "2026-08-28T14:10:00Z",
+              "metric": "active_db_connections",
+              "value": 20.0,
+              "type": "spike",
+              "interpretation": "Active DB connections increase to 20, well above the ~2.33 baseline."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 5",
+              "timestamp": "2026-08-28T14:07:00Z",
+              "metric": "req_per_sec",
+              "value": 52.1,
+              "type": "spike",
+              "interpretation": "Requests per second rise to 52.1, modestly above the ~46.4 baseline."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "req_per_sec",
+              "value": 35.0,
+              "type": "drop",
+              "interpretation": "Requests per second drop to 35, below the baseline, indicating reduced traffic or throttling."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "db_cpu_percent",
+              "value": 99.0,
+              "type": "threshold",
+              "interpretation": "Database CPU exceeds the 90% threshold."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:11:00Z",
+              "metric": "db_cpu_percent",
+              "value": 99.1,
+              "type": "period_change",
+              "interpretation": "DB CPU mean jumps from 8.6% to 84.35% in this window."
+            },
+            {
+              "evidence_id": "EV-MET-010",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 10",
+              "timestamp": "2026-08-28T14:15:00Z",
+              "metric": "error_rate_pct",
+              "value": 78.1,
+              "type": "period_change",
+              "interpretation": "Error rate mean rises from 0% to 34.17% in this period."
+            },
+            {
+              "evidence_id": "EV-MET-011",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "active_db_connections~db_cpu_percent",
+              "value": 0.996675266278448,
+              "type": "correlation",
+              "interpretation": "Active DB connections and DB CPU percent are almost perfectly positively correlated (r\u22480.997)."
+            },
+            {
+              "evidence_id": "EV-MET-012",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "db_queries_per_req~db_cpu_percent",
+              "value": 0.9733594034700669,
+              "type": "correlation",
+              "interpretation": "DB queries per request and DB CPU percent show a strong positive correlation (r\u22480.973)."
+            },
+            {
+              "evidence_id": "EV-MET-013",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "latency_p95_ms~error_rate_pct",
+              "value": 0.9555315012990383,
+              "type": "correlation",
+              "interpretation": "High latency and error rate are strongly positively correlated (r\u22480.956)."
+            },
+            {
+              "evidence_id": "EV-MET-014",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "db_queries_per_req~active_db_connections",
+              "value": 0.9539356054761096,
+              "type": "correlation",
+              "interpretation": "DB queries per request and active connections are strongly positively correlated (r\u22480.954)."
+            },
+            {
+              "evidence_id": "EV-MET-015",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+              "metric": "error_rate_pct~req_per_sec",
+              "value": -0.9061195516635708,
+              "type": "correlation",
+              "interpretation": "Error rate and request rate are strongly negatively correlated (r\u2248-0.906)."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+              "interpretation": "Shows the newly added code that initializes an items list and iterates over order.items, issuing a DB query for each item's shipping address."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-            \"item_count\": len(order.items)",
+              "interpretation": "Indicates the original line was removed; the new version adds a trailing comma, altering syntax but not logic."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "suspicious_pattern",
+              "excerpt": "-            \"item_count\": len(order.items)\n+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+              "interpretation": "Pattern flagged as a query inside an added loop, highlighting the new per\u2011item database access."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "code",
+              "reference": "service/app.py:40-42",
+              "type": "suspicious_pattern",
+              "excerpt": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+              "interpretation": "Same loop appears in application code, confirming the per\u2011item query pattern outside of the diff context."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-007",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007",
+            "EV-MET-008",
+            "EV-MET-009",
+            "EV-MET-010",
+            "EV-MET-011",
+            "EV-MET-012",
+            "EV-MET-013",
+            "EV-MET-014",
+            "EV-MET-015"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 3477,
+        "completion_tokens": 2093,
+        "total_tokens": 5570,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "A newly introduced N+1 query pattern in the bulk order serializer causes an excessive number of per\u2011item database queries, driving DB connection pool exhaustion and high latency.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-MET-002",
+                "EV-LOG-001",
+                "EV-LOG-004",
+                "EV-LOG-005"
+              ],
+              "supporting_reasoning": "The added code iterates over order.items and issues a separate query for each item's shipping address. Metrics show queries per request spiking to 250 (EV-MET-002) and CPU near saturation (EV-MET-003). Logs record pool exhaustion (EV-LOG-001) and connection\u2011wait latency exceeding thresholds (EV-LOG-004). The bulk request that took 890\u202fms already issued 250 queries (EV-LOG-005), linking the code change to the observed resource pressure.",
+              "falsification_criteria": [
+                "If after refactoring the loop to batch\u2011load addresses the queries\u2011per\u2011request metric falls below 30 and pool exhaustion logs disappear, the hypothesis is falsified.",
+                "If direct instrumentation shows the bulk endpoint issuing fewer than 50 queries per request during the incident, the hypothesis is falsified."
+              ],
+              "verification_plan": [
+                "Instrument the bulk order endpoint to emit a counter of DB queries per request.",
+                "Run a controlled load test reproducing a bulk request and record the query count.",
+                "Refactor the loop to perform a single IN\u2011query for all shipping addresses and redeploy.",
+                "Re\u2011run the load test and verify that query count per request drops and that DB pool exhaustion logs cease."
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "The configured database connection pool size is insufficient for the observed concurrency, so the pool reaches its maximum (20) and exhausts regardless of query pattern.",
+              "evidence_ids": [
+                "EV-MET-005",
+                "EV-MET-008",
+                "EV-LOG-001",
+                "EV-LOG-003",
+                "EV-LOG-004",
+                "EV-MET-011"
+              ],
+              "supporting_reasoning": "Active DB connections rose to the pool limit of 20 (EV-MET-005) while CPU exceeded 90% (EV-MET-008). Healthcheck reports a query queue depth of 142 (EV-LOG-003) and latency spikes (EV-LOG-004). Correlation data shows active connections and CPU are almost perfectly linked (EV-MET-011), indicating the pool ceiling is a bottleneck.",
+              "falsification_criteria": [
+                "If increasing the pool max size (e.g., to 40) eliminates pool\u2011exhausted errors while the per\u2011request query count remains unchanged, the hypothesis is falsified.",
+                "If monitoring after the change shows active connections never reaching the new max and latency returns to baseline, the hypothesis is falsified."
+              ],
+              "verification_plan": [
+                "Retrieve the current pool configuration (max connections).",
+                "Temporarily raise the max connections to 40 in the service configuration.",
+                "Deploy the change and monitor for EV-LOG-001 occurrences, active connection count, and latency metrics.",
+                "Confirm that error rate and p95 latency return to normal levels."
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "Intermittent downstream service latency causes request threads to block, leading to timeouts and secondary exhaustion of the DB connection pool.",
+              "evidence_ids": [
+                "EV-LOG-002",
+                "EV-LOG-006",
+                "EV-MET-001",
+                "EV-MET-004",
+                "EV-MET-015"
+              ],
+              "supporting_reasoning": "A bulk request timed out with a 504 gateway error after >10\u202fs (EV-LOG-002) and another request failed with a connection\u2011acquire timeout (EV-LOG-006). System latency spiked to 10\u202fs (EV-MET-001) and error rate rose to 78\u202f% (EV-MET-004). Error rate is strongly negatively correlated with request rate (EV-MET-015), consistent with a downstream bottleneck throttling throughput and causing back\u2011pressure on the DB pool.",
+              "falsification_criteria": [
+                "If mocking or disabling the downstream calls removes the 504/500 errors and pool exhaustion while keeping DB load constant, the hypothesis is falsified.",
+                "If downstream latency metrics collected during the incident show normal response times, the hypothesis is falsified."
+              ],
+              "verification_plan": [
+                "Identify downstream HTTP calls made by the bulk order handler.",
+                "Replace them with a fast mock service that returns instantly.",
+                "Replay the bulk workload and observe whether 504/500 errors and pool\u2011exhausted logs persist.",
+                "Collect downstream latency traces during the original incident window for comparison."
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "CONFIRMED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "AST scan detected database calls inside a for/while loop.",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-CODE-003",
+                    "EV-CODE-004"
+                  ],
+                  "reference": "service\\app.py:41 (query_address_by_id)",
+                  "detail": "service\\app.py:41 (query_address_by_id)",
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-CODE-003",
+                    "EV-CODE-004",
+                    "EV-MET-002",
+                    "EV-LOG-001",
+                    "EV-LOG-004",
+                    "EV-LOG-005"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; service/app.py:40-42; metrics/metrics.csv:row 7; logs/application.log:9; logs/application.log:7; logs/application.log:6",
+                  "detail": "7 of 7 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "Mechanism-specific deterministic check(s) passed: AST scan detected database calls inside a for/while loop. (references: service\\app.py:41 (query_address_by_id))",
+              "confidence": 0.72
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-MET-005",
+                    "EV-MET-008",
+                    "EV-LOG-001",
+                    "EV-LOG-003",
+                    "EV-LOG-004",
+                    "EV-MET-011"
+                  ],
+                  "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 10; logs/application.log:9; logs/application.log:12; logs/application.log:7; metrics/metrics.csv",
+                  "detail": "6 of 6 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "AST scan detected database calls inside a for/while loop.",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-003"
+                  ],
+                  "reference": "service\\app.py:41 (query_address_by_id)",
+                  "detail": "service\\app.py:41 (query_address_by_id)",
+                  "check_type": "code_invariant",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-LOG-006",
+                    "EV-MET-001",
+                    "EV-MET-004",
+                    "EV-MET-015"
+                  ],
+                  "reference": "logs/application.log:8; logs/application.log:11; metrics/metrics.csv:row 9; metrics/metrics.csv:row 10; metrics/metrics.csv",
+                  "detail": "5 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 5052,
+        "completion_tokens": 1436,
+        "total_tokens": 6488,
+        "output": {
+          "incident_id": "inc_01_n_plus_one_query",
+          "proposals": [
+            {
+              "proposal_id": "FIX-001",
+              "hypothesis_id": "HYP-001",
+              "incident_id": "inc_01_n_plus_one_query",
+              "status": "PROPOSED",
+              "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+              "summary": "Replace per-item address queries with a single batch query in OrderSerializer to eliminate N+1 queries.",
+              "rationale": "The confirmed root cause is a loop that calls db_session.query_address_by_id for each item, generating an N+1 pattern that exhausts the DB connection pool. By fetching all required addresses in one batch query and then mapping them, the number of database round\u2011trips drops from O(N) to O(1), preventing pool exhaustion and reducing latency.",
+              "changes": [
+                {
+                  "file": "service/app.py",
+                  "start_line": null,
+                  "end_line": null,
+                  "description": "Replace per-item address lookup with batch address lookup in OrderSerializer.serialize",
+                  "before": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+                  "after": "        address_map = db_session.query_addresses_batch([item.shipping_address_id for item in order.items])\n        for item in order.items:\n            address = address_map.get(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})"
+                }
+              ],
+              "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-        for item in order.items:\n-            address = db_session.query_address_by_id(item.shipping_address_id)\n-            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n+        address_map = db_session.query_addresses_batch([item.shipping_address_id for item in order.items])\n+        for item in order.items:\n+            address = address_map.get(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n",
+              "expected_effect": "Queries per request drop from ~250 to ~2, DB connection pool usage returns to baseline, latency returns to sub\u2011800\u202fms p99, and error rates fall.",
+              "risks": [
+                "Increased memory usage for very large order batches",
+                "Reliance on correct implementation of query_addresses_batch; if it fails, address data may be missing",
+                "Potential change in ordering semantics if batch query returns unordered results"
+              ],
+              "validation_plan": [
+                "Run unit test on OrderSerializer with a mock db_session that tracks query_count; expect query_count == 2 (one for batch, one for any other needed queries)",
+                "Execute a load test of the bulk orders endpoint and verify queries per request metric returns to ~1\u20112 (EV-MET-002 should drop)",
+                "Monitor DB connection pool usage and ensure no exhaustion events (EV-LOG-001 should cease)",
+                "Check latency metrics p95/p99 return below 800\u202fms (EV-MET-001)"
+              ],
+              "rollback_plan": "Revert service/app.py to the original code block that performs per-item db_session.query_address_by_id calls, redeploy the previous version, and re\u2011run the validation steps to confirm original behavior is restored.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-LOG-001",
+                "EV-LOG-004",
+                "EV-LOG-005",
+                "EV-MET-002"
+              ]
+            }
+          ],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "INCONCLUSIVE"
+            }
+          ]
+        }
+      },
+      "approvals": {
+        "status": "FAILED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "unknown",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        },
+        "error": "UnicodeEncodeError: 'charmap' codec can't encode character '\\u2011' in position 277: character maps to <undefined>"
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 1,
+      "rejected_hypotheses": 0,
+      "inconclusive_hypotheses": 2,
+      "proposals_generated": 1,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 49.25,
+  "sentinel_hypotheses_total": 3,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_01_n_plus_one_query Observed increasing DB pool latency, pool exhaustion, and high query counts per bulk request leading to HTTP timeouts and degraded healthcheck queue depth; occasional network retransmissions noted but not directly linked. 2026-08-28T14:10:30Z ERROR [order-service] [db-pool] Pool exhausted: 20/20 active connections held by bulk order serializer DB connection pool reached its maximum capacity, all 20 connections in use, indicating strong pool pressure during bulk order processing. 2026-08-28T14:10:05Z ERROR [order-service] [http-worker-4] GET /api/v1/orders/bulk?page=3 504 GATEWAY_TIMEOUT - 10002ms (queries executed: 184 before timeout) HTTP request for bulk orders timed out after >10 s after executing many queries, reflecting request\u2011level latency issues. 2026-08-28T14:15:00Z ERROR [order-service] [http-worker-1] Healthcheck degraded: DB query queue depth = 142 Healthcheck reports a large DB query queue depth, suggesting backlog in query processing. Multiple metrics show extreme deviations around 14:10\u201114:15 UTC: latency, DB CPU, query load per request, error rate and active connections spike sharply, request rate first spikes then drops, and several",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "relevant_references_retrieved": 2,
+    "irrelevant_references_retrieved": 3,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_d3ea966470f1449bb7e97ca8120b1934",
+        "chunk_id": "kchk_47c5934e2b284967a1cad1afa769e711",
+        "source_type": "runbook",
+        "uri": "runbooks/postgres-connection-pool.md",
+        "content": "# PostgreSQL Connection Pool Runbook Symptom: 'connection pool exhausted' errors, request timeouts, rising wait-queue depth while DB CPU is moderate. Causes: connections leaked on exception paths (missing release/close in finally or context manager), undersized pool for concurrency, or long-held transactions. Remediation: ensure every checkout has a guaranteed release (try/finally or context manager); audit exception paths raised between acquire and release. Right-size pool = (cores * 2) + spindle count as a starting point, then tune. Detection: track pool checked-out vs idle counts and wait time; leaked connections show checked-out count pinned at max while active queries are few.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "PostgreSQL Connection Pool Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_1cd8a0229af444b587c357849f300b5a",
+        "chunk_id": "kchk_be6c301dd7804e858b29237ce5fb5654",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 2,
+        "rrf_score": 0.03225806451612903,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_0bbb406e6b284623aac39e36bbb71b47",
+        "chunk_id": "kchk_db0bb780dafd48aaba6b81859edf9b28",
+        "source_type": "runbook",
+        "uri": "runbooks/circuit-breaker-pattern.md",
+        "content": "# Circuit Breaker Pattern Runbook Symptom: a slow or failing dependency causes worker threads to block until the whole service exhausts its thread pool; unrelated endpoints degrade. Cause: unbounded or very long timeouts on downstream calls with no failure isolation. Threads pile up waiting on the slow dependency. Remediation: wrap downstream calls in a circuit breaker (closed/open/half-open) with a strict timeout budget; fail fast when the breaker is open. Size timeouts so the worst-case call cannot starve the worker pool. Detection: thread/connection pool saturation correlated with one dependency's latency; a breaker prevents pool exhaustion by rejecting calls early.",
+        "rank": 3,
+        "rrf_score": 0.03149801587301587,
+        "heading_path": [
+          "Circuit Breaker Pattern Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_fd1cb434bcbe45748ad508242e95ccf0",
+        "chunk_id": "kchk_f938690553444620b901e634b1c200dc",
+        "source_type": "runbook",
+        "uri": "runbooks/db-index-migration-checklist.md",
+        "content": "# Database Index Migration Checklist Symptom: query latency regresses sharply after a schema migration or partition change; EXPLAIN shows sequential scans on large tables. Cause: migrations that drop, rename, or fail to recreate indexes \u2014 especially composite indexes matching the new query predicates \u2014 leave hot queries unindexed. Remediation: treat index changes as part of the migration contract: diff expected vs actual indexes after deploy, verify EXPLAIN plans for top queries, and keep a rollback that restores the prior index set. Detection: compare per-query latency before/after migration; sequential scans on tables above ~100k rows are a strong signal.",
+        "rank": 4,
+        "rrf_score": 0.03076923076923077,
+        "heading_path": [
+          "Database Index Migration Checklist"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_e6156c608943441e8011bc1ea0b40bba",
+        "chunk_id": "kchk_f41211f65a03490dbb1a18dbe5c6c949",
+        "source_type": "doc",
+        "uri": "docs/slo-latency-budget.md",
+        "content": "# SLO Latency Budget The checkout API has a p99 latency budget of 800ms. Budget allocation: 100ms auth, 300ms database, 200ms downstream calls, remainder for serialization and network. When p99 breaches, decompose by stage before blaming infrastructure. A single slow stage usually indicates a code-level issue (N+1 queries, unbounded retries, missing indexes) rather than capacity.",
+        "rank": 5,
+        "rrf_score": 0.03057889822595705,
+        "heading_path": [
+          "SLO Latency Budget"
+        ],
+        "start_line": 1,
+        "end_line": 5,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "A newly introduced N+1 query pattern in the bulk order serializer causes an excessive number of per\u2011item database queries, driving DB connection pool exhaustion and high latency.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 1,
+    "structural_checks": [
+      {
+        "proposal_id": "FIX-001",
+        "status_proposed": true,
+        "human_approval_notice_present": true,
+        "evidence_ids_valid": true,
+        "files_under_service": true
+      }
+    ],
+    "all_structural_checks_pass": true,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}

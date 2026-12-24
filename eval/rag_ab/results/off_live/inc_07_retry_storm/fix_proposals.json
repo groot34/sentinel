@@ -1,0 +1,98 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_07_retry_storm",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Revert retry configuration to limit retries to 2 with a 0.5\u2011second back\u2011off.",
+      "rationale": "The surge was caused by MAX_RETRIES being increased to 10 and BACKOFF_BASE_SECONDS set to 0, allowing rapid, repeated retries; restoring the original limits prevents the retry stampede while still permitting limited retries for transient failures.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Reset retry limits to original safe values.",
+          "before": "    MAX_RETRIES = 10\n    BACKOFF_BASE_SECONDS = 0.0",
+          "after": "    MAX_RETRIES = 2\n    BACKOFF_BASE_SECONDS = 0.5"
+        }
+      ],
+      "patch": "PROPOSED\n--- a/service/app.py\n+++ b/service/app.py\n@@\n-    MAX_RETRIES = 10\n-    BACKOFF_BASE_SECONDS = 0.0\n+    MAX_RETRIES = 2\n+    BACKOFF_BASE_SECONDS = 0.5\n",
+      "expected_effect": "Outbound request rate returns to baseline (~50\u202freq/s) and retry\u2011induced 503/429 spikes disappear.",
+      "risks": [
+        "Reduced ability to recover from transient downstream failures may increase overall failure rate for occasional glitches",
+        "Slight increase in latency for successful retries due to added back\u2011off"
+      ],
+      "validation_plan": [
+        "Deploy the change to a staging environment with the same traffic pattern",
+        "Trigger a simulated 503 response from MockGateway and verify that at most 2 retries occur with ~0.5\u202fs delay between attempts",
+        "Monitor outbound request metrics to confirm rate drops to pre\u2011incident levels",
+        "Check logs to ensure no \"Immediate retry\" entries appear beyond attempt 2",
+        "Run integration tests covering successful and failed charge scenarios",
+        "Confirm that overall success rate remains acceptable"
+      ],
+      "rollback_plan": "Re\u2011apply the previous configuration (MAX_RETRIES = 10, BACKOFF_BASE_SECONDS = 0.0) by reverting this change via version control or configuration management, then redeploy the service.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-001"
+      ]
+    },
+    {
+      "proposal_id": "FIX-002",
+      "hypothesis_id": "HYP-002",
+      "incident_id": "inc_07_retry_storm",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Reintroduce exponential backoff with jitter and lower max retries to prevent synchronized retry storms.",
+      "rationale": "The root cause was a zero backoff and lack of jitter, causing all retry attempts to fire at the same instant and overwhelm the downstream service. Restoring a non\u2011zero base backoff, adding exponential growth with random jitter, and reducing the retry ceiling spreads out retry attempts, breaking the stampede and allowing the downstream service time to recover.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Add exponential backoff with jitter and lower max retries to mitigate retry stampede.",
+          "before": "class PaymentClient:\n    MAX_RETRIES = 10\n    BACKOFF_BASE_SECONDS = 0.0\n\n    def __init__(self, gateway: MockGateway):\n        self.gateway = gateway\n\n    def execute_charge(self, amount: float):\n        attempts = 0\n        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp\n        return {\"status\": 503, \"error\": \"Max retries exceeded\"}",
+          "after": "import time\nimport random\n\nclass PaymentClient:\n    MAX_RETRIES = 5\n    BACKOFF_BASE_SECONDS = 0.5  # Base backoff in seconds\n\n    def __init__(self, gateway: MockGateway):\n        self.gateway = gateway\n\n    def execute_charge(self, amount: float):\n        attempts = 0\n        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp\n            # Exponential backoff with jitter\n            backoff = self.BACKOFF_BASE_SECONDS * (2 ** (attempts - 1))\n            jitter = random.uniform(0, backoff)\n            time.sleep(jitter)\n        return {\"status\": 503, \"error\": \"Max retries exceeded\"}"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-from typing import Dict, Any\n+from typing import Dict, Any\n+import time\n+import random\n@@\n-class PaymentClient:\n-    MAX_RETRIES = 10\n-    BACKOFF_BASE_SECONDS = 0.0\n-\n-    def __init__(self, gateway: MockGateway):\n-        self.gateway = gateway\n-\n-    def execute_charge(self, amount: float):\n-        attempts = 0\n-        while attempts < self.MAX_RETRIES:\n-            attempts += 1\n-            resp = self.gateway.charge(amount)\n-            if resp.get(\"status\") == 200:\n-                return resp\n-        return {\"status\": 503, \"error\": \"Max retries exceeded\"}\n+class PaymentClient:\n+    MAX_RETRIES = 5\n+    BACKOFF_BASE_SECONDS = 0.5  # Base backoff in seconds\n+\n+    def __init__(self, gateway: MockGateway):\n+        self.gateway = gateway\n+\n+    def execute_charge(self, amount: float):\n+        attempts = 0\n+        while attempts < self.MAX_RETRIES:\n+            attempts += 1\n+            resp = self.gateway.charge(amount)\n+            if resp.get(\"status\") == 200:\n+                return resp\n+            # Exponential backoff with jitter\n+            backoff = self.BACKOFF_BASE_SECONDS * (2 ** (attempts - 1))\n+            jitter = random.uniform(0, backoff)\n+            time.sleep(jitter)\n+        return {\"status\": 503, \"error\": \"Max retries exceeded\"}\n",
+      "expected_effect": "Retries will be spaced out with random jitter, reducing simultaneous request bursts and lowering 429/503 error rates.",
+      "risks": [
+        "Increased latency for successful payments due to added backoff",
+        "Potential for total request timeout if downstream remains unavailable",
+        "Complexity added to retry logic may introduce bugs if not thoroughly tested"
+      ],
+      "validation_plan": [
+        "Run integration tests with MockGateway that returns 503 for the first N calls and verify that timestamps of retry logs are spaced according to exponential backoff with jitter",
+        "Check that the number of retry attempts never exceeds the new MAX_RETRIES value (5)",
+        "Measure outbound request rate during a simulated failure and confirm no spike exceeding baseline",
+        "Confirm that 429 and 503 metrics drop compared to baseline scenario without backoff"
+      ],
+      "rollback_plan": "Revert service/app.py to the original implementation (MAX_RETRIES = 10, BACKOFF_BASE_SECONDS = 0.0, remove import time/random and backoff logic) and redeploy the previous container image.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-MET-007"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

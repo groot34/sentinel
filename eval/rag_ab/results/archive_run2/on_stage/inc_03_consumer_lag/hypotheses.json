@@ -1,0 +1,69 @@
+{
+  "incident_id": "inc_03_consumer_lag",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "Synchronous outbound HTTP calls to the partner webhook introduced ~300\u202fms latency per record, causing processing time spikes that exceeded max.poll.interval.ms and generated consumer lag.",
+      "evidence_ids": [
+        "EV-LOG-004",
+        "EV-LOG-002",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-005",
+        "EV-CODE-001",
+        "EV-CODE-002"
+      ],
+      "supporting_reasoning": "Logs show processing time per record jumped to 240\u202fms (EV-LOG-004) and a poll timeout was reported due to blocking HTTP calls (EV-LOG-002). Metrics confirm processing time spiked to 310\u202fms (EV-MET-002) and webhook latency rose to 305\u202fms (EV-MET-003). A near\u2011perfect positive correlation between processing time and webhook latency (EV-MET-005) links the two. Code diff adds a synchronous HTTP post to the partner endpoint (EV-CODE-001/002), providing a concrete source of the delay.",
+      "falsification_criteria": [
+        "Webhook latency remains below 50\u202fms while processing time stays above 200\u202fms.",
+        "Disabling the HTTP call (e.g., mocking the client) does not reduce processing time or lag."
+      ],
+      "verification_plan": [
+        "Collect per\u2011record processing time and webhook latency for a 5\u2011minute window.",
+        "Replace the real HTTP client with a mock that returns instantly and repeat the measurement.",
+        "Compare lag metrics (EV-MET-001) before and after the mock; a significant drop falsifies the hypothesis."
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The configured max.poll.interval.ms (300\u202fs) is too low for the observed processing latency, causing poll timeouts regardless of the HTTP call latency.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-MET-002",
+        "EV-MET-004",
+        "EV-MET-006",
+        "EV-MET-007"
+      ],
+      "supporting_reasoning": "Log EV-LOG-002 reports a poll interval timeout. Metrics show processing time spiked to 310\u202fms (EV-MET-002) and consumption rate fell to 8\u202frecords/s (EV-MET-004). Strong negative correlations between consumption rate and webhook latency (EV-MET-006) and between processing time and consumption rate (EV-MET-007) indicate that high processing time directly reduces poll frequency, leading to timeout.",
+      "falsification_criteria": [
+        "Increasing max.poll.interval.ms to a higher value (e.g., 600\u202fs) does not eliminate poll timeout errors.",
+        "Processing time remains below the poll interval budget while timeouts still occur."
+      ],
+      "verification_plan": [
+        "Read the current max.poll.interval.ms setting from consumer configuration.",
+        "Temporarily raise the setting to 600\u202f000\u202fms and monitor for poll timeout logs for 10\u202fminutes.",
+        "If timeout logs persist, the hypothesis is falsified."
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The consumer rebalance storm triggered by worker\u20112 removal reduced group parallelism, amplifying lag growth.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-001",
+        "EV-MET-001",
+        "EV-MET-004"
+      ],
+      "supporting_reasoning": "Log EV-LOG-003 records a rebalance storm after worker\u20112 was kicked from the group. Subsequent log EV-LOG-001 shows consumer lag crossing the critical threshold. Metrics confirm lag surged to 140\u202fk records (EV-MET-001) and consumption rate dropped sharply to 8\u202frecords/s (EV-MET-004), consistent with fewer active consumers.",
+      "falsification_criteria": [
+        "Rebalancing the consumer group to restore the original number of workers does not reduce lag or improve consumption rate.",
+        "No further rebalance events are observed while lag remains high."
+      ],
+      "verification_plan": [
+        "Check the current number of active consumers in the group via Kafka admin metrics.",
+        "Manually trigger a rebalance that restores worker\u20112 (or adds a new consumer) and monitor lag and consumption rate for 5\u202fminutes.",
+        "If lag and consumption rate remain unchanged, the hypothesis is falsified."
+      ]
+    }
+  ]
+}

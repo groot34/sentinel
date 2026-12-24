@@ -302,3 +302,100 @@ def test_validate_output_rejects_all_unknown_evidence_ids():
     }
     with pytest.raises(LLMJSONParseError):
         _validate_output(bad, SCHEMA, {"EV-CODE-001"}, "x")
+
+
+def _valid_hyp(**extra):
+    h = {
+        "hypothesis_id": "HYP-001",
+        "claim": "claim",
+        "evidence_ids": ["EV-CODE-001"],
+        "supporting_reasoning": "r",
+        "falsification_criteria": ["f"],
+        "verification_plan": ["v"],
+    }
+    h.update(extra)
+    return {"incident_id": "x", "hypotheses": [h]}
+
+
+def test_knowledge_references_kept_only_when_supplied():
+    """Cited reference URIs must be a subset of what was actually supplied;
+    fabricated citations are dropped deterministically."""
+    allowed = {"runbooks/real-doc.md"}
+    out = _validate_output(
+        _valid_hyp(knowledge_references=[
+            "runbooks/real-doc.md", "runbooks/fabricated.md",
+        ]),
+        SCHEMA, {"EV-CODE-001"}, "x", allowed,
+    )
+    assert out["hypotheses"][0]["knowledge_references"] == [
+        "runbooks/real-doc.md"
+    ]
+
+
+def test_knowledge_references_dropped_when_field_empty_or_no_refs():
+    out = _validate_output(
+        _valid_hyp(knowledge_references=["runbooks/fake.md"]),
+        SCHEMA, {"EV-CODE-001"}, "x", {"runbooks/real.md"},
+    )
+    assert "knowledge_references" not in out["hypotheses"][0]
+    # No reference context at all -> citations cannot be validated -> dropped.
+    out2 = _validate_output(
+        _valid_hyp(knowledge_references=["runbooks/real.md"]),
+        SCHEMA, {"EV-CODE-001"}, "x", None,
+    )
+    assert "knowledge_references" not in out2["hypotheses"][0]
+
+
+def test_causal_role_sanitised():
+    out = _validate_output(
+        _valid_hyp(causal_role="root_cause"),
+        SCHEMA, {"EV-CODE-001"}, "x",
+    )
+    assert out["hypotheses"][0]["causal_role"] == "root_cause"
+    out = _validate_output(
+        _valid_hyp(causal_role="definitely_the_root"),
+        SCHEMA, {"EV-CODE-001"}, "x",
+    )
+    assert "causal_role" not in out["hypotheses"][0]
+
+
+def test_verification_plan_rule_requires_incident_artifacts():
+    """Prompt must instruct plans to target checkable incident artifacts,
+    not remediation steps (WP4: operational plans produced only
+    non-discriminating grounding checks)."""
+    engine = HypothesisEngine(llm_client=_mock_client({
+        "incident_id": "x",
+        "hypotheses": [{
+            "hypothesis_id": "HYP-001", "claim": "c",
+            "evidence_ids": ["EV-CODE-001"],
+            "supporting_reasoning": "r",
+            "falsification_criteria": ["f"],
+            "verification_plan": ["v"],
+        }],
+    }))
+    captured = {}
+
+    def _cap(**kwargs):
+        captured["prompt"] = kwargs.get("prompt", "")
+        resp = MagicMock(spec=LLMResponse)
+        resp.get_structured.return_value = {
+            "incident_id": "x",
+            "hypotheses": [{
+                "hypothesis_id": "HYP-001", "claim": "c",
+                "evidence_ids": ["EV-CODE-001"],
+                "supporting_reasoning": "r",
+                "falsification_criteria": ["f"],
+                "verification_plan": ["v"],
+            }],
+        }
+        return resp
+
+    engine.llm_client.generate_structured.side_effect = _cap
+    engine.generate_hypotheses(
+        incident_id="x",
+        code_evidence=SAMPLE_CODE,
+        reference_knowledge=[{"uri": "runbooks/x.md", "content": "doc"}],
+    )
+    prompt = captured["prompt"]
+    assert "git_diff" in prompt or "artifact" in prompt
+    assert "remediation" in prompt or "load test" in prompt

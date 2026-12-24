@@ -1,0 +1,71 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The addition of a module\u2011level global dict AUDIT_TRACE_REGISTRY that stores each uploaded file's raw bytes causes unbounded memory growth, leading to the RSS spike and OOM kill.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-001",
+        "EV-MET-005"
+      ],
+      "supporting_reasoning": "Git diff evidence shows a new global dict is introduced (EV-CODE-001, EV-CODE-003, EV-CODE-004) and each upload stores the full byte payload in it. Metrics show RSS memory rose to ~995\u202fMB (EV-MET-001) and memory usage strongly correlates with GC time (EV-MET-005), consistent with a growing in\u2011process collection that forces frequent GC.",
+      "falsification_criteria": [
+        "A runtime inspection of the process shows AUDIT_TRACE_REGISTRY is empty or its size does not increase during the memory spike",
+        "The code path that adds entries to AUDIT_TRACE_REGISTRY is never executed for uploads"
+      ],
+      "verification_plan": [
+        "Inspect service/app.py to confirm the declaration of AUDIT_TRACE_REGISTRY as a mutable dict (code artifact)",
+        "Review git_diff.patch to verify the added lines that assign file_bytes to AUDIT_TRACE_REGISTRY[upload_id] (code artifact)",
+        "Capture a memory snapshot of the running container at peak usage and count entries in AUDIT_TRACE_REGISTRY via a debug endpoint or introspection script (runtime artifact)"
+      ],
+      "causal_role": "root_cause",
+      "knowledge_references": [
+        "runbooks/memory-leak-hunting.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden increase in concurrent active uploads amplified memory consumption, accelerating the growth of the global audit registry and contributing to the OOM event.",
+      "evidence_ids": [
+        "EV-MET-003",
+        "EV-MET-001",
+        "EV-MET-002"
+      ],
+      "supporting_reasoning": "Metrics record active uploads rising to 15 (EV-MET-003), more than double the baseline, coinciding with a sharp RSS increase to 995\u202fMB (EV-MET-001) and a GC pause spike to 520\u202fms (EV-MET-002). Higher request volume would create more entries in the global dict, worsening the leak.",
+      "falsification_criteria": [
+        "Active upload count remains at baseline levels during the memory spike",
+        "No temporal correlation between the rise in active uploads and the memory usage increase"
+      ],
+      "verification_plan": [
+        "Extract the timestamped active upload count series from metrics/metrics.csv and identify the point where it exceeds baseline (artifact)",
+        "Overlay the active upload timeline with RSS memory values from metrics/metrics.csv to assess temporal correlation (artifact)"
+      ],
+      "causal_role": "contributing_factor",
+      "knowledge_references": [
+        "runbooks/memory-leak-hunting.md"
+      ]
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The container termination with exit code 137 and kernel OOM kill are downstream symptoms of the process exceeding its memory limit, not the primary cause of the leak.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-004"
+      ],
+      "supporting_reasoning": "Logs record a kernel OOM event (EV-LOG-003) and Docker reporting the container died with OOMKilled (EV-LOG-004). Metrics confirm an OOM kill was recorded at 14:12 UTC (EV-MET-004). These indicate the process hit the configured memory ceiling, which is a symptom of underlying memory consumption.",
+      "falsification_criteria": [
+        "Container memory limit is higher than the observed RSS at kill time, indicating the kill was not due to limit breach",
+        "The OOM kill entry in metrics is absent despite the logs, suggesting a logging artifact mismatch"
+      ],
+      "verification_plan": [
+        "Check the Docker container configuration for the memory limit setting (artifact: docker-compose.yml or container spec)",
+        "Compare the RSS memory value at 14:12 UTC from metrics/metrics.csv with the configured limit to confirm limit breach (artifact)"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

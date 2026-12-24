@@ -13,7 +13,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 REQUIRED_STR = "Required"
 UNSATISFIABLE_STR = "Unsatisfiable"
@@ -325,8 +325,12 @@ def find_acquire_without_release(source: str) -> Optional[Dict[str, Any]]:
             # any acquire-call site (by file-line range) is lexically enclosed by
             # a Try whose finally block or exception handler includes a release().
             enclosed = set()
+            release_trys: List[Tuple[int, int]] = []
+            barrier_lines: Set[int] = set()
 
             def _walk(cur: ast.AST) -> None:
+                if isinstance(cur, (ast.Return, ast.Raise, ast.Yield, ast.YieldFrom)):
+                    barrier_lines.add(getattr(cur, "lineno", 0) or 0)
                 if isinstance(cur, ast.Try):
                     finally_release = any(has_release(s) for s in (cur.finalbody or []))
                     handler_release = any(
@@ -335,10 +339,11 @@ def find_acquire_without_release(source: str) -> Optional[Dict[str, Any]]:
                         for hstmt in ast.iter_child_nodes(h)
                     ) or any(has_release(h) for h in (cur.handlers or []))
                     if finally_release or handler_release:
-                        # Enclosing Try: mark all acquire lines that fall within
-                        # the Try's line span (start_lineno..end_lineno inclusive)
                         try_start = getattr(cur, "lineno", 0)
                         try_end = getattr(cur, "end_lineno", try_start) or try_start
+                        release_trys.append((try_start, try_end))
+                        # Enclosing Try: mark all acquire lines that fall within
+                        # the Try's line span (start_lineno..end_lineno inclusive)
                         for al in acquires_in_func:
                             if try_start <= al <= try_end:
                                 enclosed.add(al)
@@ -346,6 +351,21 @@ def find_acquire_without_release(source: str) -> Optional[Dict[str, Any]]:
                     _walk(c)
 
             _walk(node)
+            # ``conn = acquire()`` immediately followed by ``try/finally:
+            # release()`` is the *correct* pattern — the acquire sits just
+            # before the Try, not inside it. Treat an acquire as covered when
+            # a release-guarded Try starts after it in the same function and
+            # no return/raise/yield can exit between the two (such an exit
+            # would leak the acquired resource before the guard runs).
+            for al in acquires_in_func:
+                if al in enclosed:
+                    continue
+                for try_start, try_end in release_trys:
+                    if al < try_start and not any(
+                        al < b < try_start for b in barrier_lines
+                    ):
+                        enclosed.add(al)
+                        break
             if len(enclosed) < len(acquires_in_func):
                 no_guaranteed.append({
                     "func": node.name,
@@ -361,21 +381,87 @@ def find_acquire_without_release(source: str) -> Optional[Dict[str, Any]]:
     }
 
 
+_INDEX_DDL_RE = re.compile(
+    r"^([+-])(?!\+\+|--)(?:DROP\s+(?:UNIQUE\s+)?INDEX|CREATE\s+(?:UNIQUE\s+)?INDEX)"
+)
+
+
 def find_drop_index_actual_change(incident_dir: Path) -> Optional[Dict[str, Any]]:
-    """Check if git_diff.patch added or removed DROP INDEX lines (the SQL command, not just a comment)."""
+    """Analyse index DDL changes in git_diff.patch.
+
+    Counts ``DROP INDEX`` and ``CREATE INDEX`` statements on added (``+``)
+    and removed (``-``) lines, ignoring diff headers and comment lines.
+    ``index_presence_reduced`` is True when the post-image reduces index
+    coverage: a ``DROP INDEX`` present in the new version, or a
+    ``CREATE INDEX`` whose definition was removed. It is False when the
+    change strengthens index coverage (index added or a drop reverted).
+    """
     patch = Path(incident_dir) / "git_diff.patch"
     if not patch.is_file():
         return None
     lines = _read_lines(patch)
-    added_sql_drops = 0
-    removed_sql_drops = 0
+    added_drop_index_sql = 0
+    removed_drop_index_sql = 0
+    added_create_index_sql = 0
+    removed_create_index_sql = 0
     for ln in lines:
-        stripped = ln.lstrip()
-        if stripped.startswith("+DROP INDEX") or stripped.startswith("+DROP INDEX"):
-            added_sql_drops += 1
-        elif stripped.startswith("-DROP INDEX"):
-            removed_sql_drops += 1
-    return {"added_drop_index_sql": added_sql_drops, "removed_drop_index_sql": removed_sql_drops, "net_sql_drops": added_sql_drops - removed_sql_drops}
+        m = _INDEX_DDL_RE.match(ln.lstrip("\t "))
+        if not m:
+            continue
+        sign = m.group(1)
+        body = ln.lstrip("\t ")[1:].lstrip()
+        is_drop = body.upper().startswith("DROP")
+        if sign == "+":
+            if is_drop:
+                added_drop_index_sql += 1
+            else:
+                added_create_index_sql += 1
+        else:
+            if is_drop:
+                removed_drop_index_sql += 1
+            else:
+                removed_create_index_sql += 1
+    # Post-image analysis: a ``-``/``+`` pair that merely moves or re-comments
+    # the same statement must not cancel out — what matters is whether the
+    # *new* file version still drops an index or lost a ``CREATE INDEX``.
+    ddl_present = (
+        added_drop_index_sql + removed_drop_index_sql
+        + added_create_index_sql + removed_create_index_sql
+    ) > 0
+    # Coverage reduced: post-image still contains a DROP INDEX, or a
+    # CREATE INDEX definition was removed without being re-added.
+    presence_reduced = (
+        (added_drop_index_sql > 0 and added_create_index_sql == 0)
+        or (
+            removed_create_index_sql > 0
+            and added_create_index_sql == 0
+            and added_drop_index_sql == 0
+        )
+    )
+    # Coverage strengthened: an index was created, or a drop was reverted
+    # (removed without being re-added in the post-image).
+    presence_strengthened = (
+        added_create_index_sql > 0
+        or (removed_drop_index_sql > 0 and added_drop_index_sql == 0)
+    )
+    if presence_reduced and not presence_strengthened:
+        coverage = "reduced"
+    elif presence_strengthened and not presence_reduced:
+        coverage = "strengthened"
+    elif ddl_present:
+        coverage = "ambiguous"
+    else:
+        coverage = "none"
+    return {
+        "added_drop_index_sql": added_drop_index_sql,
+        "removed_drop_index_sql": removed_drop_index_sql,
+        "added_create_index_sql": added_create_index_sql,
+        "removed_create_index_sql": removed_create_index_sql,
+        "net_sql_drops": added_drop_index_sql - removed_drop_index_sql,
+        "index_coverage_change": coverage,
+        "index_presence_reduced": coverage == "reduced",
+        "index_ddl_present": ddl_present,
+    }
 
 
 # ---------- logs/metrics checkers ----------
@@ -463,7 +549,37 @@ KEYWORDS_CONN_POOL = (
     "leaked connection",
     "leak.*connection",
 )
-KEYWORDS_INDEX_DROP = ("drop index", "index drop", "index presence", "sql index", "migration change")
+# Index/migration inspection phrasings: plans legitimately say "inspect the
+# schema for idx_...", "check whether the index exists", "review the
+# migration" — none of which contain the literal "drop index". These route
+# onto the DROP INDEX checker, which remains harmless for non-index
+# hypotheses because ``discriminating`` is gated on the claim asserting an
+# index/migration mechanism (CLAIM_INDEX_DROP).
+KEYWORDS_INDEX_DROP = (
+    "drop index",
+    "index drop",
+    "index presence",
+    "sql index",
+    "migration change",
+    "missing index",
+    "dropped index",
+    "index exist",
+    "index was removed",
+    "index removal",
+    "inspect.*index",
+    "index.*inspect",
+    "explain.*index",
+    "index.*explain",
+    "schema.*index",
+    "index.*schema",
+    "migration.*index",
+    "index.*migration",
+    "idx_",
+    "seq scan",
+    "sequential scan",
+    "table scan",
+    "full table scan",
+)
 KEYWORDS_UNBOUNDED_COLLECTION = ("unbounded", "memory leak", "mutable collection", "class level dict", "cache grow", "memory growth", "audi[t_]_trace", "registry")
 KEYWORDS_CORRELATION = ("correlation", "before.*after", "precedes", "metric spike", "latency precedes", "error precedes", "order of spikes")
 KEYWORDS_LOG_PATTERN = ("log pattern", "errors matching", "count .*log", "error count")
@@ -667,17 +783,37 @@ def run_dispatch_check(
             discriminating=relevant,
         )
 
-    # -------- Check 4: DROP INDEX actual SQL change --------
+    # -------- Check 4: index DDL change (drop index / removed create index) --------
     if _match_plan_tokens(plan_text, KEYWORDS_INDEX_DROP):
         relevant = _match_plan_tokens(hypothesis_claim or "", CLAIM_INDEX_DROP)
         r = find_drop_index_actual_change(incident_dir)
         if r is None:
             return CheckResult(check_id, "No git_diff.patch available; cannot evaluate index drop claim.", CHECK_INCONCLUSIVE, [e["evidence_id"] for e in referenced_evidence])
-        net_sql = r.get("net_sql_drops", 0)
-        if net_sql == 0:
+        if not r.get("index_ddl_present"):
             return CheckResult(
                 check_id=check_id,
-                description="git_diff.patch does not change the DROP INDEX SQL command count (comment-only or cosmetic change).",
+                description="git_diff.patch contains no index DDL (DROP/CREATE INDEX); cannot confirm an index-coverage change.",
+                result=CHECK_INCONCLUSIVE,
+                evidence=[e["evidence_id"] for e in referenced_evidence],
+                reference="git_diff.patch",
+                detail=json.dumps(r),
+                discriminating=relevant,
+            )
+        coverage = r.get("index_coverage_change")
+        if coverage == "reduced":
+            return CheckResult(
+                check_id=check_id,
+                description="git_diff.patch reduces index coverage (DROP INDEX present in post-image or CREATE INDEX removed).",
+                result=CHECK_PASS,
+                evidence=[e["evidence_id"] for e in referenced_evidence],
+                reference="git_diff.patch",
+                detail=json.dumps(r),
+                discriminating=relevant,
+            )
+        if coverage == "strengthened":
+            return CheckResult(
+                check_id=check_id,
+                description="git_diff.patch does not reduce index coverage (index added or a drop reverted).",
                 result=CHECK_FAIL,
                 evidence=[e["evidence_id"] for e in referenced_evidence],
                 reference="git_diff.patch",
@@ -686,8 +822,8 @@ def run_dispatch_check(
             )
         return CheckResult(
             check_id=check_id,
-            description=f"git_diff.patch modified the DROP INDEX SQL line count (net {net_sql:+d}).",
-            result=CHECK_PASS,
+            description="git_diff.patch index DDL is ambiguous or absent; cannot confirm an index-coverage change.",
+            result=CHECK_INCONCLUSIVE,
             evidence=[e["evidence_id"] for e in referenced_evidence],
             reference="git_diff.patch",
             detail=json.dumps(r),

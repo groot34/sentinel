@@ -1,0 +1,71 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "A recent code change introduced an N+1 query pattern that issues a separate database query for each order item, causing a surge in queries per request and exhausting the DB connection pool.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-002",
+        "EV-MET-012",
+        "EV-MET-014"
+      ],
+      "supporting_reasoning": "The added loop in EV-CODE-001/EV-CODE-003/EV-CODE-004 performs a query_address_by_id for every item in order.items. Metrics EV-MET-002 show queries per request spiking to 250, and EV-MET-012/EV-MET-014 demonstrate strong positive correlations between queries per request, CPU usage, and active connections, consistent with the N+1 pattern overwhelming the DB. Pool exhaustion logs (EV-LOG-001, EV-LOG-006) confirm the downstream effect.",
+      "falsification_criteria": [
+        "If request tracing shows that the number of DB queries per bulk order request remains at the baseline (~1) after the code change, the N+1 hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Inspect service/app.py (EV-CODE-004) to confirm the for\u2011item loop with db_session.query_address_by_id;",
+        "Review git_diff.patch (EV-CODE-001) to see the added code that introduced the loop;",
+        "Extract per\u2011request query counts from metrics/metrics.csv (EV-MET-002) before and after the deployment timestamp to verify a jump to ~250 queries;",
+        "Correlate timestamps of pool exhaustion logs (EV-LOG-001) with the appearance of the high query count in metrics to confirm causality."
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden increase in bulk order request volume amplified the impact of the N+1 queries, pushing the database into overload.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-MET-006",
+        "EV-MET-007",
+        "EV-MET-001",
+        "EV-MET-004"
+      ],
+      "supporting_reasoning": "EV-LOG-005 records a bulk request handling 250 queries in 890\u202fms, indicating heavy per\u2011request load. Metrics EV-MET-006 show a rise in requests per second to 52.1, while EV-MET-001 and EV-MET-004 capture concurrent latency and error spikes, suggesting that higher traffic combined with the N+1 pattern saturated the DB.",
+      "falsification_criteria": [
+        "If request\u2011per\u2011second metrics remain flat or decline during the period of latency and error spikes, the traffic\u2011amplification hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Plot request\u2011per\u2011second from metrics/metrics.csv (EV-MET-006) over the incident window to identify any surge;",
+        "Overlay latency spike data (EV-MET-001) and error rate (EV-MET-004) on the same timeline to assess concurrency;",
+        "Cross\u2011reference the timestamps of bulk request logs (EV-LOG-005) with peak request\u2011per\u2011second periods to verify overlap."
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The high latency (p95\u202f=\u202f10\u202fs) and elevated error rate (\u224878\u202f%) are downstream symptoms of DB connection pool exhaustion, not the primary cause.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-006",
+        "EV-MET-001",
+        "EV-MET-004",
+        "EV-MET-003",
+        "EV-MET-005"
+      ],
+      "supporting_reasoning": "EV-LOG-001 reports the pool exhausted (20/20 active connections) and EV-LOG-006 shows request failures due to an empty pool. Corresponding metrics EV-MET-003 and EV-MET-005 indicate CPU near saturation and active connections at 20, while EV-MET-001 and EV-MET-004 capture the resulting latency and error spikes, consistent with pool exhaustion manifesting as performance symptoms.",
+      "falsification_criteria": [
+        "If latency and error spikes occur without any pool\u2011exhaustion log entries (EV-LOG-001/EV-LOG-006) in the same time window, the symptom hypothesis is disproved."
+      ],
+      "verification_plan": [
+        "Search logs/application.log for pool exhaustion entries (EV-LOG-001) and timeout\u2011acquiring\u2011connection errors (EV-LOG-006) and note their timestamps;",
+        "Compare those timestamps to the latency spike entries in metrics/metrics.csv (EV-MET-001) and error rate rise (EV-MET-004);",
+        "Verify active connections metric (EV-MET-005) reaches the max pool size concurrently with the observed symptoms."
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

@@ -71,6 +71,7 @@ from api.models import (
     EvidenceResultResponse,
     EventHistoryItemResponse,
     EventHistoryResponse,
+    ExplanationHypothesisResponse,
     FileChangeResponse,
     GetInvestigationResponse,
     GITHUB_DEFAULT_MAX_ITEMS,
@@ -84,6 +85,9 @@ from api.models import (
     GitHubConnectionResponse,
     GitHubContextErrorResponse,
     GitHubContextResponse,
+    GitHubIngestedFileResponse,
+    GitHubKnowledgeIngestRequest,
+    GitHubKnowledgeIngestResponse,
     GitHubProvenanceResponse,
     GitHubPullRequestResponse,
     GitHubSkippedFileResponse,
@@ -91,24 +95,61 @@ from api.models import (
     HypothesisResultResponse,
     IncidentBundleIngestRequest,
     IncidentBundleIngestResponse,
+    IngestKnowledgeSourceRequest,
+    InvestigationExplanationResponse,
     InvestigationResultResponse,
     InvestigationSummaryResponse,
+    KnowledgeReferencesResponse,
+    KnowledgeReferenceResponse,
+    KnowledgeSearchRequest,
+    KnowledgeSourceIngestionInfo,
+    KnowledgeSourceProvenance,
+    KnowledgeSourceSummaryResponse,
     ListBranchesResponse,
     ListConnectionsResponse,
     ListInvestigationsResponse,
+    ListKnowledgeSourcesResponse,
     ListPullRequestsResponse,
     PREFER_ASYNC_HEADER_VALUE,
+    ProposalRelationshipResponse,
     ProposalResultResponse,
     ReadinessResponse,
     StageSummaryResponse,
     SubmitApprovalRequest,
     SubmitApprovalResponse,
+    UnresolvedQuestionResponse,
     VerificationCheckResponse,
     VerificationResultResponse,
     VerifyConnectionResponse,
 )
+from core.domain.explanation import (
+    build_explanation,
+    causal_role_of,
+    project_knowledge_references,
+)
+from core.domain.proposal_conflicts import detect_proposal_relationships
+from core.domain.text_sanitize import sanitize_verification_text
+from core.domain.knowledge import (
+    KNOWLEDGE_SOURCE_STATUSES,
+    KNOWLEDGE_SOURCE_TYPES,
+)
 from core.domain.models import ApprovalRecord, IncidentStatus
 from core.domain.state import InvestigationState
+from core.knowledge.reference import KNOWLEDGE_REFERENCES_METADATA_KEY
+from core.embeddings.errors import EmbeddingError
+from core.knowledge.errors import (
+    KnowledgeChunkLimitExceededError,
+    KnowledgeError,
+    KnowledgeDocumentTooLargeError,
+    KnowledgeEmptyDocumentError,
+    KnowledgeEncodingError,
+    KnowledgeInputError,
+    KnowledgeInvalidCharacterError,
+    KnowledgeQuotaExceededError,
+    KnowledgeRetrievalError,
+    KnowledgeSourceDeletedError,
+    KnowledgeUriError,
+)
 from core.approval_snapshots import (
     INTEGRITY_ALGORITHM,
     SnapshotIntegrityError,
@@ -259,6 +300,7 @@ def _run_investigation_background(
     worker_id: Optional[str] = None,
     github_context: Optional[GitHubContextSource] = None,
     owner_user_id: Optional[str] = None,
+    knowledge_retriever: Optional[Any] = None,
 ) -> None:
     """Background task: run the investigation pipeline and persist final state.
 
@@ -283,6 +325,7 @@ def _run_investigation_background(
             worker_id=worker_id,
             github_context=github_context,
             owner_user_id=owner_user_id,
+            knowledge_retriever=knowledge_retriever,
         )
         orchestrator.investigate(candidate_path)
     except Exception as exc:
@@ -322,6 +365,7 @@ def _run_resume_background(
     worker_id: Optional[str] = None,
     github_context: Optional[GitHubContextSource] = None,
     owner_user_id: Optional[str] = None,
+    knowledge_retriever: Optional[Any] = None,
 ) -> None:
     """Background task: resume an investigation pipeline and persist final state.
 
@@ -336,6 +380,7 @@ def _run_resume_background(
             worker_id=worker_id,
             github_context=github_context,
             owner_user_id=owner_user_id,
+            knowledge_retriever=knowledge_retriever,
         )
         orchestrator.resume(investigation_id=incident_id, incident_dir=candidate_path)
     except Exception as exc:
@@ -640,6 +685,66 @@ def _project_github_association(state: InvestigationState) -> Optional[Dict[str,
     ).model_dump()
 
 
+def _vget(rec: Any, key: str) -> Any:
+    """Read a field from a verification record (object or dict)."""
+    if isinstance(rec, dict):
+        return rec.get(key)
+    return getattr(rec, key, None)
+
+
+def _verification_detail_index(
+    state: InvestigationState,
+) -> Dict[str, Any]:
+    """Index normalised ``state.verification_results`` for check-detail joins.
+
+    The stage output is authoritative for check structure; the normalised
+    records additionally carry ``check_code_or_query`` /
+    ``execution_output``. They are matched back to stage checks by the
+    deterministic ``VER-{HYP}-{CHK}`` id the state builder synthesises,
+    then by (hypothesis_id, code/query) or (hypothesis_id, output) text.
+    """
+    by_id: Dict[str, Any] = {}
+    by_code: Dict[tuple, Any] = {}
+    by_output: Dict[tuple, Any] = {}
+    for rec in getattr(state, "verification_results", None) or []:
+        vid = _opt_str(_vget(rec, "verification_id"))
+        hid = _opt_str(_vget(rec, "hypothesis_id"))
+        if vid:
+            by_id[vid] = rec
+        code = _opt_str(_vget(rec, "check_code_or_query"))
+        out = _opt_str(_vget(rec, "execution_output"))
+        if hid and code:
+            by_code.setdefault((hid, code), rec)
+        if hid and out:
+            by_output.setdefault((hid, out), rec)
+    return {"by_id": by_id, "by_code": by_code, "by_output": by_output}
+
+
+def _match_verification_detail(
+    index: Dict[str, Any],
+    hypothesis_id: str,
+    chk: Dict[str, Any],
+) -> Optional[Any]:
+    chk_id = _opt_str(chk.get("check_id"))
+    if chk_id:
+        synthesized = (
+            f"VER-{hypothesis_id.replace('-', '')}-"
+            f"{chk_id.replace('-', '')}"
+        )
+        hit = index["by_id"].get(synthesized)
+        if hit is not None:
+            return hit
+    description = _opt_str(chk.get("description"))
+    detail = _opt_str(chk.get("detail"))
+    if description:
+        hit = index["by_code"].get((hypothesis_id, description))
+        if hit is not None:
+            return hit
+    if detail:
+        return index["by_output"].get((hypothesis_id, detail))
+    return None
+
+
 def _project_verification(state: InvestigationState) -> List[Dict[str, Any]]:
     """Project the persisted verification stage output.
 
@@ -659,6 +764,7 @@ def _project_verification(state: InvestigationState) -> List[Dict[str, Any]]:
         return []
 
     projected: List[Dict[str, Any]] = []
+    detail_index = _verification_detail_index(state)
     for raw in raw_results:
         if not isinstance(raw, dict):
             continue
@@ -673,6 +779,9 @@ def _project_verification(state: InvestigationState) -> List[Dict[str, Any]]:
             if not isinstance(chk, dict):
                 continue
             detail = _opt_str(chk.get("detail"))
+            detail_rec = _match_verification_detail(
+                detail_index, hypothesis_id, chk
+            )
             checks.append(
                 VerificationCheckResponse(
                     check_id=_opt_str(chk.get("check_id")),
@@ -691,6 +800,14 @@ def _project_verification(state: InvestigationState) -> List[Dict[str, Any]]:
                         if isinstance(chk.get("discriminating"), bool)
                         else None
                     ),
+                    # Mission 30.4: sanitised execution detail joined from
+                    # the normalised verification record when present.
+                    check_code_or_query=sanitize_verification_text(
+                        _opt_str(_vget(detail_rec, "check_code_or_query"))
+                    ) if detail_rec is not None else None,
+                    execution_output=sanitize_verification_text(
+                        _opt_str(_vget(detail_rec, "execution_output"))
+                    ) if detail_rec is not None else None,
                 ).model_dump()
             )
 
@@ -716,6 +833,7 @@ def _project_hypotheses(
         hypothesis_id = _opt_str(getattr(hyp, "hypothesis_id", None))
         if not hypothesis_id:
             continue
+        raw_refs = getattr(hyp, "knowledge_references", None)
         projected.append(
             HypothesisResultResponse(
                 hypothesis_id=hypothesis_id,
@@ -725,6 +843,8 @@ def _project_hypotheses(
                 supporting_reasoning=_opt_str(getattr(hyp, "supporting_reasoning", None)),
                 falsification_criteria=_str_list(getattr(hyp, "falsification_criteria", None)),
                 verification_plan=_str_list(getattr(hyp, "verification_plan", None)),
+                causal_role=causal_role_of(hyp),
+                knowledge_references=_str_list(raw_refs),
             ).model_dump()
         )
     return projected
@@ -773,6 +893,143 @@ def _project_proposals(state: InvestigationState) -> List[Dict[str, Any]]:
     return projected
 
 
+def _explanation_hypothesis_dicts(state: InvestigationState) -> List[Dict[str, Any]]:
+    """Hypothesis records for the explanation derivation.
+
+    Prefers the persisted hypothesis-stage output — the same representation
+    the evaluation harness consumes — and falls back to the normalised
+    ``state.hypotheses`` domain objects for records lacking a stage output.
+    """
+    stage = (getattr(state, "stages", None) or {}).get("hypotheses")
+    output = getattr(stage, "output", None) if stage is not None else None
+    if isinstance(output, dict):
+        raw = output.get("hypotheses")
+        if isinstance(raw, list):
+            return [h for h in raw if isinstance(h, dict)]
+    result: List[Dict[str, Any]] = []
+    for hyp in getattr(state, "hypotheses", None) or []:
+        try:
+            dumped = hyp.to_dict()
+        except Exception:
+            continue
+        if isinstance(dumped, dict):
+            result.append(dumped)
+    return result
+
+
+def _explanation_verification_dicts(state: InvestigationState) -> List[Dict[str, Any]]:
+    """Verification records for the explanation derivation.
+
+    Prefers the persisted verification-stage output (authoritative for
+    verdict/confidence/checks, per ``_project_verification``); falls back to
+    the normalised ``state.verification_results`` where ``status`` carries
+    the verdict value.
+    """
+    stage = (getattr(state, "stages", None) or {}).get("verification")
+    output = getattr(stage, "output", None) if stage is not None else None
+    if isinstance(output, dict):
+        raw = output.get("results")
+        if isinstance(raw, list):
+            return [r for r in raw if isinstance(r, dict)]
+    result: List[Dict[str, Any]] = []
+    for ver in getattr(state, "verification_results", None) or []:
+        try:
+            dumped = ver.to_dict()
+        except Exception:
+            continue
+        if isinstance(dumped, dict):
+            if dumped.get("verdict") is None and isinstance(dumped.get("status"), str):
+                dumped["verdict"] = dumped["status"]
+            result.append(dumped)
+    return result
+
+
+def _project_explanation(state: InvestigationState) -> InvestigationExplanationResponse:
+    """Build the deterministic explanation/certainty projection."""
+    stages = {
+        name: (getattr(sr, "status", None) or "")
+        for name, sr in (getattr(state, "stages", None) or {}).items()
+    }
+    explanation = build_explanation(
+        hypotheses=_explanation_hypothesis_dicts(state),
+        verification_results=_explanation_verification_dicts(state),
+        evidence_ids=[
+            eid
+            for item in (getattr(state, "evidence", None) or [])
+            for eid in [_opt_str(getattr(item, "evidence_id", None))]
+            if eid
+        ],
+        stages=stages,
+    )
+    return InvestigationExplanationResponse(
+        root_cause=(
+            ExplanationHypothesisResponse(**explanation["root_cause"])
+            if explanation.get("root_cause")
+            else None
+        ),
+        confirmed_findings=[
+            ExplanationHypothesisResponse(**item)
+            for item in explanation.get("confirmed_findings") or []
+        ],
+        likely_causes=[
+            ExplanationHypothesisResponse(**item)
+            for item in explanation.get("likely_causes") or []
+        ],
+        contributing_factors=[
+            ExplanationHypothesisResponse(**item)
+            for item in explanation.get("contributing_factors") or []
+        ],
+        symptoms=[
+            ExplanationHypothesisResponse(**item)
+            for item in explanation.get("symptoms") or []
+        ],
+        rejected=[
+            ExplanationHypothesisResponse(**item)
+            for item in explanation.get("rejected") or []
+        ],
+        unresolved_questions=[
+            UnresolvedQuestionResponse(**q)
+            for q in explanation.get("unresolved_questions") or []
+        ],
+    )
+
+
+def _project_knowledge_references(state: InvestigationState) -> KnowledgeReferencesResponse:
+    """Project the persisted knowledge-retrieval marker (context only)."""
+    metadata = getattr(state, "metadata", None)
+    marker = metadata.get(KNOWLEDGE_REFERENCES_METADATA_KEY) if isinstance(metadata, dict) else None
+    projected = project_knowledge_references(marker)
+    return KnowledgeReferencesResponse(
+        status=projected["status"],
+        reason=projected["reason"],
+        references=[
+            KnowledgeReferenceResponse(**ref)
+            for ref in projected["references"]
+        ],
+    )
+
+
+def _project_proposal_relationships(
+    state: InvestigationState,
+    proposals_projected: List[Dict[str, Any]],
+) -> List[ProposalRelationshipResponse]:
+    """Deterministic advisory proposal relationships (Mission 30.3).
+
+    Runs the shared pure detector over the already-allowlisted proposal
+    projection plus the same hypothesis/verification records the
+    explanation derivation uses. Read-time only — never persisted, never
+    blocks approval.
+    """
+    if len(proposals_projected) < 2:
+        return []
+    relationships = detect_proposal_relationships(
+        proposals_projected,
+        hypotheses=_explanation_hypothesis_dicts(state),
+        verification_results=_explanation_verification_dicts(state),
+    )
+    return [ProposalRelationshipResponse(**rel) for rel in relationships]
+
+
 def _project_investigation_result_response(
     state: InvestigationState,
     status_val: str,
@@ -803,6 +1060,11 @@ def _project_investigation_result_response(
         evidence=evidence_projected,
         verification=verification_projected,
         proposals=proposals_projected,
+        explanation=_project_explanation(state),
+        knowledge_references=_project_knowledge_references(state),
+        proposal_relationships=_project_proposal_relationships(
+            state, proposals_projected
+        ),
         github_context=_project_github_context(state),
         github_association=_project_github_association(state),
     )
@@ -1371,6 +1633,7 @@ def create_investigation(request: Request) -> JSONResponse:
             worker_id,
             github_source,
             owner_user_id,
+            getattr(request.app.state, "knowledge_retriever", None),
         )
         return _build_accepted_response(incident_id, request, background=bg)
 
@@ -1384,6 +1647,9 @@ def create_investigation(request: Request) -> JSONResponse:
             repository=repository,
             github_context=github_source,
             owner_user_id=owner_user_id,
+            knowledge_retriever=getattr(
+                request.app.state, "knowledge_retriever", None
+            ),
         )
         result = orchestrator.investigate(candidate_path)
     finally:
@@ -1516,6 +1782,7 @@ def resume_investigation(request: Request) -> JSONResponse:
             worker_id,
             github_source,
             owner_user_id,
+            getattr(request.app.state, "knowledge_retriever", None),
         )
         return _build_accepted_response(safe_id, request, background=bg)
 
@@ -1537,6 +1804,9 @@ def resume_investigation(request: Request) -> JSONResponse:
             repository=repository,
             github_context=github_source,
             owner_user_id=owner_user_id,
+            knowledge_retriever=getattr(
+                request.app.state, "knowledge_retriever", None
+            ),
         )
         result = orchestrator.resume(investigation_id=safe_id, incident_dir=candidate_path)
     finally:
@@ -2960,3 +3230,550 @@ def list_repository_pull_requests(request: Request) -> JSONResponse:
         ],
     )
     return JSONResponse(status_code=200, content=resp.model_dump())
+
+def search_knowledge(request: Request) -> JSONResponse:
+    """POST /knowledge/search - Owner-scoped hybrid knowledge retrieval.
+
+    Returns ranked knowledge chunks (reference documentation, never incident
+    evidence) for the authenticated caller only. The owner identity comes
+    exclusively from ``api.identity`` — request bodies, headers and query
+    parameters can never select another user's knowledge.
+    """
+    body, error = _read_json_object_body(request)
+    if error is not None:
+        return error
+
+    try:
+        req_model = KnowledgeSearchRequest.model_validate(body)
+    except Exception as exc:
+        return error_json_response(400, "invalid_request", sanitize_validation_error(exc))
+
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    retriever = getattr(request.app.state, "knowledge_retriever", None)
+    if retriever is None:
+        return error_json_response(
+            503,
+            "knowledge_unavailable",
+            "Knowledge retrieval is not available on this deployment.",
+        )
+
+    try:
+        response = retriever.search(
+            owner_user_id=owner_user_id,
+            query=req_model.query,
+            top_k=req_model.top_k,
+        )
+    except KnowledgeInputError as exc:
+        return error_json_response(400, "invalid_request", str(exc))
+    except (EmbeddingError, KnowledgeRetrievalError) as exc:
+        # Embedding/retrieval failures are safe server errors: internal
+        # messages (provider paths, model names) are never echoed. There is
+        # deliberately no keyword-only fallback.
+        logger.warning(
+            "Knowledge retrieval failed for owner '%s': %s",
+            owner_user_id,
+            type(exc).__name__,
+        )
+        return error_json_response(
+            503,
+            "knowledge_retrieval_unavailable",
+            "Knowledge retrieval is temporarily unavailable.",
+        )
+
+    return JSONResponse(status_code=200, content=response.model_dump(mode="json"))
+
+
+# ---------------------------------------------------------------------------
+# Knowledge source management (Mission 29.6.1)
+# ---------------------------------------------------------------------------
+
+#: Allowlisted scalar fields projected from ``metadata["ingestion"]``.
+_KNOWLEDGE_INGESTION_KEYS = (
+    "normalised_chars",
+    "chunk_count",
+    "chunker_version",
+    "embedding_provider",
+    "embedding_model",
+)
+
+#: Allowlisted GitHub provenance keys projected from source metadata.
+#: ``credential_ref`` and all other keys are never exposed.
+_KNOWLEDGE_PROVENANCE_KEYS = (
+    "repo_full_name",
+    "commit_sha",
+    "requested_ref",
+    "path",
+    "blob_url",
+    "file_sha",
+)
+
+_MAX_PROVENANCE_VALUE_CHARS = 500
+
+
+def _knowledge_store(request: Request) -> Optional[Any]:
+    return getattr(request.app.state, "knowledge_store", None)
+
+
+def _project_source_metadata(
+    metadata: Any,
+) -> tuple:
+    """Project source metadata onto the API allowlist.
+
+    Returns ``(ingestion_info, provenance)`` — both ``None`` when absent.
+    Only scalar, bounded values survive; arbitrary user metadata, secrets
+    and credential references are never serialised.
+    """
+    if not isinstance(metadata, dict):
+        return None, None
+
+    ingestion = None
+    raw_ingestion = metadata.get("ingestion")
+    if isinstance(raw_ingestion, dict):
+        info: Dict[str, Any] = {}
+        for key in _KNOWLEDGE_INGESTION_KEYS:
+            value = raw_ingestion.get(key)
+            if value is None:
+                continue
+            if key in ("normalised_chars", "chunk_count"):
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    info[key] = value
+            elif isinstance(value, str) and value.strip():
+                info[key] = value.strip()[:200]
+        if info:
+            ingestion = KnowledgeSourceIngestionInfo(**info)
+
+    provenance = None
+    prov: Dict[str, Any] = {}
+    for key in _KNOWLEDGE_PROVENANCE_KEYS:
+        value = metadata.get(key)
+        if isinstance(value, str) and value.strip():
+            prov[key] = value.strip()[:_MAX_PROVENANCE_VALUE_CHARS]
+    if prov:
+        provenance = KnowledgeSourceProvenance(**prov)
+
+    return ingestion, provenance
+
+
+def _source_summary(source: Any, chunk_count: int) -> KnowledgeSourceSummaryResponse:
+    """Build the API summary for one knowledge source row."""
+    ingestion, provenance = _project_source_metadata(source.metadata)
+    return KnowledgeSourceSummaryResponse(
+        source_id=source.source_id,
+        source_type=source.source_type,
+        uri=source.uri,
+        status=source.status,
+        content_hash=source.content_hash,
+        chunk_count=chunk_count,
+        created_at=source.created_at,
+        updated_at=source.updated_at,
+        ingestion=ingestion,
+        provenance=provenance,
+    )
+
+
+def _knowledge_store_or_error(request: Request):
+    store = _knowledge_store(request)
+    if store is None:
+        return None, error_json_response(
+            503,
+            "knowledge_unavailable",
+            "Knowledge source management is not available on this deployment.",
+        )
+    return store, None
+
+
+def list_knowledge_sources(request: Request) -> JSONResponse:
+    """GET /knowledge/sources — owner-scoped source listing.
+
+    Optional filters: ``status``, ``source_type``, ``limit`` (1-50, default
+    20), ``offset`` (0-10000, default 0). Ordering is
+    ``created_at DESC, source_id DESC``; ``total`` counts all matches.
+    """
+    store, error = _knowledge_store_or_error(request)
+    if error is not None:
+        return error
+
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    status = request.query_params.get("status")
+    if status is not None and status not in KNOWLEDGE_SOURCE_STATUSES:
+        return error_json_response(
+            400, "invalid_request",
+            f"Query parameter 'status' must be one of "
+            f"{sorted(KNOWLEDGE_SOURCE_STATUSES)}.",
+        )
+    source_type = request.query_params.get("source_type")
+    if source_type is not None and source_type not in KNOWLEDGE_SOURCE_TYPES:
+        return error_json_response(
+            400, "invalid_request",
+            f"Query parameter 'source_type' must be one of "
+            f"{sorted(KNOWLEDGE_SOURCE_TYPES)}.",
+        )
+    limit, error = _parse_bounded_query_int(request, "limit", 20, 1, 50)
+    if error is not None:
+        return error
+    offset, error = _parse_bounded_query_int(request, "offset", 0, 0, 10000)
+    if error is not None:
+        return error
+
+    try:
+        items, total = store.list_sources(
+            owner_user_id,
+            status=status,
+            source_type=source_type,
+            limit=limit,
+            offset=offset,
+        )
+    except PersistenceError:
+        raise
+    except Exception as exc:
+        logger.warning(
+            "Knowledge source listing failed for owner '%s': %s",
+            owner_user_id,
+            type(exc).__name__,
+        )
+        return error_json_response(
+            503,
+            "knowledge_unavailable",
+            "Knowledge source listing is temporarily unavailable.",
+        )
+
+    resp = ListKnowledgeSourcesResponse(
+        items=[_source_summary(i.source, i.chunk_count) for i in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+    return JSONResponse(status_code=200, content=resp.model_dump(mode="json"))
+
+
+def get_knowledge_source(request: Request) -> JSONResponse:
+    """GET /knowledge/sources/{source_id} — owner-scoped source detail.
+
+    Foreign-owned and nonexistent sources return the identical 404.
+    """
+    store, error = _knowledge_store_or_error(request)
+    if error is not None:
+        return error
+
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    source_id = request.path_params.get("source_id", "")
+
+    try:
+        source = store.get_source(owner_user_id, source_id)
+        if source is None:
+            return error_json_response(
+                404, "source_not_found", "Knowledge source not found."
+            )
+        chunk_count = store.count_chunks(owner_user_id, source_id)
+    except PersistenceError:
+        raise
+    except Exception as exc:
+        logger.warning(
+            "Knowledge source lookup failed for owner '%s': %s",
+            owner_user_id,
+            type(exc).__name__,
+        )
+        return error_json_response(
+            503,
+            "knowledge_unavailable",
+            "Knowledge source detail is temporarily unavailable.",
+        )
+
+    resp = _source_summary(source, chunk_count)
+    return JSONResponse(status_code=200, content=resp.model_dump(mode="json"))
+
+
+def ingest_knowledge_source(request: Request) -> JSONResponse:
+    """POST /knowledge/sources — ingest a local doc/runbook.
+
+    Owner-scoped, synchronous. Delegates the whole normalise → chunk →
+    embed → transactional-upsert pipeline to the injected
+    ``KnowledgeIngestionService``; this handler only validates the request,
+    resolves identity and maps errors. Quotas are enforced inside the
+    store transaction, never here.
+    """
+    service = getattr(request.app.state, "knowledge_ingestion_service", None)
+    if service is None:
+        return error_json_response(
+            503,
+            "knowledge_unavailable",
+            "Knowledge ingestion is not available on this deployment.",
+        )
+
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    body, error = _read_json_object_body(request)
+    if error is not None:
+        return error
+
+    try:
+        req_model = IngestKnowledgeSourceRequest.model_validate(body)
+    except Exception as exc:
+        return error_json_response(400, "invalid_request", sanitize_validation_error(exc))
+
+    try:
+        result = service.ingest_document(
+            owner_user_id=owner_user_id,
+            source_type=req_model.source_type,
+            uri=req_model.uri,
+            content=req_model.content,
+            metadata=req_model.metadata,
+        )
+    except (
+        KnowledgeInputError,
+        KnowledgeUriError,
+        KnowledgeEncodingError,
+        KnowledgeEmptyDocumentError,
+        KnowledgeInvalidCharacterError,
+        KnowledgeDocumentTooLargeError,
+        KnowledgeChunkLimitExceededError,
+    ) as exc:
+        return error_json_response(400, "invalid_request", str(exc))
+    except KnowledgeSourceDeletedError as exc:
+        return error_json_response(409, "source_deleted", str(exc))
+    except KnowledgeQuotaExceededError:
+        return error_json_response(
+            409,
+            "knowledge_quota_exceeded",
+            "The knowledge source or chunk quota for this account "
+            "has been reached.",
+        )
+    except KnowledgeError as exc:
+        # Embedding/configuration failures are safe server errors: internal
+        # messages (provider paths, model names) are never echoed.
+        logger.warning(
+            "Knowledge ingestion failed for owner '%s': %s",
+            owner_user_id,
+            type(exc).__name__,
+        )
+        return error_json_response(
+            503,
+            "knowledge_ingestion_unavailable",
+            "Knowledge ingestion is temporarily unavailable.",
+        )
+    # PersistenceError propagates to the persistence exception handler.
+
+    # Enrich with stored timestamps/metadata via the shared store when
+    # available; the ingestion result alone is sufficient otherwise.
+    store = _knowledge_store(request)
+    source = None
+    if store is not None:
+        try:
+            source = store.get_source(owner_user_id, result.source_id)
+        except PersistenceError:
+            raise
+        except Exception as exc:
+            logger.warning(
+                "Knowledge source re-read after ingestion failed: %s",
+                type(exc).__name__,
+            )
+    if source is not None:
+        resp = _source_summary(source, result.chunk_count)
+    else:
+        resp = KnowledgeSourceSummaryResponse(
+            source_id=result.source_id,
+            source_type=result.source_type,
+            uri=result.uri,
+            status=result.source_status,
+            content_hash=result.content_hash,
+            chunk_count=result.chunk_count,
+        )
+
+    status_code = 201 if result.outcome == "created" else 200
+    return JSONResponse(status_code=status_code, content=resp.model_dump(mode="json"))
+
+
+def delete_knowledge_source(request: Request) -> Response:
+    """DELETE /knowledge/sources/{source_id} — owner-scoped hard delete.
+
+    Delegates to ``PostgresKnowledgeStore.delete_source``: a single
+    owner-scoped DELETE whose chunks are removed by the composite-FK
+    ``ON DELETE CASCADE``. Foreign-owned and nonexistent sources return the
+    identical 404; the URI key is freed for re-ingestion. Historical
+    investigation reference snapshots are untouched (they live in
+    investigation state, not this table).
+    """
+    store, error = _knowledge_store_or_error(request)
+    if error is not None:
+        return error
+
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    source_id = request.path_params.get("source_id", "")
+
+    try:
+        deleted = store.delete_source(owner_user_id, source_id)
+    except PersistenceError:
+        raise
+    except Exception as exc:
+        logger.warning(
+            "Knowledge source deletion failed for owner '%s': %s",
+            owner_user_id,
+            type(exc).__name__,
+        )
+        return error_json_response(
+            503,
+            "knowledge_unavailable",
+            "Knowledge source deletion is temporarily unavailable.",
+        )
+
+    if not deleted:
+        return error_json_response(
+            404, "source_not_found", "Knowledge source not found."
+        )
+    return Response(status_code=204)
+
+
+def _github_error_in_chain(exc: BaseException) -> Optional[GitHubError]:
+    """Return the first GitHubError in an exception cause chain, if any."""
+    seen = 0
+    current: Optional[BaseException] = exc
+    while current is not None and seen < 10:
+        if isinstance(current, GitHubError):
+            return current
+        current = current.__cause__ or current.__context__
+        seen += 1
+    return None
+
+
+def ingest_github_knowledge_sources(request: Request) -> JSONResponse:
+    """POST /knowledge/sources/github — ingest docs from a connected repo.
+
+    Owner-scoped end to end: the connection is resolved through the
+    integration store with the authenticated owner (foreign and missing
+    connections are indistinguishable), then the batch is delegated to the
+    injected ``GitHubDocIngestionService``, which pins one commit SHA,
+    enforces path/file/aggregate limits and writes per-file transactions
+    through ``PostgresKnowledgeStore.upsert_source`` (quota-enforced).
+    """
+    service = getattr(
+        request.app.state, "knowledge_github_ingestion_service", None
+    )
+    if service is None:
+        return error_json_response(
+            503,
+            "knowledge_unavailable",
+            "GitHub knowledge ingestion is not available on this deployment.",
+        )
+
+    owner_user_id, identity_error = current_user_id(request)
+    if identity_error is not None:
+        return identity_error
+
+    body, error = _read_json_object_body(request)
+    if error is not None:
+        return error
+
+    try:
+        req_model = GitHubKnowledgeIngestRequest.model_validate(body)
+    except Exception as exc:
+        return error_json_response(400, "invalid_request", sanitize_validation_error(exc))
+
+    # Ownership gate before any service/GitHub work: a foreign-owned
+    # connection is indistinguishable from a missing one (404), and a
+    # non-connected connection is rejected (409) — same conventions as the
+    # investigation GitHub context resolution.
+    connection, conn_error = _get_stored_connection(
+        request, req_model.connection_id, owner_user_id
+    )
+    if conn_error is not None:
+        return conn_error
+    if connection.status != STATUS_CONNECTED:
+        return error_json_response(
+            409,
+            "github_connection_unusable",
+            f"GitHub connection '{req_model.connection_id}' is not usable "
+            f"(status '{connection.status}').",
+        )
+
+    try:
+        result = service.ingest_documents(
+            owner_user_id=owner_user_id,
+            connection_id=req_model.connection_id,
+            paths=req_model.paths,
+            ref=req_model.ref,
+        )
+    except (KnowledgeInputError, KnowledgeUriError) as exc:
+        return error_json_response(400, "invalid_request", str(exc))
+    except KnowledgeSourceDeletedError as exc:
+        return error_json_response(409, "source_deleted", str(exc))
+    except KnowledgeQuotaExceededError:
+        return error_json_response(
+            409,
+            "knowledge_quota_exceeded",
+            "The knowledge source or chunk quota for this account "
+            "has been reached.",
+        )
+    except KnowledgeError as exc:
+        github_exc = _github_error_in_chain(exc)
+        if github_exc is not None:
+            return _github_error_response(github_exc)
+        logger.warning(
+            "GitHub knowledge ingestion failed for owner '%s': %s",
+            owner_user_id,
+            type(exc).__name__,
+        )
+        return error_json_response(
+            503,
+            "knowledge_ingestion_unavailable",
+            "GitHub knowledge ingestion is temporarily unavailable.",
+        )
+    # PersistenceError propagates to the persistence exception handler.
+
+    # Enrich successful outcomes with the safe source-summary projection.
+    # Bounded: at most MAX_GITHUB_DOC_FILES (20) sources per batch.
+    store = _knowledge_store(request)
+    file_responses: List[GitHubIngestedFileResponse] = []
+    for f in result.files:
+        summary = None
+        if (
+            store is not None
+            and f.source_id
+            and f.outcome
+            in ("ingested", "updated", "unchanged", "metadata_refreshed")
+        ):
+            try:
+                src = store.get_source(owner_user_id, f.source_id)
+                if src is not None:
+                    summary = _source_summary(
+                        src, store.count_chunks(owner_user_id, f.source_id)
+                    )
+            except PersistenceError:
+                raise
+            except Exception as exc:
+                logger.warning(
+                    "Knowledge source enrichment failed: %s",
+                    type(exc).__name__,
+                )
+        file_responses.append(GitHubIngestedFileResponse(
+            path=f.path,
+            outcome=f.outcome,
+            source_id=f.source_id,
+            content_hash=f.content_hash,
+            detail=f.detail,
+            source=summary,
+        ))
+
+    resp = GitHubKnowledgeIngestResponse(
+        connection_id=result.connection_id,
+        owner=result.owner,
+        repo=result.repo,
+        requested_ref=result.requested_ref,
+        commit_sha=result.commit_sha,
+        files=file_responses,
+        outcome_counts=result.outcome_counts(),
+    )
+    return JSONResponse(status_code=200, content=resp.model_dump(mode="json"))

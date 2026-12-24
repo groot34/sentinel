@@ -37,7 +37,9 @@ x-sentinel-service: &sentinel-service
 
 services:
   postgres:
-    image: postgres:16-alpine
+    # pgvector image: identical PostgreSQL 16 with the `vector` extension
+    # preinstalled for RAG knowledge tables (migration 009).
+    image: pgvector/pgvector:1.0.0-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sentinel}

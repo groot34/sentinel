@@ -1,0 +1,87 @@
+{
+  "incident_id": "inc_05_race_condition",
+  "results": [
+    {
+      "hypothesis_id": "HYP-001",
+      "verdict": "INCONCLUSIVE",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 5",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "confidence": 0.25
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001"
+          ],
+          "reference": "logs/application.log:3; logs/application.log:6; metrics/metrics.csv:row 5",
+          "detail": "3 of 3 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "confidence": 0.25
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "REJECTED",
+      "checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Retry configuration appears moderate: no high MAX_RETRIES or zero backoff, no retry loop AST.",
+          "result": "FAIL",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-LOG-001"
+          ],
+          "reference": null,
+          "detail": "{'retry_hits': {'hits': []}, 'backoff': {'hits': []}}",
+          "check_type": "config_validation",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-LOG-001"
+          ],
+          "reference": "metrics/metrics.csv:row 5; metrics/metrics.csv:row 5; logs/application.log:7",
+          "detail": "3 of 3 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "reasoning": "Deterministic falsification check(s) failed: Retry configuration appears moderate: no high MAX_RETRIES or zero backoff, no retry loop AST..",
+      "confidence": 0.72
+    }
+  ]
+}

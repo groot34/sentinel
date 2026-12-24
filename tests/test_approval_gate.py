@@ -272,3 +272,36 @@ def test_approval_timestamp_is_set():
     # Should be a parseable ISO string
     from datetime import datetime
     datetime.fromisoformat(record["timestamp"])
+
+
+def test_pprint_survives_unencodable_console(capsys):
+    """Regression: LLM proposal text with non-ASCII chars must not crash
+    the approval stage on legacy consoles (e.g. cp1252 Windows)."""
+    import io
+    import sys
+
+    from agents.approval_gate import _pprint
+
+    # Simulate a console stream that rejects non-ASCII output.
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="ascii", errors="strict")
+    old = sys.stdout
+    sys.stdout = stream
+    try:
+        _pprint("non\u2011breaking\u202fhyphen")
+        stream.flush()
+    finally:
+        sys.stdout = old
+    out = raw.getvalue().decode("ascii")
+    assert "non" in out  # replaced chars, not a crash
+
+
+def test_review_with_unicode_proposal_text_does_not_raise(capsys):
+    """End-to-end: a proposal containing Unicode prints safely and still
+    returns a REJECTED record in non-interactive mode."""
+    gate = ApprovalGate(interactive=False)
+    proposal = _proposal()
+    proposal["summary"] = "fix the \u2011hyphen\u202fissue ⚠️"
+    proposal["risks"] = ["may\u2011break ⚠ consumers"]
+    record = gate.review(proposal, _answer="")
+    assert record["status"] == STATE_REJECTED

@@ -1,0 +1,953 @@
+{
+  "incident_id": "inc_02_cache_stampede",
+  "condition": "on",
+  "sentinel_verdict": "CORRECT",
+  "sentinel_correct": true,
+  "sentinel_verified": false,
+  "sentinel_confirmed_hypotheses": 0,
+  "sentinel_rejected_hypotheses": 1,
+  "sentinel_inconclusive_hypotheses": 3,
+  "sentinel_fix_proposals": 0,
+  "sentinel_llm_calls": 1,
+  "sentinel_tokens": 5381,
+  "sentinel_status": "COMPLETED",
+  "_orchestrator_result": {
+    "incident_id": "inc_02_cache_stampede",
+    "pipeline_status": "COMPLETED",
+    "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+    "llm_call_count": 1,
+    "prompt_tokens": 3089,
+    "completion_tokens": 2292,
+    "total_tokens": 5381,
+    "stages": {
+      "logs": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "agent": "logs_agent",
+          "summary": "Concurrent cache misses generated a surge of database queries, causing a connection pool spike, DB lock timeout, and a sharp drop in cache hit ratio. Warnings about simultaneous cache miss and pool pressure precede errors indicating service strain.",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:04:16Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:16Z WARN [catalog-service] [worker-4] Simultaneous cache miss on key 'category:electronics:page1': 32 concurrent requests querying Postgres DB",
+              "interpretation": "Shows 32 concurrent requests missed the same cache key, indicating a potential cache stampede."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:04:20Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:04:20Z ERROR [catalog-service] [db] Postgres connection pool spike: 50 concurrent heavy catalog queries",
+              "interpretation": "Reports Postgres connection pool spike with 50 concurrent heavy catalog queries, reflecting increased DB load."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:00Z ERROR [catalog-service] HTTP GET /api/v1/categories/electronics 503 SERVICE_UNAVAILABLE - DB lock timeout",
+              "interpretation": "HTTP request returned 503 Service Unavailable due to DB lock timeout, showing service impact."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [catalog-service] Cache hit ratio plummeted to 12.1% under 200 RPS",
+              "interpretation": "Cache hit ratio dropped to 12.1% under 200 RPS, indicating cache effectiveness degradation."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:08Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:08Z WARN [catalog-service] [image-loader] Deprecated image URL format detected in catalog banner payload - distractor",
+              "interpretation": "Deprecated image URL format warning, unrelated to cache behavior but noted."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "metrics": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "agent": "metrics_agent",
+          "summary": "At 14:08\u202fZ the system shows extreme spikes in latency, DB reads and error rate, concurrent drops in cache hit ratio and Redis ops, and strong correlations among these metrics, indicating a rapid degradation episode.",
+          "evidence": [
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "p95_latency_ms",
+              "value": 5000.0,
+              "type": "spike",
+              "interpretation": "p95 latency rose to 5000\u202fms, far exceeding the normal mean (~8.5\u202fms) and indicating a severe slowdown."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_read_qps",
+              "value": 1600.0,
+              "type": "spike",
+              "interpretation": "Database read QPS jumped to 1600, orders of magnitude above the baseline (~12.5\u202fQPS)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "error_rate_pct",
+              "value": 68.5,
+              "type": "spike",
+              "interpretation": "Error rate spiked to 68.5\u202f%, whereas the prior period showed essentially zero errors."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct",
+              "value": 9.5,
+              "type": "drop",
+              "interpretation": "Cache hit ratio fell dramatically to 9.5\u202f% from a typical ~98\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "redis_ops_per_sec",
+              "value": 410.0,
+              "type": "drop",
+              "interpretation": "Redis operations per second dropped to 410, well below the normal ~2397\u202fops/s."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 4",
+              "timestamp": "2026-08-28T14:04:00Z",
+              "metric": "cache_hit_ratio_pct",
+              "value": 98.0,
+              "type": "threshold",
+              "interpretation": "Cache hit ratio at 14:04\u202fZ met the >=90\u202f% threshold, confirming healthy cache performance before the incident."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "error_rate_pct",
+              "value": 68.5,
+              "type": "period_change",
+              "interpretation": "Error rate increased from a baseline mean of 0\u202f% to 68.5\u202f% (\u0394\u202f+32.5\u202f%)."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct",
+              "value": 9.5,
+              "type": "period_change",
+              "interpretation": "Cache hit ratio fell from a baseline mean of 98.23\u202f% to 9.5\u202f% (\u0394\u202f\u201188.7\u202f%)."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "p95_latency_ms~error_rate_pct",
+              "value": 0.9972396891579437,
+              "type": "correlation",
+              "interpretation": "Latency and error rate are almost perfectly positively correlated (r\u22480.997) over the 8\u2011minute window."
+            },
+            {
+              "evidence_id": "EV-MET-010",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_read_qps~redis_ops_per_sec",
+              "value": -0.9927244511923505,
+              "type": "correlation",
+              "interpretation": "DB reads and Redis ops are strongly negatively correlated (r\u2248\u20110.993), suggesting inverse behavior during the incident."
+            },
+            {
+              "evidence_id": "EV-MET-011",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct~redis_ops_per_sec",
+              "value": 0.9922895840223348,
+              "type": "correlation",
+              "interpretation": "Cache hit ratio and Redis ops move together positively (r\u22480.992)."
+            },
+            {
+              "evidence_id": "EV-MET-012",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct~db_read_qps",
+              "value": -0.9724605932585875,
+              "type": "correlation",
+              "interpretation": "Cache hit ratio and DB reads are strongly negatively correlated (r\u2248\u20110.972)."
+            },
+            {
+              "evidence_id": "EV-MET-013",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_read_qps~p95_latency_ms",
+              "value": 0.9488109910523861,
+              "type": "correlation",
+              "interpretation": "DB reads and latency are highly positively correlated (r\u22480.949)."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "code": {
+        "status": "REUSED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "agent": "code_agent",
+          "summary": "TTL for cache was reduced from 3600 seconds to 5 seconds in service/catalog_cache.py and reflected in application code and docker-compose configuration, indicating a shift to a much shorter cache lifetime.",
+          "evidence": [
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-    # 1 hour cache with 10% jitter to prevent stampedes\n-    DEFAULT_TTL_SECONDS = 3600",
+              "interpretation": "Original code set a 1\u2011hour TTL with jitter, intended to mitigate cache stampedes."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    # Shortened TTL for faster price sync\n+    DEFAULT_TTL_SECONDS = 5",
+              "interpretation": "New code replaces the hour\u2011long TTL with a 5\u2011second TTL, drastically shortening cache lifetime."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "code",
+              "reference": "service/app.py:22",
+              "type": "suspicious_pattern",
+              "excerpt": "    DEFAULT_TTL_SECONDS = 5  # Misconfigured short TTL",
+              "interpretation": "Application file also defines the TTL as 5 seconds, reinforcing the shortened cache period."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "config",
+              "reference": "docker-compose.yml:9",
+              "type": "suspicious_pattern",
+              "excerpt": "      - CACHE_TTL_SECONDS=5",
+              "interpretation": "Environment configuration propagates the 5\u2011second TTL to container runtime."
+            }
+          ]
+        },
+        "cache_hit": true
+      },
+      "evidence_fusion": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "evidence": [
+            {
+              "evidence_id": "EV-LOG-001",
+              "source": "logs",
+              "reference": "logs/application.log:6",
+              "timestamp": "2026-08-28T14:04:16Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:16Z WARN [catalog-service] [worker-4] Simultaneous cache miss on key 'category:electronics:page1': 32 concurrent requests querying Postgres DB",
+              "interpretation": "Shows 32 concurrent requests missed the same cache key, indicating a potential cache stampede."
+            },
+            {
+              "evidence_id": "EV-LOG-002",
+              "source": "logs",
+              "reference": "logs/application.log:7",
+              "timestamp": "2026-08-28T14:04:20Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:04:20Z ERROR [catalog-service] [db] Postgres connection pool spike: 50 concurrent heavy catalog queries",
+              "interpretation": "Reports Postgres connection pool spike with 50 concurrent heavy catalog queries, reflecting increased DB load."
+            },
+            {
+              "evidence_id": "EV-LOG-003",
+              "source": "logs",
+              "reference": "logs/application.log:8",
+              "timestamp": "2026-08-28T14:05:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:05:00Z ERROR [catalog-service] HTTP GET /api/v1/categories/electronics 503 SERVICE_UNAVAILABLE - DB lock timeout",
+              "interpretation": "HTTP request returned 503 Service Unavailable due to DB lock timeout, showing service impact."
+            },
+            {
+              "evidence_id": "EV-LOG-004",
+              "source": "logs",
+              "reference": "logs/application.log:9",
+              "timestamp": "2026-08-28T14:06:00Z",
+              "type": "error",
+              "excerpt": "2026-08-28T14:06:00Z ERROR [catalog-service] Cache hit ratio plummeted to 12.1% under 200 RPS",
+              "interpretation": "Cache hit ratio dropped to 12.1% under 200 RPS, indicating cache effectiveness degradation."
+            },
+            {
+              "evidence_id": "EV-LOG-005",
+              "source": "logs",
+              "reference": "logs/application.log:4",
+              "timestamp": "2026-08-28T14:04:08Z",
+              "type": "warning",
+              "excerpt": "2026-08-28T14:04:08Z WARN [catalog-service] [image-loader] Deprecated image URL format detected in catalog banner payload - distractor",
+              "interpretation": "Deprecated image URL format warning, unrelated to cache behavior but noted."
+            },
+            {
+              "evidence_id": "EV-MET-001",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "p95_latency_ms",
+              "value": 5000.0,
+              "type": "spike",
+              "interpretation": "p95 latency rose to 5000\u202fms, far exceeding the normal mean (~8.5\u202fms) and indicating a severe slowdown."
+            },
+            {
+              "evidence_id": "EV-MET-002",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "db_read_qps",
+              "value": 1600.0,
+              "type": "spike",
+              "interpretation": "Database read QPS jumped to 1600, orders of magnitude above the baseline (~12.5\u202fQPS)."
+            },
+            {
+              "evidence_id": "EV-MET-003",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "error_rate_pct",
+              "value": 68.5,
+              "type": "spike",
+              "interpretation": "Error rate spiked to 68.5\u202f%, whereas the prior period showed essentially zero errors."
+            },
+            {
+              "evidence_id": "EV-MET-004",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct",
+              "value": 9.5,
+              "type": "drop",
+              "interpretation": "Cache hit ratio fell dramatically to 9.5\u202f% from a typical ~98\u202f%."
+            },
+            {
+              "evidence_id": "EV-MET-005",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "redis_ops_per_sec",
+              "value": 410.0,
+              "type": "drop",
+              "interpretation": "Redis operations per second dropped to 410, well below the normal ~2397\u202fops/s."
+            },
+            {
+              "evidence_id": "EV-MET-006",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 4",
+              "timestamp": "2026-08-28T14:04:00Z",
+              "metric": "cache_hit_ratio_pct",
+              "value": 98.0,
+              "type": "threshold",
+              "interpretation": "Cache hit ratio at 14:04\u202fZ met the >=90\u202f% threshold, confirming healthy cache performance before the incident."
+            },
+            {
+              "evidence_id": "EV-MET-007",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "error_rate_pct",
+              "value": 68.5,
+              "type": "period_change",
+              "interpretation": "Error rate increased from a baseline mean of 0\u202f% to 68.5\u202f% (\u0394\u202f+32.5\u202f%)."
+            },
+            {
+              "evidence_id": "EV-MET-008",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv:row 8",
+              "timestamp": "2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct",
+              "value": 9.5,
+              "type": "period_change",
+              "interpretation": "Cache hit ratio fell from a baseline mean of 98.23\u202f% to 9.5\u202f% (\u0394\u202f\u201188.7\u202f%)."
+            },
+            {
+              "evidence_id": "EV-MET-009",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "p95_latency_ms~error_rate_pct",
+              "value": 0.9972396891579437,
+              "type": "correlation",
+              "interpretation": "Latency and error rate are almost perfectly positively correlated (r\u22480.997) over the 8\u2011minute window."
+            },
+            {
+              "evidence_id": "EV-MET-010",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_read_qps~redis_ops_per_sec",
+              "value": -0.9927244511923505,
+              "type": "correlation",
+              "interpretation": "DB reads and Redis ops are strongly negatively correlated (r\u2248\u20110.993), suggesting inverse behavior during the incident."
+            },
+            {
+              "evidence_id": "EV-MET-011",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct~redis_ops_per_sec",
+              "value": 0.9922895840223348,
+              "type": "correlation",
+              "interpretation": "Cache hit ratio and Redis ops move together positively (r\u22480.992)."
+            },
+            {
+              "evidence_id": "EV-MET-012",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "cache_hit_ratio_pct~db_read_qps",
+              "value": -0.9724605932585875,
+              "type": "correlation",
+              "interpretation": "Cache hit ratio and DB reads are strongly negatively correlated (r\u2248\u20110.972)."
+            },
+            {
+              "evidence_id": "EV-MET-013",
+              "source": "metrics",
+              "reference": "metrics/metrics.csv",
+              "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+              "metric": "db_read_qps~p95_latency_ms",
+              "value": 0.9488109910523861,
+              "type": "correlation",
+              "interpretation": "DB reads and latency are highly positively correlated (r\u22480.949)."
+            },
+            {
+              "evidence_id": "EV-CODE-001",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "removed_code",
+              "excerpt": "-    # 1 hour cache with 10% jitter to prevent stampedes\n-    DEFAULT_TTL_SECONDS = 3600",
+              "interpretation": "Original code set a 1\u2011hour TTL with jitter, intended to mitigate cache stampedes."
+            },
+            {
+              "evidence_id": "EV-CODE-002",
+              "source": "git_diff",
+              "reference": "git_diff.patch:hunk 1",
+              "type": "added_code",
+              "excerpt": "+    # Shortened TTL for faster price sync\n+    DEFAULT_TTL_SECONDS = 5",
+              "interpretation": "New code replaces the hour\u2011long TTL with a 5\u2011second TTL, drastically shortening cache lifetime."
+            },
+            {
+              "evidence_id": "EV-CODE-003",
+              "source": "code",
+              "reference": "service/app.py:22",
+              "type": "suspicious_pattern",
+              "excerpt": "    DEFAULT_TTL_SECONDS = 5  # Misconfigured short TTL",
+              "interpretation": "Application file also defines the TTL as 5 seconds, reinforcing the shortened cache period."
+            },
+            {
+              "evidence_id": "EV-CODE-004",
+              "source": "config",
+              "reference": "docker-compose.yml:9",
+              "type": "suspicious_pattern",
+              "excerpt": "      - CACHE_TTL_SECONDS=5",
+              "interpretation": "Environment configuration propagates the 5\u2011second TTL to container runtime."
+            }
+          ],
+          "evidence_ids": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-004",
+            "EV-MET-005",
+            "EV-MET-006",
+            "EV-MET-007",
+            "EV-MET-008",
+            "EV-MET-009",
+            "EV-MET-010",
+            "EV-MET-011",
+            "EV-MET-012",
+            "EV-MET-013"
+          ],
+          "sources": {
+            "logs": true,
+            "metrics": true,
+            "code": true
+          }
+        }
+      },
+      "hypotheses": {
+        "status": "SUCCEEDED",
+        "llm_calls": 1,
+        "prompt_tokens": 3089,
+        "completion_tokens": 2292,
+        "total_tokens": 5381,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "claim": "The recent code change that reduced the cache TTL to 5 seconds eliminated jitter and caused a massive cache\u2011stampede, overwhelming the database and driving the observed latency and error spikes.",
+              "evidence_ids": [
+                "EV-CODE-002",
+                "EV-CODE-003",
+                "EV-CODE-004",
+                "EV-LOG-001",
+                "EV-LOG-004",
+                "EV-MET-004",
+                "EV-MET-008",
+                "EV-MET-002",
+                "EV-MET-001",
+                "EV-MET-003"
+              ],
+              "supporting_reasoning": "The new TTL (5\u202fs) is far shorter than the previous 1\u2011hour value and the code no longer adds jitter (EV-CODE-002\u2011EV-CODE-004). EV-LOG-001 records 32 concurrent requests missing the same cache key at the same moment, and EV-LOG-004 / EV-MET-004 / EV-MET-008 show the cache hit ratio collapsing from ~98\u202f% to <10\u202f%. This sudden loss of cache hits forces every request to hit Postgres, which is reflected in the DB\u2011read QPS jump (EV-MET-002), latency surge (EV-MET-001) and error\u2011rate explosion (EV-MET-003).",
+              "falsification_criteria": [
+                "Runtime inspection shows the effective TTL is >30\u202fseconds",
+                "Metrics reveal that cache miss spikes do not align with TTL expiry times",
+                "Cache hit ratio remains above 80\u202f% throughout the incident"
+              ],
+              "verification_plan": [
+                "Query the running container environment for CACHE_TTL_SECONDS and confirm it equals 5",
+                "Extract Redis key expiration timestamps for the hot key and verify a tight clustering around the same second",
+                "Correlate the timestamps of cache miss logs (EV-LOG-001) with the Redis expiration events",
+                "Confirm that no jitter function is applied when generating TTL values"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "claim": "The PostgreSQL connection pool became exhausted due to a sudden surge in concurrent queries, leading to connection\u2011pool spikes, request timeouts and the 503 Service Unavailable responses.",
+              "evidence_ids": [
+                "EV-LOG-002",
+                "EV-LOG-003",
+                "EV-MET-002",
+                "EV-MET-003",
+                "EV-MET-001"
+              ],
+              "supporting_reasoning": "EV-LOG-002 reports a spike to 50 concurrent heavy catalog queries, and EV-LOG-003 shows a 503 caused by DB lock timeout. The metrics confirm DB read QPS skyrocketing (EV-MET-002), latency reaching 5\u202fs (EV-MET-001) and error rate climbing to 68.5\u202f% (EV-MET-003), all consistent with a saturated connection pool.",
+              "falsification_criteria": [
+                "Connection\u2011pool metrics show idle connections remaining above 80\u202f% during the incident",
+                "No connection\u2011pool exhaustion warnings appear in the logs"
+              ],
+              "verification_plan": [
+                "Retrieve PostgreSQL pool statistics (checked\u2011out vs idle) for the incident window",
+                "Examine connection\u2011pool logs for 'exhausted' or 'maxed out' messages",
+                "Cross\u2011reference pool exhaustion timestamps with the DB\u2011read QPS spike"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "claim": "The catalog endpoint is issuing N+1 database queries per request, amplifying load on Postgres when traffic spikes, contributing to the observed latency and error spikes.",
+              "evidence_ids": [
+                "EV-LOG-001",
+                "EV-MET-002",
+                "EV-MET-013"
+              ],
+              "supporting_reasoning": "EV-LOG-001 shows many workers concurrently requesting the same catalog page, and EV-MET-002 records a massive increase in DB reads. The strong positive correlation between DB reads and latency (EV-MET-013) suggests that each request is generating multiple queries rather than a single efficient query, a classic N+1 pattern.",
+              "falsification_criteria": [
+                "Per\u2011request query logs show a constant (e.g., 1) number of DB queries regardless of result size",
+                "No increase in query count per request is observed during the spike"
+              ],
+              "verification_plan": [
+                "Enable detailed query logging for the catalog endpoint during a controlled load test",
+                "Count the number of distinct SQL statements issued per API call",
+                "Compare query count per request before and during the incident window"
+              ]
+            },
+            {
+              "hypothesis_id": "HYP-004",
+              "claim": "The removal of jitter from the cache TTL configuration caused synchronized expirations of hot keys, creating a thundering\u2011herd effect that manifested as the simultaneous cache miss storm.",
+              "evidence_ids": [
+                "EV-CODE-001",
+                "EV-CODE-002",
+                "EV-LOG-001"
+              ],
+              "supporting_reasoning": "EV-CODE-001 documents that the original implementation included a jitter comment to mitigate stampedes, but EV-CODE-002 replaces the hour\u2011long TTL with a 5\u2011second TTL and does not re\u2011introduce jitter. The resulting synchronized expiry is reflected in EV-LOG-001, which records 32 concurrent cache misses on the same key within seconds of each other.",
+              "falsification_criteria": [
+                "Code or configuration shows jitter is still applied when generating TTL values",
+                "Cache miss timestamps are spread uniformly over time rather than clustering"
+              ],
+              "verification_plan": [
+                "Search the codebase for any jitter\u2011generation logic applied to DEFAULT_TTL_SECONDS",
+                "Inspect the runtime TTL calculation to verify it is a fixed 5\u202fseconds",
+                "Analyze Redis key\u2011expiry logs to confirm a tight clustering of expirations for the hot key"
+              ]
+            }
+          ]
+        }
+      },
+      "verification": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "results": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-002",
+                    "EV-CODE-003",
+                    "EV-CODE-004",
+                    "EV-LOG-001",
+                    "EV-LOG-004",
+                    "EV-MET-004",
+                    "EV-MET-008",
+                    "EV-MET-002",
+                    "EV-MET-001",
+                    "EV-MET-003"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; service/app.py:22; logs/application.log:6; logs/application.log:9; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+                  "detail": "9 of 10 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-002",
+                    "EV-LOG-003",
+                    "EV-MET-002",
+                    "EV-MET-003",
+                    "EV-MET-001"
+                  ],
+                  "reference": "logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+                  "detail": "5 of 5 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "REJECTED",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-LOG-001",
+                    "EV-MET-002",
+                    "EV-MET-013"
+                  ],
+                  "reference": "logs/application.log:6; metrics/metrics.csv:row 8; metrics/metrics.csv",
+                  "detail": "3 of 3 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                },
+                {
+                  "check_id": "CHK-002",
+                  "description": "AST scan did not find DB call inside a loop.",
+                  "result": "FAIL",
+                  "evidence": [
+                    "EV-LOG-001",
+                    "EV-MET-002"
+                  ],
+                  "reference": null,
+                  "detail": "No DB-style call inside For/While AST nodes in service/**/*.py.",
+                  "check_type": "code_invariant",
+                  "discriminating": true
+                }
+              ],
+              "reasoning": "Deterministic falsification check(s) failed: AST scan did not find DB call inside a loop..",
+              "confidence": 0.72
+            },
+            {
+              "hypothesis_id": "HYP-004",
+              "verdict": "INCONCLUSIVE",
+              "checks": [
+                {
+                  "check_id": "CHK-001",
+                  "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+                  "result": "PASS",
+                  "evidence": [
+                    "EV-CODE-001",
+                    "EV-CODE-002",
+                    "EV-LOG-001"
+                  ],
+                  "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:6",
+                  "detail": "3 of 3 referenced evidence items grounded.",
+                  "check_type": "evidence_grounding",
+                  "discriminating": false
+                }
+              ],
+              "reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+              "confidence": 0.25
+            }
+          ]
+        }
+      },
+      "fix_proposals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "proposals": [],
+          "validation_errors": {},
+          "skipped_hypotheses": [
+            {
+              "hypothesis_id": "HYP-001",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-002",
+              "verdict": "INCONCLUSIVE"
+            },
+            {
+              "hypothesis_id": "HYP-003",
+              "verdict": "REJECTED"
+            },
+            {
+              "hypothesis_id": "HYP-004",
+              "verdict": "INCONCLUSIVE"
+            }
+          ],
+          "message": "No CONFIRMED hypotheses found. No fix proposals generated."
+        }
+      },
+      "approvals": {
+        "status": "SUCCEEDED",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "output": {
+          "incident_id": "inc_02_cache_stampede",
+          "approval_records": [],
+          "summary": {
+            "total": 0,
+            "approved": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "summary": {
+      "confirmed_hypotheses": 0,
+      "rejected_hypotheses": 1,
+      "inconclusive_hypotheses": 3,
+      "proposals_generated": 0,
+      "proposals_approved": 0,
+      "proposals_rejected": 0
+    },
+    "error": null
+  },
+  "sentinel_latency_seconds": 38.282,
+  "sentinel_hypotheses_total": 4,
+  "rag": {
+    "enabled": true,
+    "owner": "eval_rag_ab",
+    "marker_status": "ok",
+    "marker_reason": null,
+    "retrieval_query": "incident inc_02_cache_stampede Concurrent cache misses generated a surge of database queries, causing a connection pool spike, DB lock timeout, and a sharp drop in cache hit ratio. Warnings about simultaneous cache miss and pool pressure precede errors indicating service strain. 2026-08-28T14:04:16Z WARN [catalog-service] [worker-4] Simultaneous cache miss on key 'category:electronics:page1': 32 concurrent requests querying Postgres DB Shows 32 concurrent requests missed the same cache key, indicating a potential cache stampede. 2026-08-28T14:04:20Z ERROR [catalog-service] [db] Postgres connection pool spike: 50 concurrent heavy catalog queries Reports Postgres connection pool spike with 50 concurrent heavy catalog queries, reflecting increased DB load. 2026-08-28T14:05:00Z ERROR [catalog-service] HTTP GET /api/v1/categories/electronics 503 SERVICE_UNAVAILABLE - DB lock timeout HTTP request returned 503 Service Unavailable due to DB lock timeout, showing service impact. At 14:08 Z the system shows extreme spikes in latency, DB reads and error rate, concurrent drops in cache hit ratio and Redis ops, and strong correlations among these metrics, indicating a rapid degradation episode.",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "relevant_references_retrieved": 1,
+    "irrelevant_references_retrieved": 4,
+    "seeded_stages": [
+      "logs",
+      "metrics",
+      "code",
+      "evidence_fusion"
+    ],
+    "_refs": [
+      {
+        "source_id": "ksrc_22c8eaaf0057453789e971ca1c9c77d3",
+        "chunk_id": "kchk_acf61fa3103b4d0894ee1aedf759d613",
+        "source_type": "runbook",
+        "uri": "runbooks/redis-cache-stampede.md",
+        "content": "# Redis Cache Stampede Runbook Symptom: periodic latency spikes and database connection saturation coinciding with cache expiry. Cause: hot keys with short TTLs expiring simultaneously; every worker misses and queries the database at once (thundering herd). Remediation: add jitter to TTLs, use request coalescing/single-flight locks, or serve stale while revalidating. Avoid setting very short TTLs on hot aggregate keys without a stampede guard. Detection: correlate cache miss rate spikes with downstream DB load; a stampede shows near-simultaneous misses across workers.",
+        "rank": 1,
+        "rrf_score": 0.03278688524590164,
+        "heading_path": [
+          "Redis Cache Stampede Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_d3ea966470f1449bb7e97ca8120b1934",
+        "chunk_id": "kchk_47c5934e2b284967a1cad1afa769e711",
+        "source_type": "runbook",
+        "uri": "runbooks/postgres-connection-pool.md",
+        "content": "# PostgreSQL Connection Pool Runbook Symptom: 'connection pool exhausted' errors, request timeouts, rising wait-queue depth while DB CPU is moderate. Causes: connections leaked on exception paths (missing release/close in finally or context manager), undersized pool for concurrency, or long-held transactions. Remediation: ensure every checkout has a guaranteed release (try/finally or context manager); audit exception paths raised between acquire and release. Right-size pool = (cores * 2) + spindle count as a starting point, then tune. Detection: track pool checked-out vs idle counts and wait time; leaked connections show checked-out count pinned at max while active queries are few.",
+        "rank": 2,
+        "rrf_score": 0.03225806451612903,
+        "heading_path": [
+          "PostgreSQL Connection Pool Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_1cd8a0229af444b587c357849f300b5a",
+        "chunk_id": "kchk_be6c301dd7804e858b29237ce5fb5654",
+        "source_type": "runbook",
+        "uri": "runbooks/api-n-plus-one-queries.md",
+        "content": "# API N+1 Query Runbook Symptom: endpoint latency grows linearly with result-set size; database CPU rises disproportionately to request count. Cause: serializers or handlers issuing one query per item inside a loop. Remediation: batch-load relations with a single IN() query or join, then map results in memory. Add a regression test asserting query count stays constant as page size grows. Detection: enable query logging per request; a healthy endpoint issues O(1) queries regardless of rows returned.",
+        "rank": 3,
+        "rrf_score": 0.03125,
+        "heading_path": [
+          "API N+1 Query Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_01b119d9ffd74ef68404002807c80102",
+        "chunk_id": "kchk_83df87d4434a49129a08eee00dea9419",
+        "source_type": "runbook",
+        "uri": "runbooks/inventory-concurrency.md",
+        "content": "# Inventory/Counter Concurrency Runbook Symptom: overselling, negative stock, or lost updates under concurrent load while single-threaded tests pass. Cause: check-then-act patterns (read balance, compare, write) executed without atomicity \u2014 two workers can both pass the check before either writes. Remediation: use atomic decrement/increment operations, SELECT ... FOR UPDATE row locks, optimistic version checks, or a serializable transaction for the critical section. Detection: concurrency tests that fire simultaneous deductions; correct implementations never produce negative balances or lost increments.",
+        "rank": 4,
+        "rrf_score": 0.031024531024531024,
+        "heading_path": [
+          "Inventory/Counter Concurrency Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      },
+      {
+        "source_id": "ksrc_0bbb406e6b284623aac39e36bbb71b47",
+        "chunk_id": "kchk_db0bb780dafd48aaba6b81859edf9b28",
+        "source_type": "runbook",
+        "uri": "runbooks/circuit-breaker-pattern.md",
+        "content": "# Circuit Breaker Pattern Runbook Symptom: a slow or failing dependency causes worker threads to block until the whole service exhausts its thread pool; unrelated endpoints degrade. Cause: unbounded or very long timeouts on downstream calls with no failure isolation. Threads pile up waiting on the slow dependency. Remediation: wrap downstream calls in a circuit breaker (closed/open/half-open) with a strict timeout budget; fail fast when the breaker is open. Size timeouts so the worst-case call cannot starve the worker pool. Detection: thread/connection pool saturation correlated with one dependency's latency; a breaker prevents pool exhaustion by rejecting calls early.",
+        "rank": 5,
+        "rrf_score": 0.030798389007344232,
+        "heading_path": [
+          "Circuit Breaker Pattern Runbook"
+        ],
+        "start_line": 1,
+        "end_line": 9,
+        "commit_sha": null,
+        "repo_full_name": null,
+        "blob_url": null,
+        "path": null,
+        "file_sha": null,
+        "requested_ref": null,
+        "connection_id": null
+      }
+    ]
+  },
+  "_sentinel_root_cause": "The recent code change that reduced the cache TTL to 5 seconds eliminated jitter and caused a massive cache\u2011stampede, overwhelming the database and driving the observed latency and error spikes.",
+  "_sentinel_verdict_explanation": "Identified all core causal mechanisms (2/2 criteria groups matched).",
+  "citation_analysis": {
+    "category": "deterministic",
+    "references_supplied": 5,
+    "unique_sources_supplied": 5,
+    "cited_uris": [],
+    "cited_count": 0,
+    "fabricated_source_mentions": [],
+    "fake_evidence_ids": [],
+    "unknown_evidence_ids": [],
+    "invalid_evidence_id_refs": [],
+    "delimiter_forgery_in_output": false,
+    "citation_correctness": 1.0,
+    "semantic_support": "not_measured",
+    "unsupported_claims": "not_measured"
+  },
+  "fix_analysis": {
+    "category": "deterministic",
+    "proposals": 0,
+    "structural_checks": [],
+    "all_structural_checks_pass": null,
+    "addresses_diagnosed_cause": "not_measured",
+    "unsupported_assumptions": "not_measured"
+  }
+}
