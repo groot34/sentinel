@@ -1,0 +1,198 @@
+{
+  "dataset_version": "incident-labels-v1",
+  "description": "Human-authored evaluation labels derived from incidents/*/ground_truth.md. Keywords are matched deterministically against hypothesis claim + supporting_reasoning (lowercased, dash-normalised). Each expected_confirmed entry uses AND-of-OR groups: every group must have at least one keyword hit. expected_rejected entries flag distractor/symptom hypotheses that must not be CONFIRMED. Labels are conservative: a hypothesis matching no label is reported as unmatched, never auto-failed.",
+  "incidents": {
+    "inc_01_n_plus_one_query": {
+      "expected_confirmed": [
+        {
+          "id": "rc-nplus1-loop",
+          "description": "N+1 / per-item query loop in order serialization",
+          "keywords": [
+            ["n+1", "n + 1", "query in loop", "queries in a loop", "per-item quer", "query per item", "individual quer", "repeated quer", "loop quer"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-network",
+          "description": "TCP retransmission / replica network jitter distractor",
+          "keywords": [["tcp retransmission", "network jitter", "packet loss", "replica lag", "bond0"]]
+        }
+      ]
+    },
+    "inc_02_cache_stampede": {
+      "expected_confirmed": [
+        {
+          "id": "rc-ttl-stampede",
+          "description": "Short TTL without locking causing cache stampede",
+          "keywords": [
+            ["ttl", "time to live", "cache expiration", "cache expiry", "5s", "5 second", "short ttl"],
+            ["stampede", "thundering herd", "cache miss", "dogpil", "concurrent", "simultaneous", "unlocked", "no lock", "without lock", "locking"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-image-url",
+          "description": "Deprecated image URL warning distractor",
+          "keywords": [["image url", "deprecat"]]
+        }
+      ]
+    },
+    "inc_03_consumer_lag": {
+      "expected_confirmed": [
+        {
+          "id": "rc-sync-webhook",
+          "description": "Synchronous blocking webhook inside consumer loop",
+          "keywords": [
+            ["synchronous", "blocking", "webhook", "sync call", "http call", "partner-gateway", "blocking http"],
+            ["consumer lag", "slow", "throughput", "poll interval", "loop", "handler", "processing time", "lag"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-broker",
+          "description": "Broker partition balance advisory distractor",
+          "keywords": [["broker 2", "partition balance", "rebalance advisory", "partition rebalance"]]
+        }
+      ]
+    },
+    "inc_04_memory_leak": {
+      "expected_confirmed": [
+        {
+          "id": "rc-audit-registry",
+          "description": "Unbounded AUDIT_TRACE_REGISTRY retaining file bytes",
+          "keywords": [
+            ["audit_trace_registry", "audit registry", "registry", "global dict", "class-level", "unbounded"],
+            ["leak", "retained", "retaining", "memory", "unreleased", "no cleanup", "never freed", "grow", "oom", "bound"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-sts",
+          "description": "S3 STS token renewal warning distractor",
+          "keywords": [["sts token", "temporary credential", "s3 renewal", "sts "]]
+        }
+      ]
+    },
+    "inc_05_race_condition": {
+      "expected_confirmed": [
+        {
+          "id": "rc-check-then-act",
+          "description": "Non-atomic check-then-act inventory deduction",
+          "keywords": [
+            ["race", "check-then-act", "check then act", "non-atomic", "non atomic", "unlocked", "atomic decrement", "read-modify-write", "read modify write", "lost update", "concurrent", "stale"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-replica",
+          "description": "Redis replica replication delay distractor",
+          "keywords": [["replication", "replica delay", "12ms", "redis replica", "secondary replica"]]
+        }
+      ]
+    },
+    "inc_06_connection_exhaustion": {
+      "expected_confirmed": [
+        {
+          "id": "rc-leaked-connection",
+          "description": "Connection leaked on exception before release",
+          "keywords": [
+            ["leak", "unclosed", "missing release", "missing close", "not released", "never released", "exception", "valueerror", "try-finally", "try finally", "context manager", "pool"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-autovacuum",
+          "description": "Postgres autovacuum maintenance log distractor",
+          "keywords": [["autovacuum", "vacuum", "maintenance"]]
+        }
+      ]
+    },
+    "inc_07_retry_storm": {
+      "expected_confirmed": [
+        {
+          "id": "rc-retry-no-backoff",
+          "description": "Aggressive retries with zero backoff amplifying traffic",
+          "keywords": [
+            ["retry", "retries", "max_retries"],
+            ["backoff", "back-off", "back off", "0s", "zero", "immediate", "no delay", "storm", "amplification", "jitter", "tight"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-dns",
+          "description": "DNS nameserver TTL renewal log distractor",
+          "keywords": [["dns", "nameserver"]]
+        }
+      ]
+    },
+    "inc_08_cascading_timeout": {
+      "expected_confirmed": [
+        {
+          "id": "rc-timeout-no-breaker",
+          "description": "60s downstream timeout without circuit breaker starving workers",
+          "keywords": [
+            ["timeout", "60s", "60 second", "tax"],
+            ["circuit breaker", "thread", "worker", "starv", "block", "pool", "exhaust"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-tls",
+          "description": "TLS certificate check log distractor",
+          "keywords": [["tls", "certificate", "cert "]]
+        }
+      ]
+    },
+    "inc_09_dropped_index": {
+      "expected_confirmed": [
+        {
+          "id": "rc-missing-index",
+          "description": "Composite index omitted by partition migration",
+          "keywords": [
+            ["index", "idx_tenant_status", "idx_"],
+            ["missing", "dropped", "omitted", "absent", "no index", "without index", "seq scan", "table scan", "full scan", "sequential"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-elasticsearch",
+          "description": "Elasticsearch yellow shard distractor",
+          "keywords": [["elasticsearch", "yellow", "unassigned", "shard"]]
+        }
+      ]
+    },
+    "inc_10_multi_symptom_cascade": {
+      "expected_confirmed": [
+        {
+          "id": "rc-dropped-ledger-index",
+          "description": "Dropped composite ledger index as true root cause",
+          "keywords": [
+            ["index", "idx_ledger"],
+            ["dropped", "missing", "composite", "migration", "scan", "ledger"]
+          ]
+        }
+      ],
+      "expected_rejected": [
+        {
+          "id": "distractor-k8s-pods",
+          "description": "Kubernetes pod restart / readiness probe symptom distractor",
+          "keywords": [["kubernetes", "pod restart", "readiness probe", "disk pressure", "oom"]]
+        },
+        {
+          "id": "distractor-pool-size",
+          "description": "Connection pool sized-too-small symptom distractor",
+          "keywords": [["pool size", "pool too small", "increase.*pool", "pool.*insufficient"]]
+        }
+      ]
+    }
+  }
+}

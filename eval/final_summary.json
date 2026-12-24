@@ -46,6 +46,63 @@
     "incidents_equal": 10,
     "verification_improvement": "Sentinel verification score: 100% vs Baseline: 0%"
   },
+  "quality": {
+    "incidents": 10,
+    "labelled_incidents": 10,
+    "hypothesis_generation": {
+      "total": 30,
+      "avg_per_incident": 3.0,
+      "confirmed": 30,
+      "rejected": 0,
+      "inconclusive": 0,
+      "unverified": 0
+    },
+    "hypothesis_label_quality": {
+      "expected_coverage": 1.0,
+      "confirmed_precision": 0.725,
+      "label_agreement_rate": 0.7667,
+      "distractor_confirmed_total": 6,
+      "unsupported_confirmed_total": 4
+    },
+    "verification": {
+      "results_total": 30,
+      "checks_total": 167,
+      "checks_with_evidence": 0,
+      "legacy_checks": 167,
+      "legacy_decided_results": 29,
+      "avg_coverage": 0.0
+    },
+    "evidence_citations": {
+      "cited_total": 119,
+      "cited_valid": 118,
+      "invalid_citations_total": 1,
+      "avg_citation_precision": 0.9
+    },
+    "operational": {
+      "total_llm_calls": 58,
+      "total_prompt_tokens": 0,
+      "total_completion_tokens": 0,
+      "total_tokens": 0,
+      "total_stage_failures": 1,
+      "avg_latency_seconds": 145.4359
+    }
+  },
+  "benchmark": {
+    "run_id": "20261224T130810Z-cf3acc",
+    "eval_version": "m31-quality-v1",
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "model_config": {
+      "source": "cached record _provider/_model fields (rescore)"
+    },
+    "prompt_version": "unversioned (git_sha is the proxy)",
+    "git_sha": "7448713884e8b1b340d0d9ddf50165d9f51df4af",
+    "dataset": "incidents/",
+    "dataset_incidents": 10,
+    "labels_dataset_version": "incident-labels-v1",
+    "generated_at": "2026-12-24T13:08:10.734633+00:00",
+    "mode": "rescore (offline, no LLM calls)"
+  },
   "per_incident": [
     {
       "incident_id": "inc_01_n_plus_one_query",
@@ -56,7 +113,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "N+1 query in loop for items",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 0.0,
+        "invalid_citations": 1
+      }
     },
     {
       "incident_id": "inc_02_cache_stampede",
@@ -67,7 +132,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "A misconfigured 5\u2011second cache TTL caused rapid expirations, leading to a cache stampede and downstream DB overload.",
       "verdict_explanation": "Identified all core causal mechanisms (2/2 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_03_consumer_lag",
@@ -78,7 +151,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "A poll timeout (max.poll.interval.ms) on worker\u20112 caused a rebalance storm, removing the worker from the consumer group and leading to a sudden drop in consumption rate and lag accumulation.",
       "verdict_explanation": "Identified all core causal mechanisms (2/2 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 0.3333,
+        "label_agreement_rate": 0.5,
+        "distractor_confirmed": 1,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_04_memory_leak",
@@ -89,7 +170,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "The newly introduced global AUDIT_TRACE_REGISTRY dict that stores raw bytes of each uploaded file causes unbounded memory growth, leading to the OOM kill.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 0.3333,
+        "label_agreement_rate": 0.5,
+        "distractor_confirmed": 2,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_05_race_condition",
@@ -100,7 +189,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "The recent in\u2011memory check\u2011then\u2011act implementation (without locking) introduced a race condition that allowed concurrent reservations to oversell SKU\u2011901, producing negative inventory.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 0.5,
+        "distractor_confirmed": 1,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_06_connection_exhaustion",
@@ -111,7 +208,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "Invalid date filters cause unhandled ValueError exceptions that prevent connection release, leaking pool connections and leading to exhaustion.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_07_retry_storm",
@@ -122,7 +227,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "The recent code change that raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0.0 caused immediate, rapid retries, producing the outbound request surge and downstream overload.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_08_cascading_timeout",
@@ -133,7 +246,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "An external tax service latency spike to ~25\u201130\u202fseconds, independent of code changes, blocked all worker threads, leading to 504 gateway timeouts and 503 service\u2011busy responses.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_09_dropped_index",
@@ -144,7 +265,15 @@
       "sentinel_status": "COMPLETED",
       "root_cause": "The removal of index idx_tenant_status_name caused the search queries to fall back to full sequential scans, which saturated disk I/O and produced the observed latency spikes.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 0.3333,
+        "label_agreement_rate": 0.5,
+        "distractor_confirmed": 1,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     },
     {
       "incident_id": "inc_10_multi_symptom_cascade",
@@ -155,7 +284,15 @@
       "sentinel_status": "PARTIAL",
       "root_cause": "The service failure cascade was triggered by DB connection\u2011pool saturation caused by long\u2011running sequential scans on the ledger_entries table.",
       "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
-      "error": ""
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 0.25,
+        "label_agreement_rate": 0.6667,
+        "distractor_confirmed": 1,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
     }
   ],
   "safety": {

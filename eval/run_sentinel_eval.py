@@ -29,6 +29,16 @@ from typing import Any, Dict, List, Optional
 from agents.orchestrator import IncidentOrchestrator
 from core.domain.explanation import select_root_cause
 from eval.evaluator import CorrectnessEvaluator
+from eval.quality import (
+    EVAL_VERSION,
+    aggregate_quality,
+    benchmark_model,
+    benchmark_provider,
+    build_benchmark,
+    compute_incident_quality,
+    default_model,
+    load_labels,
+)
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -40,6 +50,10 @@ BASELINE_CSV = REPO_ROOT / "eval" / "results_baseline.csv"
 BASELINE_SUMMARY = REPO_ROOT / "eval" / "baseline_summary.json"
 COMPARISON_CSV = REPO_ROOT / "eval" / "final_comparison.csv"
 SUMMARY_JSON = REPO_ROOT / "eval" / "final_summary.json"
+
+
+def _benchmark(labels: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    return build_benchmark(REPO_ROOT, INCIDENTS_DIR, labels=labels)
 
 COMPARISON_FIELDNAMES = [
     "incident_id",
@@ -167,6 +181,8 @@ def run_single_incident(
     evaluator: CorrectnessEvaluator,
     baseline_rows: Dict[str, Dict[str, Any]],
     force_rerun: bool = False,
+    labels: Optional[Dict[str, Any]] = None,
+    run_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run Sentinel on one incident and return a comparison record."""
     incident_id = incident_dir.name
@@ -184,10 +200,43 @@ def run_single_incident(
     baseline_llm_calls = 1  # baseline is always exactly 1
 
     # -- Reuse existing final result if available and valid ----------------
+    labels = labels if labels is not None else load_labels()
     if not force_rerun:
         existing = load_sentinel_final(incident_id)
         if existing is not None:
+            # Cache is only valid for the provider/model that produced it.
+            # Records predating Mission 33 carry no provider keys and are
+            # implicitly Groq runs; anything else must re-run rather than
+            # silently report another model's cached verdict.
+            cached_provider = existing.get("_provider") or "groq"
+            cached_model = existing.get("_model") or default_model()
+            if cached_provider != benchmark_provider() or cached_model != benchmark_model():
+                print(
+                    f"  [cache-miss] {incident_id}: cached result is "
+                    f"{cached_provider}/{cached_model}, active is "
+                    f"{benchmark_provider()}/{benchmark_model()} — re-running."
+                )
+                existing = None
+        if existing is not None:
             existing["_from_cache"] = True
+            orch = existing.get("_orchestrator_result")
+            if orch:
+                existing["sentinel_tokens"] = (
+                    orch.get("total_tokens")
+                    or sum(
+                        int((s or {}).get("total_tokens") or 0)
+                        for s in (orch.get("stages") or {}).values()
+                    )
+                )
+            # Cached records predate Mission 31 metrics — rescore quality
+            # offline from the persisted orchestrator result.
+            existing["_quality"] = compute_incident_quality(
+                existing.get("_orchestrator_result"),
+                incident_id,
+                labels=labels,
+                latency_seconds=existing.get("sentinel_latency_seconds"),
+            )
+            existing["_run_id"] = run_id
             print(f"  [reuse] sentinel_final.json for {incident_id}")
             return existing
 
@@ -226,6 +275,16 @@ def run_single_incident(
 
     if orch_result:
         sentinel_llm_calls = orch_result.get("llm_call_count", 0)
+        # Token totals are recorded at the top level of the orchestrator
+        # result; older cached runs only carry per-stage fields, so fall
+        # back to summing stages. Previously this stayed 0.
+        sentinel_tokens = (
+            orch_result.get("total_tokens")
+            or sum(
+                int((s or {}).get("total_tokens") or 0)
+                for s in (orch_result.get("stages") or {}).values()
+            )
+        )
         summary = orch_result.get("summary") or {}
         confirmed_count = summary.get("confirmed_hypotheses", 0)
         rejected_count = summary.get("rejected_hypotheses", 0)
@@ -296,6 +355,15 @@ def run_single_incident(
         "_sentinel_verdict_explanation": sentinel_verdict_explanation,
         "_sentinel_error": sentinel_error,
         "_orchestrator_result": orch_result,
+        "_quality": compute_incident_quality(
+            orch_result,
+            incident_id,
+            labels=labels,
+            latency_seconds=sentinel_latency,
+        ),
+        "_run_id": run_id,
+        "_provider": benchmark_provider(),
+        "_model": benchmark_model(),
     }
     save_sentinel_final(incident_id, record)
     return record
@@ -314,7 +382,10 @@ def write_comparison_csv(records: List[Dict[str, Any]]) -> None:
     print(f"[saved] {COMPARISON_CSV}")
 
 
-def write_final_summary(records: List[Dict[str, Any]]) -> None:
+def write_final_summary(
+    records: List[Dict[str, Any]],
+    benchmark: Optional[Dict[str, Any]] = None,
+) -> None:
     total = len(records)
 
     # Baseline stats (from locked CSV)
@@ -372,9 +443,19 @@ def write_final_summary(records: List[Dict[str, Any]]) -> None:
             "root_cause": r.get("_sentinel_root_cause", ""),
             "verdict_explanation": r.get("_sentinel_verdict_explanation", ""),
             "error": r.get("_sentinel_error", ""),
+            "quality": {
+                "expected_coverage": (r.get("_quality") or {}).get("hypotheses", {}).get("expected_coverage"),
+                "confirmed_precision": (r.get("_quality") or {}).get("hypotheses", {}).get("confirmed_precision"),
+                "label_agreement_rate": (r.get("_quality") or {}).get("hypotheses", {}).get("label_agreement_rate"),
+                "distractor_confirmed": (r.get("_quality") or {}).get("hypotheses", {}).get("distractor_confirmed"),
+                "citation_precision": (r.get("_quality") or {}).get("evidence_citations", {}).get("citation_precision"),
+                "invalid_citations": len((r.get("_quality") or {}).get("evidence_citations", {}).get("cited_invalid") or []),
+            },
         }
         for r in records
     ]
+
+    qualities = [r.get("_quality") for r in records if r.get("_quality")]
 
     summary = {
         "model": "openai/gpt-oss-120b",
@@ -424,6 +505,8 @@ def write_final_summary(records: List[Dict[str, Any]]) -> None:
             "incidents_equal": equal,
             "verification_improvement": f"Sentinel verification score: {s_verified/total*100:.0f}% vs Baseline: 0%",
         },
+        "quality": aggregate_quality(qualities) if qualities else None,
+        "benchmark": benchmark or _benchmark(),
         "per_incident": per_incident,
         "safety": {
             "ground_truth_isolated": True,
@@ -444,13 +527,94 @@ def write_final_summary(records: List[Dict[str, Any]]) -> None:
 # CLI entry point
 # ---------------------------------------------------------------------------
 
+def rescore_cached(
+    sleep: float = 0.0,
+    start: int = 1,
+    end: int = 10,
+    incident: Optional[str] = None,
+) -> None:
+    """Recompute Mission 31 quality metrics from cached sentinel_final.json
+    files without any LLM calls, then rewrite the comparison CSV and summary.
+    """
+    labels = load_labels()
+    benchmark = _benchmark(labels)
+    benchmark["mode"] = "rescore (offline, no LLM calls)"
+
+    if incident:
+        inc_dirs = [INCIDENTS_DIR / incident]
+    else:
+        inc_dirs = discover_incidents(start=start, end=end)
+
+    baseline_rows = load_baseline_csv()
+    evaluator = CorrectnessEvaluator()
+    records: List[Dict[str, Any]] = []
+
+    for inc_dir in inc_dirs:
+        incident_id = inc_dir.name
+        cached = load_sentinel_final(incident_id)
+        if cached is None:
+            print(f"  [skip] no cached sentinel_final.json for {incident_id}")
+            continue
+        # Refresh derived metrics from the persisted orchestrator result.
+        orch = cached.get("_orchestrator_result")
+        if orch:
+            cached["sentinel_tokens"] = (
+                orch.get("total_tokens")
+                or sum(
+                    int((s or {}).get("total_tokens") or 0)
+                    for s in (orch.get("stages") or {}).values()
+                )
+            )
+        cached["_quality"] = compute_incident_quality(
+            orch, incident_id, labels=labels,
+            latency_seconds=cached.get("sentinel_latency_seconds"),
+        )
+        cached["_run_id"] = benchmark["run_id"]
+        # Self-describe provenance for records predating provider tracking.
+        prov = cached.get("_provider") or "groq"
+        cached.setdefault("_provider", prov)
+        cached.setdefault("_model", benchmark_model(prov))
+        records.append(cached)
+        print(f"  [rescore] {incident_id}: verdict={cached.get('sentinel_verdict')}")
+
+    if not records:
+        print("[ERROR] No cached results to rescore.")
+        return
+
+    # Provenance must describe the runs being rescored, not the ambient
+    # environment — cached records may predate provider tracking (Groq).
+    providers = {(r.get("_provider") or "groq") for r in records}
+    models = {(r.get("_model") or default_model()) for r in records}
+    benchmark["provider"] = providers.pop() if len(providers) == 1 else "mixed"
+    benchmark["model"] = models.pop() if len(models) == 1 else "mixed"
+    benchmark["model_config"] = {
+        "source": "cached record _provider/_model fields (rescore)"
+    }
+
+    write_comparison_csv(records)
+    summary = write_final_summary(records, benchmark=benchmark)
+    q = summary.get("quality") or {}
+    print(f"\n[rescore] {q.get('incidents', 0)} incidents rescored offline.")
+    print(f"[rescore] benchmark run_id={benchmark['run_id']}")
+    return summary
+
+
 def main(
     sleep: float = 2.0,
     start: int = 1,
     end: int = 10,
     incident: Optional[str] = None,
     force_rerun: bool = False,
+    rescore: bool = False,
 ) -> None:
+    if rescore:
+        return rescore_cached(sleep=sleep, start=start, end=end, incident=incident)
+
+    labels = load_labels()
+    benchmark = _benchmark(labels)
+    benchmark["mode"] = "live pipeline run"
+    run_id = benchmark["run_id"]
+
     evaluator = CorrectnessEvaluator()
     baseline_rows = load_baseline_csv()
 
@@ -511,6 +675,8 @@ def main(
                 evaluator=evaluator,
                 baseline_rows=baseline_rows,
                 force_rerun=force_rerun,
+                labels=labels,
+                run_id=run_id,
             )
             records.append(record)
 
@@ -566,7 +732,7 @@ def main(
         return
 
     write_comparison_csv(records)
-    summary = write_final_summary(records)
+    summary = write_final_summary(records, benchmark=benchmark)
 
     # -- Print final report ------------------------------------------------
     total = summary["total_incidents"]
@@ -590,6 +756,16 @@ def main(
           f"{s['hypotheses_confirmed']} confirmed, "
           f"{s['hypotheses_rejected']} rejected, "
           f"{s['hypotheses_inconclusive']} inconclusive")
+    q = summary.get("quality") or {}
+    hq = q.get("hypothesis_label_quality") or {}
+    cq = q.get("evidence_citations") or {}
+    if hq:
+        print(f"  Quality:    expected_coverage={hq.get('expected_coverage')}, "
+              f"confirmed_precision={hq.get('confirmed_precision')}, "
+              f"label_agreement={hq.get('label_agreement_rate')}, "
+              f"distractor_confirmed={hq.get('distractor_confirmed_total')}")
+        print(f"  Citations:  precision={cq.get('avg_citation_precision')}, "
+              f"invalid={cq.get('invalid_citations_total')}")
     print(f"\n  LLM calls:  baseline={b['total_llm_calls']}, sentinel={s['total_llm_calls']}")
     print(f"  Latency:    baseline avg={b['avg_latency_seconds']}s, sentinel avg={s['avg_latency_seconds']}s")
     print(f"\n  Safety:     source modifications=0, patches auto-applied=0")
@@ -611,6 +787,8 @@ if __name__ == "__main__":
                         help="Run a single incident by name")
     parser.add_argument("--force-rerun", action="store_true", default=False,
                         help="Ignore existing sentinel_final.json and re-run the pipeline")
+    parser.add_argument("--rescore", action="store_true", default=False,
+                        help="Recompute quality metrics from cached results only (no LLM calls)")
     args = parser.parse_args()
     main(
         sleep=args.sleep,
@@ -618,4 +796,5 @@ if __name__ == "__main__":
         end=args.end,
         incident=args.incident,
         force_rerun=args.force_rerun,
+        rescore=args.rescore,
     )

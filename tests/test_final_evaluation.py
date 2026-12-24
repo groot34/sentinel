@@ -239,7 +239,13 @@ def test_every_incident_gets_a_result(tmp_path: Path):
     from eval.evaluator import CorrectnessEvaluator
     evaluator = CorrectnessEvaluator()
 
-    with patch("eval.run_sentinel_eval.IncidentOrchestrator") as MockOrch:
+    import eval.run_sentinel_eval as rse
+
+    with (
+        patch("eval.run_sentinel_eval.IncidentOrchestrator") as MockOrch,
+        # Keep mocked runs out of the real cached-evaluation directory.
+        patch.object(rse, "SENTINEL_RESULTS_DIR", tmp_path / "sentinel_results"),
+    ):
         MockOrch.return_value.investigate.return_value = _mk_orch_result(
             incident_id="inc_01_n_plus_one_query",
             claim="N+1 query in loop for items",
@@ -388,6 +394,111 @@ def test_valid_cache_loaded(tmp_path: Path):
         result = load_sentinel_final("inc_01_n_plus_one_query")
     assert result is not None
     assert result["sentinel_verdict"] == "CORRECT"
+
+
+def test_provider_mismatch_cache_triggers_rerun(tmp_path: Path, monkeypatch):
+    """A cached result produced by a different provider/model must not be
+    silently reused — it would misattribute another model's verdict."""
+    import eval.run_sentinel_eval as rse
+    from eval.run_sentinel_eval import run_single_incident
+    from eval.evaluator import CorrectnessEvaluator
+
+    cache_dir = tmp_path / "inc_01_n_plus_one_query"
+    cache_dir.mkdir(parents=True)
+    cached = {
+        "incident_id": "inc_01_n_plus_one_query",
+        "sentinel_status": "COMPLETED",
+        "sentinel_verdict": "CORRECT",
+        "sentinel_correct": True,
+        "_provider": "huggingface",
+        "_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    }
+    (cache_dir / "sentinel_final.json").write_text(json.dumps(cached), encoding="utf-8")
+
+    for var in ("SENTINEL_LLM_PROVIDER", "SENTINEL_HF_MODEL", "GROQ_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    baseline_rows = {"inc_01_n_plus_one_query": _mk_baseline_row("inc_01_n_plus_one_query")}
+
+    with (
+        patch.object(rse, "SENTINEL_RESULTS_DIR", tmp_path),
+        patch("eval.run_sentinel_eval.IncidentOrchestrator") as MockOrch,
+    ):
+        MockOrch.return_value.investigate.return_value = _mk_orch_result()
+        record = run_single_incident(
+            incident_dir=INC_01,
+            sleep_secs=0,
+            evaluator=CorrectnessEvaluator(),
+            baseline_rows=baseline_rows,
+        )
+    assert MockOrch.return_value.investigate.called
+    assert record.get("_from_cache") is not True
+
+
+def test_matching_provider_cache_is_reused(tmp_path: Path, monkeypatch):
+    """A cached result from the same provider/model is still reused."""
+    import eval.run_sentinel_eval as rse
+    from eval.quality import benchmark_model, benchmark_provider
+    from eval.run_sentinel_eval import run_single_incident
+    from eval.evaluator import CorrectnessEvaluator
+
+    cache_dir = tmp_path / "inc_01_n_plus_one_query"
+    cache_dir.mkdir(parents=True)
+    cached = {
+        "incident_id": "inc_01_n_plus_one_query",
+        "sentinel_status": "COMPLETED",
+        "sentinel_verdict": "CORRECT",
+        "sentinel_correct": True,
+        "_provider": benchmark_provider(),
+        "_model": benchmark_model(),
+    }
+    (cache_dir / "sentinel_final.json").write_text(json.dumps(cached), encoding="utf-8")
+
+    baseline_rows = {"inc_01_n_plus_one_query": _mk_baseline_row("inc_01_n_plus_one_query")}
+
+    with (
+        patch.object(rse, "SENTINEL_RESULTS_DIR", tmp_path),
+        patch("eval.run_sentinel_eval.IncidentOrchestrator") as MockOrch,
+    ):
+        record = run_single_incident(
+            incident_dir=INC_01,
+            sleep_secs=0,
+            evaluator=CorrectnessEvaluator(),
+            baseline_rows=baseline_rows,
+        )
+    assert not MockOrch.return_value.investigate.called
+    assert record.get("_from_cache") is True
+
+
+def test_rescore_provenance_reflects_cached_provider(tmp_path: Path, monkeypatch):
+    """--rescore must label benchmark provenance from cached records, not
+    from the ambient SENTINEL_LLM_PROVIDER env."""
+    import eval.run_sentinel_eval as rse
+    from eval.quality import default_model
+
+    cache_dir = tmp_path / "inc_01_n_plus_one_query"
+    cache_dir.mkdir(parents=True)
+    cached = {
+        "incident_id": "inc_01_n_plus_one_query",
+        "sentinel_status": "COMPLETED",
+        "sentinel_verdict": "CORRECT",
+        "sentinel_correct": True,
+        "_orchestrator_result": None,
+    }
+    (cache_dir / "sentinel_final.json").write_text(json.dumps(cached), encoding="utf-8")
+
+    monkeypatch.setenv("SENTINEL_LLM_PROVIDER", "hf")  # ambient env must not leak
+    monkeypatch.setenv("SENTINEL_HF_MODEL", "org/should-not-appear")
+
+    with (
+        patch.object(rse, "SENTINEL_RESULTS_DIR", tmp_path),
+        patch.object(rse, "SUMMARY_JSON", tmp_path / "summary.json"),
+        patch.object(rse, "COMPARISON_CSV", tmp_path / "comparison.csv"),
+    ):
+        summary = rse.rescore_cached(incident="inc_01_n_plus_one_query")
+
+    assert summary is not None
+    assert summary["benchmark"]["provider"] == "groq"
+    assert summary["benchmark"]["model"] == default_model()
 
 
 # ---------------------------------------------------------------------------
