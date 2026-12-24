@@ -1005,4 +1005,3 @@ class TestReferencePersistenceFailureHandling:
         check_persistence_safety(
             json.dumps(orch.state.to_dict(), ensure_ascii=False)
         )
-
