@@ -1,0 +1,69 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_07_retry_storm",
+    "agent": "logs_agent",
+    "summary": "A series of transient 503 responses from the downstream gateway triggered immediate retry attempts (1\u20113) which quickly escalated request volume, as shown by a 10\u00d7 rate amplification and a subsequent gateway collapse with HTTP 429/503 errors.",
+    "evidence": [
+      {
+        "evidence_id": "EV-LOG-001",
+        "source": "logs",
+        "reference": "logs/application.log:10",
+        "timestamp": "2026-08-28T14:05:30Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:05:30Z ERROR [payment-client] Downstream payment gateway collapsed under retry stampede (HTTP 429 & 503 cascade)",
+        "interpretation": "Shows that the downstream gateway became unresponsive after a burst of retries, indicating a retry\u2011induced overload."
+      },
+      {
+        "evidence_id": "EV-LOG-002",
+        "source": "logs",
+        "reference": "logs/application.log:9",
+        "timestamp": "2026-08-28T14:05:05Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:05:05Z ERROR [payment-client] Outbound request rate amplified 10x (from 50 req/s to 500 req/s)",
+        "interpretation": "Documents a sudden 10\u00d7 increase in outbound request rate, likely linked to the retry activity."
+      },
+      {
+        "evidence_id": "EV-LOG-003",
+        "source": "logs",
+        "reference": "logs/application.log:5",
+        "timestamp": "2026-08-28T14:05:00Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:00Z WARN [payment-client] Downstream gateway returned single transient 503 SERVICE_UNAVAILABLE",
+        "interpretation": "Initial transient failure that started the retry sequence."
+      },
+      {
+        "evidence_id": "EV-LOG-004",
+        "source": "logs",
+        "reference": "logs/application.log:6",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 1/10 for charge_id=ch_991...",
+        "interpretation": "First immediate retry attempt following the 503 response."
+      },
+      {
+        "evidence_id": "EV-LOG-005",
+        "source": "logs",
+        "reference": "logs/application.log:7",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 2/10 for charge_id=ch_991...",
+        "interpretation": "Second immediate retry, indicating rapid retry pacing."
+      },
+      {
+        "evidence_id": "EV-LOG-006",
+        "source": "logs",
+        "reference": "logs/application.log:8",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 3/10 for charge_id=ch_991...",
+        "interpretation": "Third immediate retry, contributing to the observed request\u2011rate spike."
+      }
+    ]
+  }
+}

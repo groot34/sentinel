@@ -1,0 +1,39 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "agent": "code_agent",
+  "summary": "The change introduces an 'items' array in the order serialization and adds a loop that performs a database lookup for each item's shipping address, while also adjusting the item_count field formatting.",
+  "evidence": [
+    {
+      "evidence_id": "EV-CODE-001",
+      "source": "git_diff",
+      "reference": "git_diff.patch:hunk 1",
+      "type": "added_code",
+      "excerpt": "+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+      "interpretation": "Adds initialization of an 'items' list and a loop that queries the address table for each order item, potentially increasing the number of DB calls per request."
+    },
+    {
+      "evidence_id": "EV-CODE-002",
+      "source": "git_diff",
+      "reference": "git_diff.patch:hunk 1",
+      "type": "removed_code",
+      "excerpt": "-            \"item_count\": len(order.items)",
+      "interpretation": "Removes the original line that set item_count without a trailing comma; the new version adds a comma and extra fields."
+    },
+    {
+      "evidence_id": "EV-CODE-003",
+      "source": "git_diff",
+      "reference": "git_diff.patch:hunk 1",
+      "type": "suspicious_pattern",
+      "excerpt": "-            \"item_count\": len(order.items)\n+            \"item_count\": len(order.items),\n+            \"items\": []\n+        for item in order.items:\n+            address = db_session.query_address_by_id(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+      "interpretation": "Pattern highlights a newly added loop that performs a database query inside each iteration, a common source of N+1 query behavior."
+    },
+    {
+      "evidence_id": "EV-CODE-004",
+      "source": "code",
+      "reference": "service/app.py:40-42",
+      "type": "suspicious_pattern",
+      "excerpt": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+      "interpretation": "Confirms the same per\u2011item address lookup logic exists in the application code, reinforcing the observation of a loop\u2011based DB call."
+    }
+  ]
+}

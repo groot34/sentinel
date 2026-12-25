@@ -1,4 +1,5 @@
 {
+  "provider": "groq",
   "model": "openai/gpt-oss-120b",
   "total_incidents": 10,
   "baseline": {
@@ -64,6 +65,17 @@
       "distractor_confirmed_total": 6,
       "unsupported_confirmed_total": 4
     },
+    "plan_quality": {
+      "steps_total": 114,
+      "weak_hypotheses": 3,
+      "artifact_grounded_ratio": 0.5742,
+      "counts": {
+        "artifact_grounded": 60,
+        "operational": 31,
+        "generic": 0,
+        "unmapped_language": 23
+      }
+    },
     "verification": {
       "results_total": 30,
       "checks_total": 167,
@@ -88,7 +100,7 @@
     }
   },
   "benchmark": {
-    "run_id": "20261224T130810Z-cf3acc",
+    "run_id": "20261224T172457Z-14b8a9",
     "eval_version": "m31-quality-v1",
     "provider": "groq",
     "model": "openai/gpt-oss-120b",
@@ -96,11 +108,15 @@
       "source": "cached record _provider/_model fields (rescore)"
     },
     "prompt_version": "unversioned (git_sha is the proxy)",
-    "git_sha": "7448713884e8b1b340d0d9ddf50165d9f51df4af",
+    "prompt_fingerprint": null,
+    "prompt_fingerprint_source": "unavailable",
+    "git_sha": "ab98d65e6e7b4bd44bd57d12dede2a9f69bd3ed0",
+    "git_dirty": true,
+    "git_diff_sha256": "ab70956783af5cca",
     "dataset": "incidents/",
     "dataset_incidents": 10,
     "labels_dataset_version": "incident-labels-v1",
-    "generated_at": "2026-12-24T13:08:10.734633+00:00",
+    "generated_at": "2026-12-24T17:24:58.193873+00:00",
     "mode": "rescore (offline, no LLM calls)"
   },
   "per_incident": [

@@ -1,0 +1,93 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_09_dropped_index",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "claim": "Removal of idx_tenant_status_name caused queries to fall back to sequential scans, leading to database I/O saturation and search latency spikes.",
+        "evidence_ids": [
+          "EV-CODE-001",
+          "EV-LOG-004",
+          "EV-MET-006",
+          "EV-MET-007",
+          "EV-MET-008"
+        ],
+        "supporting_reasoning": "The git diff shows the CREATE INDEX statement was removed (EV-CODE-001). Logs record a change to a sequential scan execution plan (EV-LOG-004). Metrics capture a surge in sequential scans per second (EV-MET-006) and very strong correlations between sequential scans and both disk read rate (EV-MET-007) and search latency (EV-MET-008), linking the index loss to I/O and latency degradation.",
+        "falsification_criteria": [
+          "If the final schema still contains idx_tenant_status_name or an EXPLAIN of the tenant/status query shows index usage, the hypothesis is disproved.",
+          "If sequential scans per second do not increase after the migration timestamp, the hypothesis is disproved."
+        ],
+        "verification_plan": [
+          "Inspect git_diff.patch for the missing CREATE INDEX line (artifact: git_diff.patch, observable: absence of CREATE INDEX idx_tenant_status_name).",
+          "Search logs/application.log for the warning entry indicating a Seq Scan on items (artifact: logs/application.log, observable: presence of EV-LOG-004 message).",
+          "Examine metrics/metrics.csv for a spike in sequential scans per second coinciding with the migration time (artifact: metrics/metrics.csv, observable: EV-MET-006 value > baseline)."
+        ],
+        "causal_role": "root_cause"
+      },
+      {
+        "hypothesis_id": "HYP-002",
+        "claim": "The Elasticsearch cluster entering YELLOW health with an unassigned replica reduced search capacity, contributing to the observed latency spikes.",
+        "evidence_ids": [
+          "EV-LOG-003",
+          "EV-MET-001"
+        ],
+        "supporting_reasoning": "A warning about ES cluster health turning YELLOW appears (EV-LOG-003) at the same period when search latency 95th percentile spikes to 3500\u202fms (EV-MET-001), suggesting reduced replica availability may have throttled query throughput.",
+        "falsification_criteria": [
+          "If ES cluster health logs show GREEN status throughout the latency spike window, the hypothesis is disproved.",
+          "If latency spikes occur without any YELLOW health warnings in the logs, the hypothesis is disproved."
+        ],
+        "verification_plan": [
+          "Scan logs/application.log for ES health status entries around the time of EV-MET-001 (artifact: logs/application.log, observable: absence of YELLOW status).",
+          "Cross\u2011reference the timestamp of EV-MET-001 with any ES health warnings; if none overlap, the hypothesis is falsified."
+        ],
+        "causal_role": "contributing_factor"
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "claim": "CPU saturation due to background processing caused database I/O bottlenecks and amplified search latency.",
+        "evidence_ids": [
+          "EV-MET-003",
+          "EV-MET-004",
+          "EV-MET-005",
+          "EV-MET-009"
+        ],
+        "supporting_reasoning": "CPU utilization spikes to 99.5% (EV-MET-003), exceeds the 90% alert threshold (EV-MET-004), and rises sharply from baseline (EV-MET-005). A strong correlation (r\u22480.979) exists between CPU usage and disk read rate (EV-MET-009), linking CPU pressure to I/O contention that can delay query processing.",
+        "falsification_criteria": [
+          "If CPU usage remains below 80% during the latency spikes, the hypothesis is disproved.",
+          "If the correlation between CPU usage and disk read rate drops below 0.5 in the relevant interval, the hypothesis is disproved."
+        ],
+        "verification_plan": [
+          "Inspect metrics/metrics.csv for CPU usage rows EV-MET-003/004/005 at the timestamps of latency spikes (artifact: metrics/metrics.csv, observable: CPU pct < 80%).",
+          "Validate the correlation value in EV-MET-009; if the reported r is <0.5 for the spike interval, the hypothesis is falsified."
+        ],
+        "causal_role": "contributing_factor"
+      },
+      {
+        "hypothesis_id": "HYP-004",
+        "claim": "The search API latency spike is a downstream symptom of database disk\u2011read I/O saturation, not a direct cause.",
+        "evidence_ids": [
+          "EV-LOG-001",
+          "EV-MET-002",
+          "EV-MET-010"
+        ],
+        "supporting_reasoning": "Logs record the database disk read I/O at 100% saturation (EV-LOG-001) concurrently with a massive increase in disk read rate to 310\u202fMB/s (EV-MET-002). A high correlation (r\u22480.967) between disk read rate and search latency (EV-MET-010) indicates that I/O pressure manifests as latency symptoms.",
+        "falsification_criteria": [
+          "If disk read rate remains within normal limits during the latency spikes, the hypothesis is disproved.",
+          "If the correlation between disk read rate and latency falls below 0.5 for the spike period, the hypothesis is disproved."
+        ],
+        "verification_plan": [
+          "Review logs/application.log for the I/O saturation warning (artifact: logs/application.log, observable: presence of EV-LOG-001).",
+          "Check metrics/metrics.csv for a concurrent spike in disk read rate matching EV-MET-002 (artifact: metrics/metrics.csv, observable: disk read rate > baseline).",
+          "Confirm the correlation value in EV-MET-010; if r < 0.5, the hypothesis is falsified."
+        ],
+        "causal_role": "symptom"
+      }
+    ]
+  }
+}

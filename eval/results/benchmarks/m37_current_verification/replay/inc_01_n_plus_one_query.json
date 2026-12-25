@@ -1,0 +1,38 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "pipeline_status": "COMPLETED",
+  "hypotheses_total": 1,
+  "results": [
+    {
+      "incident_id": "inc_01_n_plus_one_query",
+      "hypothesis_id": "HYP-001",
+      "claim": "N+1 query in loop for items",
+      "evidence_ids": [
+        "EV-LOG-001"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Plan step could not be mapped to a deterministic check and referenced evidence was not groundable.",
+          "result": "INCONCLUSIVE",
+          "evidence": [],
+          "reference": null,
+          "detail": null,
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "Verification checks were inconclusive; claim is neither confirmed nor rejected.",
+      "replay_confidence": 0.25
+    }
+  ],
+  "errors": []
+}

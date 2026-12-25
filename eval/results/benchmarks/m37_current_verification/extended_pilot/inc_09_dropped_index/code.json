@@ -1,0 +1,39 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_09_dropped_index",
+    "agent": "code_agent",
+    "summary": "The migration diff for migrations/004_partition_items_table.sql removes a CREATE INDEX statement for idx_tenant_status_name and replaces it with a comment indicating the index creation was dropped.",
+    "evidence": [
+      {
+        "evidence_id": "EV-CODE-001",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "removed_code",
+        "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);",
+        "interpretation": "The original index definition is removed, so the database will no longer create idx_tenant_status_name during migration."
+      },
+      {
+        "evidence_id": "EV-CODE-002",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "added_code",
+        "excerpt": "+-- Dropped previous index creation",
+        "interpretation": "A comment is added in place of the removed index, documenting that the index creation was intentionally omitted."
+      },
+      {
+        "evidence_id": "EV-CODE-003",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "suspicious_pattern",
+        "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);\n+-- Dropped previous index creation",
+        "interpretation": "The pattern shows a direct replacement of an index creation line with a comment, highlighting a deliberate change to the schema migration."
+      }
+    ]
+  }
+}

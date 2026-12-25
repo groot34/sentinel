@@ -19,6 +19,7 @@ from agents.orchestrator import (
     PIPELINE_FAILED,
     PIPELINE_PARTIAL,
     IncidentOrchestrator,
+    _save_cache,
 )
 from core.domain.models import IncidentStatus, StageStatus
 from core.domain.state import InvestigationState
@@ -378,9 +379,7 @@ def test_cache_reuse_emits_stage_cached_not_started_completed(tmp_path):
     cache_dir = tmp_path / incident_id
     cache_dir.mkdir(parents=True, exist_ok=True)
     logs_data = _mk_logs(incident_id)
-    (cache_dir / "logs.json").write_text(
-        json.dumps(logs_data), encoding="utf-8"
-    )
+    _save_cache(cache_dir / "logs.json", logs_data)
 
     with _patch_pipeline_agents(mock_logs=logs_data):
         orc.investigate(INC_01)

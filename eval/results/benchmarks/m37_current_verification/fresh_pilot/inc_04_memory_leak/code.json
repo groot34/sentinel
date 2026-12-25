@@ -1,0 +1,39 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "agent": "code_agent",
+  "summary": "Recent changes introduce a module\u2011level mutable dictionary named AUDIT_TRACE_REGISTRY that stores raw file bytes per upload_id, and replace the previous BytesIO streaming and text extraction logic with a direct return of the byte length. The added global collection could retain large payloads in memory, while the removed processing eliminates the earlier stream\u2011based handling.",
+  "evidence": [
+    {
+      "evidence_id": "EV-CODE-001",
+      "source": "git_diff",
+      "reference": "git_diff.patch:hunk 1",
+      "type": "suspicious_pattern",
+      "excerpt": "-        stream = io.BytesIO(file_bytes)\n-        return self._extract_text(stream)\n+    AUDIT_TRACE_REGISTRY = {}\n+\n+        # Retaining reference in global audit trace registry\n+        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n+        return len(file_bytes)",
+      "interpretation": "Diff flagged for unbounded_collection: introduces a global dict that accumulates file_bytes, which may grow without explicit limits."
+    },
+    {
+      "evidence_id": "EV-CODE-002",
+      "source": "code",
+      "reference": "service/app.py:5",
+      "type": "suspicious_pattern",
+      "excerpt": "    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}",
+      "interpretation": "Declaration of a mutable dict at module level, a pattern that can retain data across requests."
+    },
+    {
+      "evidence_id": "EV-CODE-003",
+      "source": "git_diff",
+      "reference": "git_diff.patch:hunk 1",
+      "type": "added_code",
+      "excerpt": "+    AUDIT_TRACE_REGISTRY = {}\n+\n+        # Retaining reference in global audit trace registry\n+        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n+        return len(file_bytes)",
+      "interpretation": "Adds initialization of the global registry and stores raw file bytes keyed by upload_id, returning the byte count instead of processing the content."
+    },
+    {
+      "evidence_id": "EV-CODE-004",
+      "source": "git_diff",
+      "reference": "git_diff.patch:hunk 1",
+      "type": "removed_code",
+      "excerpt": "-        stream = io.BytesIO(file_bytes)\n-        return self._extract_text(stream)",
+      "interpretation": "Removes the previous BytesIO streaming and text extraction step, eliminating the earlier transient handling of file data."
+    }
+  ]
+}

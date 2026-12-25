@@ -1,0 +1,69 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "A recent code change introduced a loop that queries the address table for each order item, causing an N+1 query explosion per bulk order request and inflating queries per request from ~1 to >250.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-004",
+        "EV-LOG-005"
+      ],
+      "supporting_reasoning": "The git diff (EV-CODE-001, EV-CODE-003) adds a for\u2011loop that calls db_session.query_address_by_id for every item. The same pattern appears in the live source (EV-CODE-004). Metrics show queries per request surging to 250 (EV-MET-004) and a bulk request log records 250 queries (EV-LOG-005), linking the code change to the query count increase.",
+      "falsification_criteria": [
+        "No database query call is found inside a loop over order.items in the current codebase",
+        "Metrics/metrics.csv shows queries per request remaining at ~1 after the code change"
+      ],
+      "verification_plan": [
+        "Inspect service/app.py lines 40-42 (EV-CODE-004) for a db_session.query_address_by_id call inside a for\u2011item loop; absence falsifies the claim",
+        "Review git_diff.patch for the added loop and query call (EV-CODE-001 and EV-CODE-003); if not present, claim is falsified",
+        "Check metrics/metrics.csv for the row indicating queries per request = 250 (EV-MET-004); if query count does not spike, claim is falsified"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "The configured database connection pool (max 20 connections) is insufficient for the sudden query load, leading to pool exhaustion and request timeouts.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-LOG-006",
+        "EV-MET-005",
+        "EV-MET-002"
+      ],
+      "supporting_reasoning": "Logs report pool exhaustion (EV-LOG-002) and timeout acquiring connection errors (EV-LOG-006). Metrics show active DB connections rising to the pool limit of 20 (EV-MET-005) and CPU usage spiking to ~99% (EV-MET-002), indicating the pool cannot handle the load.",
+      "falsification_criteria": [
+        "DB pool configuration shows a max size larger than the observed active connections during the incident",
+        "Active connections never reach the configured max during the spike period"
+      ],
+      "verification_plan": [
+        "Inspect the DB pool configuration file (e.g., config/db_pool.py) for the max_connections setting; if it exceeds 20, hypothesis is falsified",
+        "Examine metrics/metrics.csv for active DB connections reaching the max value (EV-MET-005); if they stay well below max, hypothesis is falsified",
+        "Search logs/application.log for 'Pool exhausted' and 'TimeoutAcquiringConnection' entries (EV-LOG-002, EV-LOG-006); absence falsifies the claim"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The observed 504 gateway timeouts, extreme latency, and high error rate are downstream symptoms of the database overload caused by the N+1 query pattern and pool exhaustion.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-MET-001",
+        "EV-MET-003",
+        "EV-MET-014"
+      ],
+      "supporting_reasoning": "Log EV-LOG-001 records a 504 timeout after 10\u202fs with 184 queries executed. Metrics show 95th\u2011percentile latency jumping to 10\u202fs (EV-MET-001) and error rate rising to 78\u202f% (EV-MET-003). The negative correlation between error rate and request rate (EV-MET-014) matches a system under overload.",
+      "falsification_criteria": [
+        "Latency and error rate spikes occur without any concurrent DB overload indicators (e.g., no pool exhaustion, no query count surge)",
+        "504 errors are absent from logs during the period of high CPU/connection usage"
+      ],
+      "verification_plan": [
+        "Search logs/application.log for 504 gateway timeout entries (EV-LOG-001); if none exist during the incident window, hypothesis is falsified",
+        "Check metrics/metrics.csv for 95th\u2011percentile latency >10\u202fs (EV-MET-001) and error rate >70\u202f% (EV-MET-003); if these metrics remain normal, hypothesis is falsified",
+        "Correlate the timing of latency/error spikes with DB CPU and connection metrics (EV-MET-002, EV-MET-005); lack of temporal overlap falsifies the claim"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

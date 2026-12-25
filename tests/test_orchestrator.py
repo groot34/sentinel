@@ -24,6 +24,7 @@ from agents.orchestrator import (
     STATUS_SUCCEEDED,
     IncidentOrchestrator,
     _fuse_evidence,
+    _save_cache,
     _validate_evidence_fusion,
 )
 from agents.fix_tools import HUMAN_APPROVAL_NOTICE
@@ -758,9 +759,7 @@ def test_cache_reuse(tmp_path: Path):
 
     logs_data = _mk_logs()
     (cache_dir / "inc_01_n_plus_one_query").mkdir(parents=True)
-    (cache_dir / "inc_01_n_plus_one_query" / "logs.json").write_text(
-        json.dumps(logs_data), encoding="utf-8"
-    )
+    _save_cache(cache_dir / "inc_01_n_plus_one_query" / "logs.json", logs_data)
 
     with (
         patch("agents.orchestrator.LogsAgent") as MockLogs,
@@ -800,9 +799,7 @@ def test_invalid_cache_rejected(tmp_path: Path):
     # Write cache with WRONG incident_id
     wrong_data = _mk_logs(incident_id="inc_99_wrong")
     (cache_dir / "inc_01_n_plus_one_query").mkdir(parents=True)
-    (cache_dir / "inc_01_n_plus_one_query" / "logs.json").write_text(
-        json.dumps(wrong_data), encoding="utf-8"
-    )
+    _save_cache(cache_dir / "inc_01_n_plus_one_query" / "logs.json", wrong_data)
 
     with (
         patch("agents.orchestrator.LogsAgent") as MockLogs,
@@ -1005,7 +1002,7 @@ def test_orchestrator_state_tracks_cached_stages(tmp_path):
     """Verify that cached stages update InvestigationState with CACHED/REUSED."""
     cache_dir = tmp_path / "inc_01_n_plus_one_query"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    (cache_dir / "logs.json").write_text(json.dumps(_mk_logs(n=2)), encoding="utf-8")
+    _save_cache(cache_dir / "logs.json", _mk_logs(n=2))
 
     orch = IncidentOrchestrator(non_interactive=True, output_dir=cache_dir)
     with (

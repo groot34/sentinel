@@ -1,0 +1,68 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "hypotheses": [
+    {
+      "hypothesis_id": "HYP-001",
+      "claim": "The introduction of the global mutable dictionary AUDIT_TRACE_REGISTRY that stores raw file bytes per upload creates an unbounded memory allocation, causing the observed memory leak.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003"
+      ],
+      "supporting_reasoning": "The git diff adds a global dict (EV-CODE-001) and the module declares it at import time (EV-CODE-002). Subsequent code stores the entire file_bytes payload in this dict for each upload (EV-CODE-003) without any removal logic, which can grow without limit as uploads increase, matching the rapid RSS rise (EV-MET-002).",
+      "falsification_criteria": [
+        "A code review shows that entries in AUDIT_TRACE_REGISTRY are explicitly cleared after each request or bounded by a size limit",
+        "Static analysis finds that the dict is never read or written beyond a fixed small number of keys"
+      ],
+      "verification_plan": [
+        "Inspect service/app.py to locate the AUDIT_TRACE_REGISTRY definition and verify that no code path deletes or caps its size",
+        "Examine git_diff.patch to confirm that file_bytes are added to the dict and that no removal logic is present",
+        "Search the entire codebase for any statements that truncate or clear AUDIT_TRACE_REGISTRY; absence confirms unbounded growth"
+      ],
+      "causal_role": "root_cause"
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "claim": "Removing the BytesIO streaming step eliminated transient handling of upload data, causing raw file bytes to remain in memory longer and amplifying the leak introduced by the global registry.",
+      "evidence_ids": [
+        "EV-CODE-004",
+        "EV-CODE-001"
+      ],
+      "supporting_reasoning": "The diff removes the BytesIO stream that previously allowed immediate release of file data (EV-CODE-004) and replaces it with direct storage of file_bytes in the global dict (EV-CODE-001). This change increases the lifetime of large byte objects, contributing to the spike in GC pause time (EV-MET-001) and memory usage (EV-MET-002).",
+      "falsification_criteria": [
+        "The codebase still contains an alternative streaming implementation that discards file data after processing",
+        "Static analysis shows that BytesIO is still used elsewhere for the same upload path"
+      ],
+      "verification_plan": [
+        "Review git_diff.patch to verify the removal of the BytesIO usage (EV-CODE-004) and ensure no replacement streaming code exists",
+        "Search all service/**/*.py files for any remaining BytesIO constructions related to upload handling; finding none supports the claim"
+      ],
+      "causal_role": "contributing_factor"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "claim": "The high upload concurrency triggered rapid memory consumption, leading to GC pauses and eventual OOM termination; these are downstream symptoms of the memory pressure.",
+      "evidence_ids": [
+        "EV-MET-003",
+        "EV-MET-002",
+        "EV-MET-001",
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-008",
+        "EV-MET-009"
+      ],
+      "supporting_reasoning": "Metrics show active uploads doubling (EV-MET-003) at the same timestamp where RSS memory spikes (EV-MET-002) and GC time jumps (EV-MET-001). Correlation metrics (EV-MET-008, EV-MET-009) confirm strong positive relationships between memory usage, GC time, and upload volume. Log warnings and errors (EV-LOG-001 to EV-LOG-004) document the progression from high memory usage to critical pressure and OOM kill, matching the symptom pattern.",
+      "falsification_criteria": [
+        "Temporal analysis shows no overlap between upload spikes and memory/GC spikes",
+        "Correlation coefficients between memory usage and upload count are weak or negative"
+      ],
+      "verification_plan": [
+        "Cross\u2011reference timestamps in metrics/metrics.csv to confirm that the row where uploads peak aligns with the rows showing RSS and GC spikes",
+        "Verify that the warning and error log entries (EV-LOG-001\u2011EV-LOG-004) occur after the metric spikes, establishing a downstream sequence"
+      ],
+      "causal_role": "symptom"
+    }
+  ]
+}

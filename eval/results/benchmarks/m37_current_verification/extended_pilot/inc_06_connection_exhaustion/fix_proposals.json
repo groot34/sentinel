@@ -1,0 +1,62 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_06_connection_exhaustion",
+    "proposals": [
+      {
+        "proposal_id": "FIX-001",
+        "hypothesis_id": "HYP-001",
+        "incident_id": "inc_06_connection_exhaustion",
+        "status": "PROPOSED",
+        "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+        "summary": "Validate the date filter before acquiring a connection and ensure the connection is always released via a try/finally block.",
+        "rationale": "The leak occurs because a ValueError is raised after a connection is acquired but before it is released; moving validation before acquisition and guaranteeing release with a finally clause eliminates the early\u2011exit path that leaves the connection active, preventing pool exhaustion.",
+        "changes": [
+          {
+            "file": "service/app.py",
+            "start_line": null,
+            "end_line": null,
+            "description": "Move date validation before acquiring the pool connection and wrap the query in a try/finally to guarantee release.",
+            "before": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+            "after": "    def generate_report(self, date_filter: str):\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn = self.pool.acquire()\n        try:\n            rows = conn.query(\"SELECT * FROM metrics\")\n        finally:\n            conn.release()\n        return rows"
+          }
+        ],
+        "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-    def generate_report(self, date_filter: str):\n-        conn = self.pool.acquire()\n-        rows = conn.query(\"SELECT * FROM metrics\")\n-        if not date_filter.startswith(\"2026-\"):\n-            raise ValueError(f\"Unsupported date format: {date_filter}\")\n-        conn.release()\n-        return rows\n+    def generate_report(self, date_filter: str):\n+        # Validate input before acquiring a connection to avoid leaks on error\n+        if not date_filter.startswith(\"2026-\"):\n+            raise ValueError(f\"Unsupported date format: {date_filter}\")\n+        conn = self.pool.acquire()\n+        try:\n+            rows = conn.query(\"SELECT * FROM metrics\")\n+        finally:\n+            conn.release()\n+        return rows\n",
+        "expected_effect": "Invalid date requests will no longer increase the pool's active connection count, keeping the connection pool healthy and preventing exhaustion under load.",
+        "risks": [
+          "Changing validation order may affect downstream logic that expects the query to run before validation (unlikely in current implementation)",
+          "Introduces a try/finally block which, if incorrectly modified in the future, could re\u2011introduce leaks"
+        ],
+        "validation_plan": [
+          "Run a unit test that calls generate_report with an invalid date and assert that a ValueError is raised and MockPool.active remains 0 after the call.",
+          "Run a unit test with a valid date and assert that MockPool.active returns to 0 after the method completes.",
+          "Load\u2011test the service with a mix of valid and invalid dates and monitor active/idle connection metrics to confirm no growth over time."
+        ],
+        "rollback_plan": "Revert service/app.py to the original generate_report implementation (as captured in version control) and redeploy the previous artifact.",
+        "evidence_ids": [
+          "EV-CODE-001",
+          "EV-CODE-002",
+          "EV-CODE-003",
+          "EV-LOG-001",
+          "EV-LOG-002"
+        ]
+      }
+    ],
+    "validation_errors": {},
+    "skipped_hypotheses": [
+      {
+        "hypothesis_id": "HYP-002",
+        "verdict": "INCONCLUSIVE"
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "verdict": "INCONCLUSIVE"
+      }
+    ]
+  }
+}

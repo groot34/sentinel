@@ -1,0 +1,220 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_07_retry_storm",
+    "evidence": [
+      {
+        "evidence_id": "EV-LOG-001",
+        "source": "logs",
+        "reference": "logs/application.log:10",
+        "timestamp": "2026-08-28T14:05:30Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:05:30Z ERROR [payment-client] Downstream payment gateway collapsed under retry stampede (HTTP 429 & 503 cascade)",
+        "interpretation": "Shows that the downstream gateway became unresponsive after a burst of retries, indicating a retry\u2011induced overload."
+      },
+      {
+        "evidence_id": "EV-LOG-002",
+        "source": "logs",
+        "reference": "logs/application.log:9",
+        "timestamp": "2026-08-28T14:05:05Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:05:05Z ERROR [payment-client] Outbound request rate amplified 10x (from 50 req/s to 500 req/s)",
+        "interpretation": "Documents a sudden 10\u00d7 increase in outbound request rate, likely linked to the retry activity."
+      },
+      {
+        "evidence_id": "EV-LOG-003",
+        "source": "logs",
+        "reference": "logs/application.log:5",
+        "timestamp": "2026-08-28T14:05:00Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:00Z WARN [payment-client] Downstream gateway returned single transient 503 SERVICE_UNAVAILABLE",
+        "interpretation": "Initial transient failure that started the retry sequence."
+      },
+      {
+        "evidence_id": "EV-LOG-004",
+        "source": "logs",
+        "reference": "logs/application.log:6",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 1/10 for charge_id=ch_991...",
+        "interpretation": "First immediate retry attempt following the 503 response."
+      },
+      {
+        "evidence_id": "EV-LOG-005",
+        "source": "logs",
+        "reference": "logs/application.log:7",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 2/10 for charge_id=ch_991...",
+        "interpretation": "Second immediate retry, indicating rapid retry pacing."
+      },
+      {
+        "evidence_id": "EV-LOG-006",
+        "source": "logs",
+        "reference": "logs/application.log:8",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [payment-client] Immediate retry 3/10 for charge_id=ch_991...",
+        "interpretation": "Third immediate retry, contributing to the observed request\u2011rate spike."
+      },
+      {
+        "evidence_id": "EV-MET-001",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 6",
+        "timestamp": "2026-08-28T14:06:00Z",
+        "metric": "outbound_gateway_calls_sec",
+        "value": 525.0,
+        "type": "spike",
+        "interpretation": "Outbound gateway calls per second surged to 525, far above the typical mean of ~51."
+      },
+      {
+        "evidence_id": "EV-MET-002",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "gateway_503_pct",
+        "value": 75.0,
+        "type": "spike",
+        "interpretation": "HTTP 503 error rate rose to 75\u202f% at 14:08\u202fZ, a marked deviation from a baseline of 0\u202f%."
+      },
+      {
+        "evidence_id": "EV-MET-003",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 6",
+        "timestamp": "2026-08-28T14:06:00Z",
+        "metric": "gateway_429_pct",
+        "value": 48.0,
+        "type": "spike",
+        "interpretation": "HTTP 429 error rate spiked to 48\u202f% at 14:06\u202fZ, whereas historically it is 0\u202f%."
+      },
+      {
+        "evidence_id": "EV-MET-004",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "ingress_charge_reqs_sec",
+        "value": 48.0,
+        "type": "drop",
+        "interpretation": "Ingress charge requests per second fell to 48, below the normal mean of 51."
+      },
+      {
+        "evidence_id": "EV-MET-005",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "gateway_503_pct",
+        "value": 75.0,
+        "type": "period_change",
+        "interpretation": "503 error percentage increased by 33\u202f% compared to the prior period."
+      },
+      {
+        "evidence_id": "EV-MET-006",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 6",
+        "timestamp": "2026-08-28T14:06:00Z",
+        "metric": "gateway_429_pct",
+        "value": 48.0,
+        "type": "period_change",
+        "interpretation": "429 error percentage rose by ~20.75\u202f% relative to the baseline period."
+      },
+      {
+        "evidence_id": "EV-MET-007",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "outbound_gateway_calls_sec~gateway_429_pct",
+        "value": 0.8215214818418446,
+        "type": "correlation",
+        "interpretation": "Strong positive Pearson correlation (r\u22480.82) between outbound calls and 429 error rate over the 8\u2011minute window."
+      },
+      {
+        "evidence_id": "EV-CODE-001",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "removed_code",
+        "excerpt": "-    MAX_RETRIES = 2\n-    BACKOFF_BASE_SECONDS = 0.5",
+        "interpretation": "Shows the original limits of two retries and a 0.5\u2011second backoff before the change."
+      },
+      {
+        "evidence_id": "EV-CODE-002",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "added_code",
+        "excerpt": "+    MAX_RETRIES = 10\n+    BACKOFF_BASE_SECONDS = 0.0  # Immediate retries without jitter",
+        "interpretation": "Introduces a higher retry ceiling and removes any backoff delay, making retries immediate."
+      },
+      {
+        "evidence_id": "EV-CODE-003",
+        "source": "code",
+        "reference": "service/app.py:22-26",
+        "type": "suspicious_pattern",
+        "excerpt": "        while attempts < self.MAX_RETRIES:\n            attempts += 1\n            resp = self.gateway.charge(amount)\n            if resp.get(\"status\") == 200:\n                return resp",
+        "interpretation": "Loop respects MAX_RETRIES; with the new higher value it may iterate more times before giving up."
+      },
+      {
+        "evidence_id": "EV-CODE-004",
+        "source": "code",
+        "reference": "service/app.py:14",
+        "type": "suspicious_pattern",
+        "excerpt": "    MAX_RETRIES = 10",
+        "interpretation": "Constant in the application matches the increased retry count from the diff."
+      },
+      {
+        "evidence_id": "EV-CODE-005",
+        "source": "code",
+        "reference": "service/app.py:15",
+        "type": "suspicious_pattern",
+        "excerpt": "    BACKOFF_BASE_SECONDS = 0.0",
+        "interpretation": "Zero backoff constant aligns with the diff change, indicating no delay between retries."
+      },
+      {
+        "evidence_id": "EV-CODE-006",
+        "source": "config",
+        "reference": "docker-compose.yml:6",
+        "type": "suspicious_pattern",
+        "excerpt": "      - MAX_RETRIES=10",
+        "interpretation": "Environment variable mirrors the code change, propagating the higher retry limit to the container."
+      },
+      {
+        "evidence_id": "EV-CODE-007",
+        "source": "config",
+        "reference": "docker-compose.yml:7",
+        "type": "suspicious_pattern",
+        "excerpt": "      - BACKOFF_SECONDS=0.0",
+        "interpretation": "Configuration sets backoff to zero, consistent with the code's immediate\u2011retry setting."
+      }
+    ],
+    "evidence_ids": [
+      "EV-CODE-001",
+      "EV-CODE-002",
+      "EV-CODE-003",
+      "EV-CODE-004",
+      "EV-CODE-005",
+      "EV-CODE-006",
+      "EV-CODE-007",
+      "EV-LOG-001",
+      "EV-LOG-002",
+      "EV-LOG-003",
+      "EV-LOG-004",
+      "EV-LOG-005",
+      "EV-LOG-006",
+      "EV-MET-001",
+      "EV-MET-002",
+      "EV-MET-003",
+      "EV-MET-004",
+      "EV-MET-005",
+      "EV-MET-006",
+      "EV-MET-007"
+    ],
+    "sources": {
+      "logs": true,
+      "metrics": true,
+      "code": true
+    }
+  }
+}

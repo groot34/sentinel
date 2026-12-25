@@ -1,0 +1,39 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_06_connection_exhaustion",
+    "agent": "code_agent",
+    "summary": "Observations highlight a new validation block that can raise before the database connection is released and existing pool acquire logic that increments active connections without a guaranteed release, together suggesting paths where connections may remain held.",
+    "evidence": [
+      {
+        "evidence_id": "EV-CODE-001",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "added_code",
+        "excerpt": "+        # Date parser can raise ValueError before conn.release()\n+        if not date_filter.startswith(\"2026-\"):\n+            raise ValueError(f\"Unsupported date format: {date_filter}\")",
+        "interpretation": "Added validation raises ValueError before conn.release(), creating a potential early exit that leaves the acquired connection unreleased."
+      },
+      {
+        "evidence_id": "EV-CODE-002",
+        "source": "code",
+        "reference": "service/app.py:24-30",
+        "type": "suspicious_pattern",
+        "excerpt": "    def generate_report(self, date_filter: str):\n        conn = self.pool.acquire()\n        rows = conn.query(\"SELECT * FROM metrics\")\n        if not date_filter.startswith(\"2026-\"):\n            raise ValueError(f\"Unsupported date format: {date_filter}\")\n        conn.release()\n        return rows",
+        "interpretation": "Method acquires a connection, performs a query, then validates the date; if validation fails, the function raises before the explicit conn.release(), leaving the connection in the pool's active count."
+      },
+      {
+        "evidence_id": "EV-CODE-003",
+        "source": "code",
+        "reference": "service/app.py:8-12",
+        "type": "suspicious_pattern",
+        "excerpt": "    def acquire(self):\n        if self.active >= self.size:\n            raise TimeoutError(\"Connection pool exhausted!\")\n        self.active += 1\n        return self",
+        "interpretation": "Acquire increments the active counter without a corresponding guaranteed release, so any early exit after acquire can increase the pool's active count toward exhaustion."
+      }
+    ]
+  }
+}

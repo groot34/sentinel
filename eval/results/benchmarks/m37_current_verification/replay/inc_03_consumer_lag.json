@@ -1,0 +1,329 @@
+{
+  "incident_id": "inc_03_consumer_lag",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "pipeline_status": "COMPLETED",
+  "hypotheses_total": 3,
+  "results": [
+    {
+      "incident_id": "inc_03_consumer_lag",
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent synchronous partner webhook call introduced in the consumer code (EV-CODE-001, EV-CODE-002) caused high HTTP latency, which inflated record processing time, exceeded max.poll.interval.ms, and triggered consumer lag spikes.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-LOG-004",
+        "EV-LOG-002",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-005"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv",
+          "detail": "7 of 7 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv",
+          "detail": "7 of 7 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": null,
+          "detail": null
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv",
+          "detail": "7 of 7 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv",
+          "detail": "7 of 7 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; logs/application.log:7; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8; metrics/metrics.csv",
+          "detail": "7 of 7 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-LOG-004",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-005"
+          ],
+          "reference": null,
+          "detail": null,
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    },
+    {
+      "incident_id": "inc_03_consumer_lag",
+      "hypothesis_id": "HYP-002",
+      "claim": "A poll timeout (max.poll.interval.ms) on worker\u20112 caused a rebalance storm, removing the worker from the consumer group and leading to a sudden drop in consumption rate and lag accumulation.",
+      "evidence_ids": [
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-LOG-001",
+        "EV-MET-001",
+        "EV-MET-004"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-001",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:7; logs/application.log:8; logs/application.log:6; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-001",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:7; logs/application.log:8; logs/application.log:6; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-001",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:7; logs/application.log:8; logs/application.log:6; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-001",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:7; logs/application.log:8; logs/application.log:6; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-001",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:7; logs/application.log:8; logs/application.log:6; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    },
+    {
+      "incident_id": "inc_03_consumer_lag",
+      "hypothesis_id": "HYP-003",
+      "claim": "A broker\u2011side partition balance advisory (EV-LOG-005) led to uneven partition assignment, causing one consumer to be overloaded and generating the observed lag.",
+      "evidence_ids": [
+        "EV-LOG-005",
+        "EV-MET-001",
+        "EV-MET-004"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:4; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:4; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:4; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:4; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "3 of 3 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:4; metrics/metrics.csv:row 8; metrics/metrics.csv:row 8",
+          "detail": "3 of 3 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,81 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_07_retry_storm",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "claim": "A recent configuration change raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0, removing retry throttling and enabling a retry storm.",
+        "evidence_ids": [
+          "EV-CODE-001",
+          "EV-CODE-002",
+          "EV-CODE-004",
+          "EV-CODE-005",
+          "EV-CODE-006",
+          "EV-CODE-007"
+        ],
+        "supporting_reasoning": "The git diff shows the old limits (2 retries, 0.5\u202fs backoff) being replaced by 10 retries and zero backoff. The same values appear as constants in service/app.py and as environment variables in docker\u2011compose.yml, meaning the running service uses a high retry ceiling with no delay.",
+        "falsification_criteria": [
+          "Runtime configuration shows MAX_RETRIES \u22642 or BACKOFF_BASE_SECONDS >0",
+          "Service code reads different values from environment variables"
+        ],
+        "verification_plan": [
+          "Inspect git_diff.patch for MAX_RETRIES and BACKOFF_BASE_SECONDS changes (EV-CODE-001,EV-CODE-002) and confirm new values are 10 and 0.0",
+          "Inspect service/app.py for definitions of MAX_RETRIES and BACKOFF_BASE_SECONDS (EV-CODE-004,EV-CODE-005) and confirm they match the diff",
+          "Inspect docker-compose.yml for environment variables MAX_RETRIES and BACKOFF_SECONDS (EV-CODE-006,EV-CODE-007) and confirm they propagate the same values"
+        ],
+        "causal_role": "root_cause"
+      },
+      {
+        "hypothesis_id": "HYP-002",
+        "claim": "The retry loop in service/app.py executes retries immediately without any delay or jitter, amplifying the request rate.",
+        "evidence_ids": [
+          "EV-CODE-003",
+          "EV-CODE-005",
+          "EV-LOG-004",
+          "EV-LOG-005",
+          "EV-LOG-006"
+        ],
+        "supporting_reasoning": "The loop iterates while attempts < MAX_RETRIES and contains no sleep or backoff call. BACKOFF_BASE_SECONDS is zero, and the warning logs for retries 1\u20113 share the same timestamp, indicating no pause between attempts.",
+        "falsification_criteria": [
+          "The loop contains a time.sleep or backoff invocation",
+          "BACKOFF_BASE_SECONDS is used to pause between attempts"
+        ],
+        "verification_plan": [
+          "Inspect service/app.py lines 22\u201126 (EV-CODE-003) for any sleep/backoff calls and confirm none exist",
+          "Verify BACKOFF_BASE_SECONDS constant is zero and not referenced in the loop (EV-CODE-005)",
+          "Check timestamps of WARN entries 1\u20113 in logs/application.log (EV-LOG-004\u2011EV-LOG-006) \u2013 identical timestamps confirm no delay"
+        ],
+        "causal_role": "contributing_factor"
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "claim": "The burst of immediate retries saturated the downstream payment gateway, causing high 429 and 503 error rates and a downstream collapse.",
+        "evidence_ids": [
+          "EV-LOG-001",
+          "EV-LOG-002",
+          "EV-MET-001",
+          "EV-MET-002",
+          "EV-MET-003",
+          "EV-MET-007"
+        ],
+        "supporting_reasoning": "Logs record a 10\u00d7 outbound request spike and a downstream gateway collapse after the retry burst. Metrics show outbound calls jumping to ~525\u202fcps and error rates (429,503) spiking concurrently, with a strong positive correlation (r\u22480.82).",
+        "falsification_criteria": [
+          "Outbound call rate does not increase during the error window",
+          "429/503 error rates remain at baseline levels"
+        ],
+        "verification_plan": [
+          "Examine metrics/metrics.csv for outbound calls per second peak (~525) and simultaneous 429/503 error spikes (EV-MET-001,EV-MET-002,EV-MET-003)",
+          "Cross\u2011reference timestamps of application.log entries (EV-LOG-001,EV-LOG-002) with metric spikes to confirm temporal alignment",
+          "Confirm the Pearson correlation value (EV-MET-007) indicates strong positive correlation between outbound calls and 429 errors"
+        ],
+        "causal_role": "symptom"
+      }
+    ]
+  }
+}

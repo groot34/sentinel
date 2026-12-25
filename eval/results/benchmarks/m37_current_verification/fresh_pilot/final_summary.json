@@ -1,0 +1,164 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "total_incidents": 2,
+  "baseline": {
+    "total": 2,
+    "correct": 2,
+    "incorrect": 0,
+    "review": 0,
+    "failures": 0,
+    "accuracy": 1.0,
+    "accuracy_pct": "2/2 = 100.0%",
+    "avg_latency_seconds": 10.281,
+    "total_tokens": 5539,
+    "total_llm_calls": 2,
+    "verification_score": 0,
+    "note": "Single-shot Groq model. Guesses root cause without executable verification."
+  },
+  "sentinel": {
+    "total": 2,
+    "correct": 2,
+    "incorrect": 0,
+    "review": 0,
+    "failures": 0,
+    "accuracy": 1.0,
+    "accuracy_pct": "2/2 = 100.0%",
+    "avg_latency_seconds": 139.891,
+    "total_tokens": 45000,
+    "total_llm_calls": 11,
+    "verified_root_causes": 2,
+    "verified_root_causes_pct": "2/2 = 100.0%",
+    "hypotheses_generated": 6,
+    "hypotheses_confirmed": 3,
+    "hypotheses_rejected": 0,
+    "hypotheses_inconclusive": 3,
+    "note": "Multi-agent pipeline with deterministic verification. Evidence-gated root causes."
+  },
+  "comparison": {
+    "accuracy_delta": 0.0,
+    "accuracy_delta_pct": "+0.0 percentage points",
+    "relative_improvement": 0.0,
+    "latency_delta_seconds": 129.61,
+    "token_delta": 39461,
+    "additional_llm_calls": 9,
+    "incidents_improved": 0,
+    "incidents_regressed": 0,
+    "incidents_equal": 2,
+    "verification_improvement": "Sentinel verification score: 100% vs Baseline: 0%"
+  },
+  "quality": {
+    "incidents": 2,
+    "labelled_incidents": 2,
+    "hypothesis_generation": {
+      "total": 6,
+      "avg_per_incident": 3.0,
+      "confirmed": 3,
+      "rejected": 0,
+      "inconclusive": 3,
+      "unverified": 0
+    },
+    "hypothesis_label_quality": {
+      "expected_coverage": 1.0,
+      "confirmed_precision": 1.0,
+      "label_agreement_rate": 1.0,
+      "distractor_confirmed_total": 0,
+      "unsupported_confirmed_total": 0
+    },
+    "plan_quality": {
+      "steps_total": 16,
+      "weak_hypotheses": 0,
+      "artifact_grounded_ratio": 0.9285,
+      "counts": {
+        "artifact_grounded": 15,
+        "operational": 0,
+        "generic": 0,
+        "unmapped_language": 1
+      }
+    },
+    "verification": {
+      "results_total": 6,
+      "checks_total": 9,
+      "checks_with_evidence": 0,
+      "legacy_checks": 0,
+      "legacy_decided_results": 0,
+      "avg_coverage": 0.0
+    },
+    "evidence_citations": {
+      "cited_total": 26,
+      "cited_valid": 26,
+      "invalid_citations_total": 0,
+      "avg_citation_precision": 1.0
+    },
+    "operational": {
+      "total_llm_calls": 11,
+      "total_prompt_tokens": 27223,
+      "total_completion_tokens": 17777,
+      "total_tokens": 45000,
+      "total_stage_failures": 0,
+      "avg_latency_seconds": 139.8905
+    }
+  },
+  "benchmark": {
+    "run_id": "20261224T155329Z-9493a1",
+    "eval_version": "m31-quality-v1",
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "model_config": {
+      "source": "env GROQ_MODEL or GroqLLMClient.DEFAULT_MODEL"
+    },
+    "prompt_version": "unversioned (git_sha is the proxy)",
+    "git_sha": "ab98d65e6e7b4bd44bd57d12dede2a9f69bd3ed0",
+    "dataset": "incidents/",
+    "dataset_incidents": 10,
+    "labels_dataset_version": "incident-labels-v1",
+    "generated_at": "2026-12-24T15:53:29.582710+00:00",
+    "mode": "live pipeline run"
+  },
+  "per_incident": [
+    {
+      "incident_id": "inc_01_n_plus_one_query",
+      "baseline": "CORRECT",
+      "sentinel": "CORRECT",
+      "sentinel_verified": true,
+      "sentinel_confirmed": 2,
+      "sentinel_status": "COMPLETED",
+      "root_cause": "A recent code change introduced a loop that queries the address table for each order item, causing an N+1 query explosion per bulk order request and inflating queries per request from ~1 to >250.",
+      "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
+    },
+    {
+      "incident_id": "inc_04_memory_leak",
+      "baseline": "CORRECT",
+      "sentinel": "CORRECT",
+      "sentinel_verified": true,
+      "sentinel_confirmed": 1,
+      "sentinel_status": "COMPLETED",
+      "root_cause": "The introduction of the global mutable dictionary AUDIT_TRACE_REGISTRY that stores raw file bytes per upload creates an unbounded memory allocation, causing the observed memory leak.",
+      "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
+    }
+  ],
+  "safety": {
+    "ground_truth_isolated": true,
+    "baseline_isolated": true,
+    "source_modifications": 0,
+    "patches_auto_applied": 0,
+    "approval_mode": "non-interactive (auto-reject)"
+  }
+}

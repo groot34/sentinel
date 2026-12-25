@@ -1,0 +1,52 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "agent": "logs_agent",
+  "summary": "The upload-service shows progressive memory pressure: a warning at 85% usage, followed by a critical memory pressure error, an OOM fatal kernel message, and container termination with exit code 137.",
+  "evidence": [
+    {
+      "evidence_id": "EV-LOG-001",
+      "source": "logs",
+      "reference": "logs/application.log:6",
+      "timestamp": "2026-08-28T14:09:00Z",
+      "type": "warning",
+      "excerpt": "2026-08-28T14:09:00Z WARN [upload-service] Memory usage at 85% of container limit (850MB / 1024MB)",
+      "interpretation": "Indicates memory consumption approaching container limit, a potential precursor to pressure."
+    },
+    {
+      "evidence_id": "EV-LOG-002",
+      "source": "logs",
+      "reference": "logs/application.log:7",
+      "timestamp": "2026-08-28T14:11:00Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:11:00Z ERROR [upload-service] System memory pressure critical: 990MB resident",
+      "interpretation": "Shows memory pressure reached critical level, near full allocation."
+    },
+    {
+      "evidence_id": "EV-LOG-003",
+      "source": "logs",
+      "reference": "logs/application.log:8",
+      "timestamp": "2026-08-28T14:11:32Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:11:32Z FATAL [kernel] Out of memory: Kill process 1842 (python) score 982 or sacrifice child",
+      "interpretation": "Kernel OOM killer invoked, selecting a process to terminate."
+    },
+    {
+      "evidence_id": "EV-LOG-004",
+      "source": "logs",
+      "reference": "logs/application.log:9",
+      "timestamp": "2026-08-28T14:11:33Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:11:33Z ERROR [docker] Container upload-service died with exit code 137 (OOMKilled)",
+      "interpretation": "Container terminated due to OOM, confirming memory exhaustion."
+    },
+    {
+      "evidence_id": "EV-LOG-005",
+      "source": "logs",
+      "reference": "logs/application.log:4",
+      "timestamp": "2026-08-28T14:05:40Z",
+      "type": "warning",
+      "excerpt": "2026-08-28T14:05:40Z WARN [upload-service] [s3-client] AWS STS temporary credentials renewal check scheduled - distractor",
+      "interpretation": "Unrelated warning, likely not related to memory issue."
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_06_connection_exhaustion",
+    "agent": "metrics_agent",
+    "summary": "During the 14:00\u201114:08 window active connections surged while idle connections vanished, accompanied by spikes in pool timeout errors and invalid request counts; metrics show a near\u2011perfect inverse correlation between active and idle connections and a strong positive correlation between active connections and invalid requests.",
+    "evidence": [
+      {
+        "evidence_id": "EV-MET-001",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 6",
+        "timestamp": "2026-08-28T14:05:30Z",
+        "metric": "active_connections",
+        "value": 10.0,
+        "type": "spike",
+        "interpretation": "active_connections rose to 10, far above the baseline mean of 1.67 (z\u224817.68)."
+      },
+      {
+        "evidence_id": "EV-MET-002",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 6",
+        "timestamp": "2026-08-28T14:05:30Z",
+        "metric": "idle_connections",
+        "value": 0.0,
+        "type": "drop",
+        "interpretation": "idle_connections dropped to 0, well below the baseline mean of 8.33 (z\u2248-17.68)."
+      },
+      {
+        "evidence_id": "EV-MET-003",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 8",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "pool_timeout_errors",
+        "value": 24.0,
+        "type": "spike",
+        "interpretation": "pool_timeout_errors spiked to 24, whereas the baseline is 0."
+      },
+      {
+        "evidence_id": "EV-MET-004",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:06:00Z",
+        "metric": "invalid_request_count",
+        "value": 10.0,
+        "type": "spike",
+        "interpretation": "invalid_request_count increased to 10, baseline is 0."
+      },
+      {
+        "evidence_id": "EV-MET-005",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "active_connections~idle_connections",
+        "value": -0.9999999999999999,
+        "type": "correlation",
+        "interpretation": "active_connections and idle_connections are almost perfectly inversely correlated (Pearson r\u2248-1) over the window."
+      },
+      {
+        "evidence_id": "EV-MET-006",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "active_connections~invalid_request_count",
+        "value": 0.984473894675649,
+        "type": "correlation",
+        "interpretation": "active_connections and invalid_request_count show a strong positive correlation (Pearson r\u22480.98) over the window."
+      }
+    ]
+  }
+}

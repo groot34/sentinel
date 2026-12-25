@@ -1,0 +1,208 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_09_dropped_index",
+    "evidence": [
+      {
+        "evidence_id": "EV-LOG-001",
+        "source": "logs",
+        "reference": "logs/application.log:6",
+        "timestamp": "2026-08-28T14:06:00Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:06:00Z ERROR [search-service] Database disk read I/O saturated at 100% (full table scans on 2,000,000 rows)",
+        "interpretation": "Shows that the database I/O subsystem was fully saturated, which can impact query response times."
+      },
+      {
+        "evidence_id": "EV-LOG-002",
+        "source": "logs",
+        "reference": "logs/application.log:7",
+        "timestamp": "2026-08-28T14:07:00Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:07:00Z ERROR [search-service] GET /api/v1/search?tenant_id=t_42&status=active latency spiked to 2400ms (p99=6800ms)",
+        "interpretation": "Records a significant latency increase for the search API, indicating degraded request handling."
+      },
+      {
+        "evidence_id": "EV-LOG-003",
+        "source": "logs",
+        "reference": "logs/application.log:4",
+        "timestamp": "2026-08-28T14:04:20Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:04:20Z WARN [search-service] [elasticsearch] ES cluster health YELLOW: unassigned replica shard on dev node - distractor",
+        "interpretation": "Reports a yellow Elasticsearch cluster health state with an unassigned replica, a potential source of reduced search capacity."
+      },
+      {
+        "evidence_id": "EV-LOG-004",
+        "source": "logs",
+        "reference": "logs/application.log:5",
+        "timestamp": "2026-08-28T14:05:00Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:00Z WARN [search-service] [db] Query execution plan changed: Seq Scan on items (cost=0.00..45210.00 rows=500000)",
+        "interpretation": "Indicates a change to a sequential scan execution plan, which may increase load on the database."
+      },
+      {
+        "evidence_id": "EV-MET-001",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "p95_search_latency_ms",
+        "value": 3500.0,
+        "type": "spike",
+        "interpretation": "Search latency 95th percentile spikes to 3500\u202fms, far above normal range."
+      },
+      {
+        "evidence_id": "EV-MET-002",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_disk_read_mb_sec",
+        "value": 310.0,
+        "type": "spike",
+        "interpretation": "Database disk read rate jumps to 310\u202fMB/s, a massive increase over baseline."
+      },
+      {
+        "evidence_id": "EV-MET-003",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_cpu_pct",
+        "value": 99.5,
+        "type": "spike",
+        "interpretation": "Database CPU utilization spikes to 99.5%, near full saturation."
+      },
+      {
+        "evidence_id": "EV-MET-004",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_cpu_pct",
+        "value": 99.5,
+        "type": "threshold",
+        "interpretation": "CPU usage exceeds the 90% alert threshold."
+      },
+      {
+        "evidence_id": "EV-MET-005",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_cpu_pct",
+        "value": 99.5,
+        "type": "period_change",
+        "interpretation": "Mean CPU pct rises from baseline 12.25% to 69.875% (\u0394\u202f57.625%)."
+      },
+      {
+        "evidence_id": "EV-MET-006",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_seq_scans_per_sec",
+        "value": 140.0,
+        "type": "spike",
+        "interpretation": "Sequential scans per second increase to 140, whereas baseline is zero."
+      },
+      {
+        "evidence_id": "EV-MET-007",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "db_seq_scans_per_sec~db_disk_read_mb_sec",
+        "value": 0.9983126747233649,
+        "type": "correlation",
+        "interpretation": "Very strong positive correlation (r\u22480.998) between sequential scans and disk read rate."
+      },
+      {
+        "evidence_id": "EV-MET-008",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "p95_search_latency_ms~db_seq_scans_per_sec",
+        "value": 0.9800489958491045,
+        "type": "correlation",
+        "interpretation": "High correlation (r\u22480.98) between search latency and sequential scans."
+      },
+      {
+        "evidence_id": "EV-MET-009",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "db_disk_read_mb_sec~db_cpu_pct",
+        "value": 0.9793060475690416,
+        "type": "correlation",
+        "interpretation": "Strong correlation (r\u22480.979) between disk read rate and CPU usage."
+      },
+      {
+        "evidence_id": "EV-MET-010",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "p95_search_latency_ms~db_disk_read_mb_sec",
+        "value": 0.9669665473809926,
+        "type": "correlation",
+        "interpretation": "High correlation (r\u22480.967) between search latency and disk read rate."
+      },
+      {
+        "evidence_id": "EV-MET-011",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "db_seq_scans_per_sec~db_cpu_pct",
+        "value": 0.9665774313520425,
+        "type": "correlation",
+        "interpretation": "Strong correlation (r\u22480.967) between sequential scans and CPU usage."
+      },
+      {
+        "evidence_id": "EV-CODE-001",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "removed_code",
+        "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);",
+        "interpretation": "The original index definition is removed, so the database will no longer create idx_tenant_status_name during migration."
+      },
+      {
+        "evidence_id": "EV-CODE-002",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "added_code",
+        "excerpt": "+-- Dropped previous index creation",
+        "interpretation": "A comment is added in place of the removed index, documenting that the index creation was intentionally omitted."
+      },
+      {
+        "evidence_id": "EV-CODE-003",
+        "source": "git_diff",
+        "reference": "git_diff.patch:hunk 1",
+        "type": "suspicious_pattern",
+        "excerpt": "-CREATE INDEX idx_tenant_status_name ON items(tenant_id, status, name);\n+-- Dropped previous index creation",
+        "interpretation": "The pattern shows a direct replacement of an index creation line with a comment, highlighting a deliberate change to the schema migration."
+      }
+    ],
+    "evidence_ids": [
+      "EV-CODE-001",
+      "EV-CODE-002",
+      "EV-CODE-003",
+      "EV-LOG-001",
+      "EV-LOG-002",
+      "EV-LOG-003",
+      "EV-LOG-004",
+      "EV-MET-001",
+      "EV-MET-002",
+      "EV-MET-003",
+      "EV-MET-004",
+      "EV-MET-005",
+      "EV-MET-006",
+      "EV-MET-007",
+      "EV-MET-008",
+      "EV-MET-009",
+      "EV-MET-010",
+      "EV-MET-011"
+    ],
+    "sources": {
+      "logs": true,
+      "metrics": true,
+      "code": true
+    }
+  }
+}

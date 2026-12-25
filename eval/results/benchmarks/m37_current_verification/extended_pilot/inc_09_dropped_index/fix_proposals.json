@@ -1,0 +1,66 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_09_dropped_index",
+    "proposals": [
+      {
+        "proposal_id": "FIX-001",
+        "hypothesis_id": "HYP-001",
+        "incident_id": "inc_09_dropped_index",
+        "status": "PROPOSED",
+        "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+        "summary": "Restore the missing idx_tenant_status_name index in the mock database initialization.",
+        "rationale": "The removed idx_tenant_status_name index caused queries to fall back to sequential scans, saturating I/O and increasing latency; reinstating the index in the MockDatabase ensures the search path uses the indexed branch, eliminating unnecessary table scans.",
+        "changes": [
+          {
+            "file": "service/app.py",
+            "start_line": null,
+            "end_line": null,
+            "description": "Add the missing idx_tenant_status_name index to the MockDatabase indexes set during initialization.",
+            "before": "        self.indexes = set()  # Missing index",
+            "after": "        self.indexes = {\"idx_tenant_status_name\"}  # Restored index"
+          }
+        ],
+        "patch": "PROPOSED PATCH\n--- a/service/app.py\n+++ b/service/app.py\n@@\n-        self.indexes = set()  # Missing index\n+        self.indexes = {\"idx_tenant_status_name\"}  # Restored index\n",
+        "expected_effect": "Search queries will match the indexed branch, table_scan_count will remain zero, disk read rates and search latency will return to baseline levels.",
+        "risks": [
+          "The fix only patches the mock implementation and does not recreate the index in the actual production database schema.",
+          "If other code relies on the previous empty index set, behavior may change unexpectedly."
+        ],
+        "validation_plan": [
+          "Run the SearchService.search method and verify that MockDatabase.table_scan_count does not increment for indexed queries.",
+          "Execute integration tests that simulate high query volume and confirm that sequential scan count stays at zero.",
+          "Monitor metrics for sequential scans per second, disk read rate, and search latency to ensure they drop to pre\u2011incident levels."
+        ],
+        "rollback_plan": "Revert the change in service/app.py to the original line `self.indexes = set()  # Missing index` and redeploy the service.",
+        "evidence_ids": [
+          "EV-CODE-001",
+          "EV-LOG-004",
+          "EV-MET-006",
+          "EV-MET-007",
+          "EV-MET-008"
+        ]
+      }
+    ],
+    "validation_errors": {},
+    "skipped_hypotheses": [
+      {
+        "hypothesis_id": "HYP-002",
+        "verdict": "INCONCLUSIVE"
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "verdict": "INCONCLUSIVE"
+      },
+      {
+        "hypothesis_id": "HYP-004",
+        "verdict": "INCONCLUSIVE"
+      }
+    ]
+  }
+}

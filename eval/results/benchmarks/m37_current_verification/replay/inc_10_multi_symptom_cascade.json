@@ -1,0 +1,551 @@
+{
+  "incident_id": "inc_10_multi_symptom_cascade",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "pipeline_status": "PARTIAL",
+  "hypotheses_total": 4,
+  "results": [
+    {
+      "incident_id": "inc_10_multi_symptom_cascade",
+      "hypothesis_id": "HYP-001",
+      "claim": "The service failure cascade was triggered by DB connection\u2011pool saturation caused by long\u2011running sequential scans on the ledger_entries table.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-005",
+        "EV-MET-001",
+        "EV-MET-004",
+        "EV-MET-003"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "CONFIRMED",
+      "verdict_changed": false,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:8; logs/application.log:9; logs/application.log:5; metrics/metrics.csv:row 8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 8",
+          "detail": "6 of 6 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "git_diff.patch reduces index coverage (DROP INDEX present in post-image or CREATE INDEX removed).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-005",
+            "EV-MET-001",
+            "EV-MET-004",
+            "EV-MET-003"
+          ],
+          "reference": "git_diff.patch",
+          "detail": "{\"added_drop_index_sql\": 1, \"removed_drop_index_sql\": 1, \"added_create_index_sql\": 0, \"removed_create_index_sql\": 0, \"net_sql_drops\": 0, \"index_coverage_change\": \"reduced\", \"index_presence_reduced\": true, \"index_ddl_present\": true}",
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "Mechanism-specific deterministic check(s) passed: git_diff.patch reduces index coverage (DROP INDEX present in post-image or CREATE INDEX removed). (references: git_diff.patch)",
+      "replay_confidence": 0.72
+    },
+    {
+      "incident_id": "inc_10_multi_symptom_cascade",
+      "hypothesis_id": "HYP-002",
+      "claim": "A recently removed index on ledger_entries caused full table scans, inflating query latency and exhausting the DB connection pool.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-005",
+        "EV-MET-001"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "CONFIRMED",
+      "verdict_changed": false,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; git_diff.patch:hunk 1; logs/application.log:5; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "git_diff.patch reduces index coverage (DROP INDEX present in post-image or CREATE INDEX removed).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-LOG-005",
+            "EV-MET-001"
+          ],
+          "reference": "git_diff.patch",
+          "detail": "{\"added_drop_index_sql\": 1, \"removed_drop_index_sql\": 1, \"added_create_index_sql\": 0, \"removed_create_index_sql\": 0, \"net_sql_drops\": 0, \"index_coverage_change\": \"reduced\", \"index_presence_reduced\": true, \"index_ddl_present\": true}",
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "Mechanism-specific deterministic check(s) passed: git_diff.patch reduces index coverage (DROP INDEX present in post-image or CREATE INDEX removed). (references: git_diff.patch)",
+      "replay_confidence": 0.72
+    },
+    {
+      "incident_id": "inc_10_multi_symptom_cascade",
+      "hypothesis_id": "HYP-003",
+      "claim": "The connection\u2011pool implementation leaks connections because the acquire method increments active connections without a corresponding release, leading to pool exhaustion.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-MET-004",
+        "EV-LOG-001",
+        "EV-LOG-002"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "REJECTED",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"get_balance\", \"lineno\": 27, \"acquire_lines\": [28]}]}}]"
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": "service/app.py:9-13; metrics/metrics.csv:row 6; logs/application.log:8; logs/application.log:9",
+          "detail": "4 of 4 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Every acquire() in inspected files has a corresponding release().",
+          "result": "FAIL",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-MET-004",
+            "EV-LOG-001",
+            "EV-LOG-002"
+          ],
+          "reference": null,
+          "detail": null,
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "Deterministic falsification check(s) failed: Every acquire() in inspected files has a corresponding release()..",
+      "replay_confidence": 0.72
+    },
+    {
+      "incident_id": "inc_10_multi_symptom_cascade",
+      "hypothesis_id": "HYP-004",
+      "claim": "Kubernetes readiness\u2011probe failures were a downstream symptom of the DB\u2011pool outage, causing pod termination and subsequent ingress 502 errors.",
+      "evidence_ids": [
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-005",
+        "EV-MET-008",
+        "EV-MET-003"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-005",
+            "EV-MET-008",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:11; logs/application.log:12; metrics/metrics.csv:row 8; metrics/metrics.csv; metrics/metrics.csv:row 8",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    }
+  ],
+  "errors": [],
+  "provenance_caveat": "inc_10 stage data is stitched across runs (most stages REUSED from an earlier investigation; fix_proposals ran fresh and hit a Groq 429). Its cached record has incomplete single-run provenance."
+}

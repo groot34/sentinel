@@ -26,6 +26,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from agents.hypothesis_engine import hypothesis_prompt_fingerprint
 from agents.orchestrator import IncidentOrchestrator
 from core.domain.explanation import select_root_cause
 from eval.evaluator import CorrectnessEvaluator
@@ -52,8 +53,14 @@ COMPARISON_CSV = REPO_ROOT / "eval" / "final_comparison.csv"
 SUMMARY_JSON = REPO_ROOT / "eval" / "final_summary.json"
 
 
-def _benchmark(labels: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    return build_benchmark(REPO_ROOT, INCIDENTS_DIR, labels=labels)
+def _benchmark(
+    labels: Optional[Dict[str, Any]] = None,
+    prompt_fingerprint: Optional[str] = None,
+) -> Dict[str, Any]:
+    return build_benchmark(
+        REPO_ROOT, INCIDENTS_DIR, labels=labels,
+        prompt_fingerprint=prompt_fingerprint,
+    )
 
 COMPARISON_FIELDNAMES = [
     "incident_id",
@@ -107,9 +114,12 @@ def load_baseline_csv() -> Dict[str, Dict[str, Any]]:
     return rows
 
 
-def load_sentinel_final(incident_id: str) -> Optional[Dict[str, Any]]:
+def load_sentinel_final(
+    incident_id: str,
+    results_dir: Optional[Path] = None,
+) -> Optional[Dict[str, Any]]:
     """Load a previously-saved Sentinel final result for this incident."""
-    path = SENTINEL_RESULTS_DIR / incident_id / "sentinel_final.json"
+    path = (results_dir or SENTINEL_RESULTS_DIR) / incident_id / "sentinel_final.json"
     if not path.exists():
         return None
     try:
@@ -124,8 +134,12 @@ def load_sentinel_final(incident_id: str) -> Optional[Dict[str, Any]]:
         return None
 
 
-def save_sentinel_final(incident_id: str, data: Dict[str, Any]) -> None:
-    out_dir = SENTINEL_RESULTS_DIR / incident_id
+def save_sentinel_final(
+    incident_id: str,
+    data: Dict[str, Any],
+    results_dir: Optional[Path] = None,
+) -> None:
+    out_dir = (results_dir or SENTINEL_RESULTS_DIR) / incident_id
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "sentinel_final.json").write_text(
         json.dumps(data, indent=2), encoding="utf-8"
@@ -183,8 +197,11 @@ def run_single_incident(
     force_rerun: bool = False,
     labels: Optional[Dict[str, Any]] = None,
     run_id: Optional[str] = None,
+    results_dir: Optional[Path] = None,
+    llm_client: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Run Sentinel on one incident and return a comparison record."""
+    results_dir = results_dir or SENTINEL_RESULTS_DIR
     incident_id = incident_dir.name
     ground_truth_path = incident_dir / "ground_truth.md"
 
@@ -202,7 +219,7 @@ def run_single_incident(
     # -- Reuse existing final result if available and valid ----------------
     labels = labels if labels is not None else load_labels()
     if not force_rerun:
-        existing = load_sentinel_final(incident_id)
+        existing = load_sentinel_final(incident_id, results_dir=results_dir)
         if existing is not None:
             # Cache is only valid for the provider/model that produced it.
             # Records predating Mission 33 carry no provider keys and are
@@ -210,7 +227,19 @@ def run_single_incident(
             # silently report another model's cached verdict.
             cached_provider = existing.get("_provider") or "groq"
             cached_model = existing.get("_model") or default_model()
-            if cached_provider != benchmark_provider() or cached_model != benchmark_model():
+            # Mission 37.6: records carrying a prompt fingerprint must match
+            # the current one; records without it (all historical caches)
+            # keep legacy provider/model-only semantics — absence is never
+            # treated as a match, it simply cannot be checked.
+            cached_fp = existing.get("_prompt_fingerprint")
+            fp = hypothesis_prompt_fingerprint()
+            if cached_fp is not None and cached_fp != fp:
+                print(
+                    f"  [cache-miss] {incident_id}: cached prompt fingerprint "
+                    f"{cached_fp} != current {fp} — re-running."
+                )
+                existing = None
+            elif cached_provider != benchmark_provider() or cached_model != benchmark_model():
                 print(
                     f"  [cache-miss] {incident_id}: cached result is "
                     f"{cached_provider}/{cached_model}, active is "
@@ -244,11 +273,12 @@ def run_single_incident(
     print(f"  [run  ] Sentinel pipeline on {incident_id}...")
     t_start = time.monotonic()
 
-    cache_dir = SENTINEL_RESULTS_DIR  # orchestrator appends incident_id internally
+    cache_dir = results_dir  # orchestrator appends incident_id internally
     orchestrator = IncidentOrchestrator(
         sleep_between_stages=sleep_secs,
         non_interactive=True,
         output_dir=cache_dir,
+        llm_client=llm_client,
     )
 
     orch_result: Optional[Dict[str, Any]] = None
@@ -364,8 +394,9 @@ def run_single_incident(
         "_run_id": run_id,
         "_provider": benchmark_provider(),
         "_model": benchmark_model(),
+        "_prompt_fingerprint": hypothesis_prompt_fingerprint(),
     }
-    save_sentinel_final(incident_id, record)
+    save_sentinel_final(incident_id, record, results_dir=results_dir)
     return record
 
 
@@ -373,19 +404,24 @@ def run_single_incident(
 # CSV / summary writers
 # ---------------------------------------------------------------------------
 
-def write_comparison_csv(records: List[Dict[str, Any]]) -> None:
-    COMPARISON_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with open(COMPARISON_CSV, "w", newline="", encoding="utf-8") as f:
+def write_comparison_csv(
+    records: List[Dict[str, Any]],
+    out_path: Optional[Path] = None,
+) -> None:
+    out_path = out_path or COMPARISON_CSV
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=COMPARISON_FIELDNAMES, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(records)
-    print(f"[saved] {COMPARISON_CSV}")
+    print(f"[saved] {out_path}")
 
 
 def write_final_summary(
     records: List[Dict[str, Any]],
     benchmark: Optional[Dict[str, Any]] = None,
-) -> None:
+    out_path: Optional[Path] = None,
+) -> Dict[str, Any]:
     total = len(records)
 
     # Baseline stats (from locked CSV)
@@ -457,8 +493,26 @@ def write_final_summary(
 
     qualities = [r.get("_quality") for r in records if r.get("_quality")]
 
+    # Mission 37.7: top-level provenance must describe the records actually
+    # evaluated — never a hardcoded model. Records without _provider/_model
+    # (e.g. NOT_FOUND placeholders that never executed) are excluded; when
+    # executed records disagree the aggregate is "mixed", and when no
+    # provenance exists at all it is "unavailable".
+    def _prov(field: str) -> str:
+        values = {
+            str(r.get(field))
+            for r in records
+            if r.get(field)
+        }
+        if not values:
+            return "unavailable"
+        if len(values) > 1:
+            return "mixed"
+        return values.pop()
+
     summary = {
-        "model": "openai/gpt-oss-120b",
+        "provider": _prov("_provider"),
+        "model": _prov("_model"),
         "total_incidents": total,
         "baseline": {
             "total": total,
@@ -517,9 +571,10 @@ def write_final_summary(
         },
     }
 
-    SUMMARY_JSON.parent.mkdir(parents=True, exist_ok=True)
-    SUMMARY_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"[saved] {SUMMARY_JSON}")
+    out_path = out_path or SUMMARY_JSON
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(f"[saved] {out_path}")
     return summary
 
 
@@ -541,7 +596,11 @@ def rescore_cached(
     benchmark["mode"] = "rescore (offline, no LLM calls)"
 
     if incident:
-        inc_dirs = [INCIDENTS_DIR / incident]
+        inc_dirs = [
+            INCIDENTS_DIR / name.strip()
+            for name in incident.split(",")
+            if name.strip()
+        ]
     else:
         inc_dirs = discover_incidents(start=start, end=end)
 
@@ -606,23 +665,69 @@ def main(
     incident: Optional[str] = None,
     force_rerun: bool = False,
     rescore: bool = False,
+    results_dir: Optional[Path] = None,
+    report_dir: Optional[Path] = None,
+    fail_fast_on_rate_limit: bool = False,
 ) -> None:
     if rescore:
         return rescore_cached(sleep=sleep, start=start, end=end, incident=incident)
 
+    results_dir = results_dir or SENTINEL_RESULTS_DIR
+    report_dir = report_dir or REPO_ROOT / "eval"
     labels = load_labels()
-    benchmark = _benchmark(labels)
+    benchmark = _benchmark(
+        labels, prompt_fingerprint=hypothesis_prompt_fingerprint()
+    )
     benchmark["mode"] = "live pipeline run"
     run_id = benchmark["run_id"]
 
     evaluator = CorrectnessEvaluator()
     baseline_rows = load_baseline_csv()
 
+    # Rate-limit policy. Defaults are unchanged: Groq client retries a
+    # rate-limited call up to 2 times (3 attempts total) with backoff, and
+    # the runner sleeps 60s after detecting a 429 before the next incident.
+    # --fail-fast-on-rate-limit removes both waits so a quota error stops
+    # promptly. The override client is constructed here (eval-only) rather
+    # than inside agents/core so the stage-cache pipeline fingerprint —
+    # which hashes agents/ and core/llm/ — is unaffected.
+    llm_client: Optional[Any] = None
+    rate_limit_wait_secs = 60.0
+    if fail_fast_on_rate_limit:
+        rate_limit_wait_secs = 0.0
+        if benchmark_provider() == "groq":
+            from core.llm.groq import GroqLLMClient
+
+            llm_client = GroqLLMClient(max_retries=0)
+            print(
+                "  [config] fail-fast rate-limit mode: "
+                "groq max_retries=0, post-429 wait=0s"
+            )
+            benchmark["rate_limit_fail_fast"] = True
+        else:
+            # HF provider is already single-attempt (no rate limits); the
+            # retry knob is Groq-only. The runner wait still applies below.
+            print(
+                "  [config] fail-fast rate-limit mode: provider "
+                f"{benchmark_provider()} has no client retries; "
+                "post-429 wait=0s"
+            )
+            benchmark["rate_limit_fail_fast"] = True
+    else:
+        print(
+            "  [config] rate-limit policy: groq max_retries=2, "
+            "post-429 wait=60s"
+        )
+
     if not baseline_rows:
         print("[WARN] No baseline CSV found at eval/results_baseline.csv - baseline comparison will be empty.")
 
     if incident:
-        inc_dirs = [INCIDENTS_DIR / incident]
+        inc_dirs = [
+            INCIDENTS_DIR / name.strip()
+            for name in incident.split(",")
+            if name.strip()
+        ]
     else:
         inc_dirs = discover_incidents(start=start, end=end)
 
@@ -677,6 +782,8 @@ def main(
                 force_rerun=force_rerun,
                 labels=labels,
                 run_id=run_id,
+                results_dir=results_dir,
+                llm_client=llm_client,
             )
             records.append(record)
 
@@ -691,9 +798,12 @@ def main(
                 for stage_name, stage in (orch.get("stages") or {}).items():
                     err = (stage or {}).get("error") or ""
                     if "rate_limit" in err.lower() or "429" in err:
-                        print(f"  [WARN] Rate limit hit on stage '{stage_name}' - sleeping 60s before continuing")
                         rate_limited = True
-                        time.sleep(60)
+                        if rate_limit_wait_secs > 0:
+                            print(f"  [WARN] Rate limit hit on stage '{stage_name}' - sleeping {rate_limit_wait_secs:.0f}s before continuing")
+                            time.sleep(rate_limit_wait_secs)
+                        else:
+                            print(f"  [WARN] Rate limit hit on stage '{stage_name}' - fail-fast: no wait")
                         break
 
         except KeyboardInterrupt:
@@ -731,8 +841,11 @@ def main(
         print("[ERROR] No results produced.")
         return
 
-    write_comparison_csv(records)
-    summary = write_final_summary(records, benchmark=benchmark)
+    write_comparison_csv(records, out_path=report_dir / "final_comparison.csv")
+    summary = write_final_summary(
+        records, benchmark=benchmark,
+        out_path=report_dir / "final_summary.json",
+    )
 
     # -- Print final report ------------------------------------------------
     total = summary["total_incidents"]
@@ -784,11 +897,25 @@ if __name__ == "__main__":
     parser.add_argument("--start", type=int, default=1)
     parser.add_argument("--end", type=int, default=10)
     parser.add_argument("--incident", type=str, default=None,
-                        help="Run a single incident by name")
+                        help="Run specific incident(s) by name; comma-separate "
+                             "multiple, e.g. --incident inc_01_x,inc_04_y")
     parser.add_argument("--force-rerun", action="store_true", default=False,
                         help="Ignore existing sentinel_final.json and re-run the pipeline")
     parser.add_argument("--rescore", action="store_true", default=False,
                         help="Recompute quality metrics from cached results only (no LLM calls)")
+    parser.add_argument("--results-dir", type=Path, default=None,
+                        help="Directory for per-incident results and stage caches "
+                             "(default: eval/results/sentinel). Use an isolated "
+                             "directory for benchmark runs.")
+    parser.add_argument("--report-dir", type=Path, default=None,
+                        help="Directory for final_comparison.csv and "
+                             "final_summary.json (default: eval/).")
+    parser.add_argument("--fail-fast-on-rate-limit", action="store_true",
+                        default=False,
+                        help="On a Groq 429/rate-limit: zero client retries "
+                             "and zero post-error wait, so quota exhaustion "
+                             "stops promptly instead of retrying/sleeping. "
+                             "Defaults unchanged without this flag.")
     args = parser.parse_args()
     main(
         sleep=args.sleep,
@@ -797,4 +924,7 @@ if __name__ == "__main__":
         incident=args.incident,
         force_rerun=args.force_rerun,
         rescore=args.rescore,
+        results_dir=args.results_dir,
+        report_dir=args.report_dir,
+        fail_fast_on_rate_limit=args.fail_fast_on_rate_limit,
     )

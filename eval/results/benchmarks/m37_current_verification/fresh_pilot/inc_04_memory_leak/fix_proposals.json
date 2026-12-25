@@ -1,0 +1,54 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_04_memory_leak",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Remove the global AUDIT_TRACE_REGISTRY and process uploads without retaining raw file bytes to stop unbounded memory growth.",
+      "rationale": "The memory leak is caused by the module\u2011level mutable dictionary that stores every uploaded file's bytes indefinitely. By eliminating the registry and reverting to transient processing of the upload (using a BytesIO stream), no long\u2011lived references remain, preventing unbounded memory allocation.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Delete the global AUDIT_TRACE_REGISTRY and replace its usage in process_upload with a transient BytesIO stream; make clear_registry a no\u2011op.",
+          "before": "class DocumentProcessor:\n    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n\n    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n        return len(file_bytes)\n\n    def clear_registry(self):\n        self.AUDIT_TRACE_REGISTRY.clear()",
+          "after": "class DocumentProcessor:\n    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n        stream = io.BytesIO(file_bytes)\n        return self._extract_text(stream)\n\n    def clear_registry(self):\n        pass"
+        }
+      ],
+      "patch": "PROPOSED PATCH\n--- a/service/app.py\n+++ b/service/app.py\n@@\n class DocumentProcessor:\n-    AUDIT_TRACE_REGISTRY: Dict[str, bytes] = {}\n-\n-    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n-        self.AUDIT_TRACE_REGISTRY[upload_id] = file_bytes\n-        return len(file_bytes)\n+    def process_upload(self, upload_id: str, file_bytes: bytes) -> int:\n+        stream = io.BytesIO(file_bytes)\n+        return self._extract_text(stream)\n \n     def clear_registry(self):\n-        self.AUDIT_TRACE_REGISTRY.clear()\n+        pass\n",
+      "expected_effect": "Memory usage remains stable under sustained upload load; RSS no longer climbs toward container limits and OOM events cease.",
+      "risks": [
+        "Loss of audit trace data that may be required for compliance or debugging",
+        "Potential side effects if other components rely on clear_registry clearing a shared state"
+      ],
+      "validation_plan": [
+        "Deploy the updated service to a staging environment",
+        "Run a synthetic workload that uploads a large number of files sequentially",
+        "Monitor RSS memory over time to confirm it stays within baseline levels",
+        "Verify that document processing still returns correct results (e.g., extracted text)",
+        "Check that audit\u2011related logs no longer reference AUDIT_TRACE_REGISTRY"
+      ],
+      "rollback_plan": "Revert service/app.py to the original version containing AUDIT_TRACE_REGISTRY and its usage, then redeploy the previous container image.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}

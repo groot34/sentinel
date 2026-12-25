@@ -1,0 +1,189 @@
+{
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "total_incidents": 3,
+  "baseline": {
+    "total": 3,
+    "correct": 3,
+    "incorrect": 0,
+    "review": 0,
+    "failures": 0,
+    "accuracy": 1.0,
+    "accuracy_pct": "3/3 = 100.0%",
+    "avg_latency_seconds": 15.365,
+    "total_tokens": 8269,
+    "total_llm_calls": 3,
+    "verification_score": 0,
+    "note": "Single-shot Groq model. Guesses root cause without executable verification."
+  },
+  "sentinel": {
+    "total": 3,
+    "correct": 3,
+    "incorrect": 0,
+    "review": 0,
+    "failures": 0,
+    "accuracy": 1.0,
+    "accuracy_pct": "3/3 = 100.0%",
+    "avg_latency_seconds": 9.167,
+    "total_tokens": 4137,
+    "total_llm_calls": 1,
+    "verified_root_causes": 3,
+    "verified_root_causes_pct": "3/3 = 100.0%",
+    "hypotheses_generated": 10,
+    "hypotheses_confirmed": 4,
+    "hypotheses_rejected": 0,
+    "hypotheses_inconclusive": 6,
+    "note": "Multi-agent pipeline with deterministic verification. Evidence-gated root causes."
+  },
+  "comparison": {
+    "accuracy_delta": 0.0,
+    "accuracy_delta_pct": "+0.0 percentage points",
+    "relative_improvement": 0.0,
+    "latency_delta_seconds": -6.198,
+    "token_delta": -4132,
+    "additional_llm_calls": -2,
+    "incidents_improved": 0,
+    "incidents_regressed": 0,
+    "incidents_equal": 3,
+    "verification_improvement": "Sentinel verification score: 100% vs Baseline: 0%"
+  },
+  "quality": {
+    "incidents": 3,
+    "labelled_incidents": 3,
+    "hypothesis_generation": {
+      "total": 10,
+      "avg_per_incident": 3.3333,
+      "confirmed": 4,
+      "rejected": 0,
+      "inconclusive": 6,
+      "unverified": 0
+    },
+    "hypothesis_label_quality": {
+      "expected_coverage": 1.0,
+      "confirmed_precision": 1.0,
+      "label_agreement_rate": 1.0,
+      "distractor_confirmed_total": 0,
+      "unsupported_confirmed_total": 0
+    },
+    "plan_quality": {
+      "steps_total": 26,
+      "weak_hypotheses": 0,
+      "artifact_grounded_ratio": 0.9296,
+      "counts": {
+        "artifact_grounded": 24,
+        "operational": 0,
+        "generic": 0,
+        "unmapped_language": 2
+      }
+    },
+    "verification": {
+      "results_total": 10,
+      "checks_total": 18,
+      "checks_with_evidence": 0,
+      "legacy_checks": 0,
+      "legacy_decided_results": 0,
+      "avg_coverage": 0.0
+    },
+    "evidence_citations": {
+      "cited_total": 42,
+      "cited_valid": 42,
+      "invalid_citations_total": 0,
+      "avg_citation_precision": 1.0
+    },
+    "operational": {
+      "total_llm_calls": 1,
+      "total_prompt_tokens": 3188,
+      "total_completion_tokens": 949,
+      "total_tokens": 4137,
+      "total_stage_failures": 0,
+      "avg_latency_seconds": 9.1667
+    }
+  },
+  "benchmark": {
+    "run_id": "20261225T024411Z-dfcf1f",
+    "eval_version": "m31-quality-v1",
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "model_config": {
+      "source": "env GROQ_MODEL or GroqLLMClient.DEFAULT_MODEL"
+    },
+    "prompt_version": "unversioned (git_sha is the proxy)",
+    "prompt_fingerprint": "4b78964ce94e5f5e",
+    "prompt_fingerprint_source": "agents/hypothesis_engine.py rules+system prompt",
+    "git_sha": "ab98d65e6e7b4bd44bd57d12dede2a9f69bd3ed0",
+    "git_dirty": true,
+    "git_diff_sha256": "0f59ee79aa078b3d",
+    "dataset": "incidents/",
+    "dataset_incidents": 10,
+    "labels_dataset_version": "incident-labels-v1",
+    "generated_at": "2026-12-25T02:44:12.134132+00:00",
+    "mode": "live pipeline run",
+    "rate_limit_fail_fast": true
+  },
+  "per_incident": [
+    {
+      "incident_id": "inc_06_connection_exhaustion",
+      "baseline": "CORRECT",
+      "sentinel": "CORRECT",
+      "sentinel_verified": true,
+      "sentinel_confirmed": 1,
+      "sentinel_status": "COMPLETED",
+      "root_cause": "The early ValueError raised during date\u2011filter validation prevents the acquired DB connection from being released, creating a connection leak that exhausts the pool.",
+      "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
+    },
+    {
+      "incident_id": "inc_07_retry_storm",
+      "baseline": "CORRECT",
+      "sentinel": "CORRECT",
+      "sentinel_verified": true,
+      "sentinel_confirmed": 2,
+      "sentinel_status": "COMPLETED",
+      "root_cause": "A recent configuration change raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0, removing retry throttling and enabling a retry storm.",
+      "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
+    },
+    {
+      "incident_id": "inc_09_dropped_index",
+      "baseline": "CORRECT",
+      "sentinel": "CORRECT",
+      "sentinel_verified": true,
+      "sentinel_confirmed": 1,
+      "sentinel_status": "COMPLETED",
+      "root_cause": "Removal of idx_tenant_status_name caused queries to fall back to sequential scans, leading to database I/O saturation and search latency spikes.",
+      "verdict_explanation": "Identified all core causal mechanisms (1/1 criteria groups matched).",
+      "error": "",
+      "quality": {
+        "expected_coverage": 1.0,
+        "confirmed_precision": 1.0,
+        "label_agreement_rate": 1.0,
+        "distractor_confirmed": 0,
+        "citation_precision": 1.0,
+        "invalid_citations": 0
+      }
+    }
+  ],
+  "safety": {
+    "ground_truth_isolated": true,
+    "baseline_isolated": true,
+    "source_modifications": 0,
+    "patches_auto_applied": 0,
+    "approval_mode": "non-interactive (auto-reject)"
+  }
+}

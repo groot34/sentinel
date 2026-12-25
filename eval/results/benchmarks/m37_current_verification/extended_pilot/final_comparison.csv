@@ -1,0 +1,4 @@
+incident_id,baseline_verdict,sentinel_verdict,baseline_correct,sentinel_correct,sentinel_verified,sentinel_confirmed_hypotheses,sentinel_fix_proposals,baseline_latency_seconds,sentinel_latency_seconds,baseline_tokens,sentinel_tokens,baseline_llm_calls,sentinel_llm_calls,sentinel_status,sentinel_hypotheses_total,sentinel_hypotheses_rejected,sentinel_hypotheses_inconclusive,notes
+inc_06_connection_exhaustion,CORRECT,CORRECT,True,True,True,1,1,16.328,8.078,2434,0,1,0,COMPLETED,3,0,2,
+inc_07_retry_storm,CORRECT,CORRECT,True,True,True,2,2,15.063,8.032,3245,0,1,0,COMPLETED,3,0,1,
+inc_09_dropped_index,CORRECT,CORRECT,True,True,True,1,1,14.703,11.39,2590,4137,1,1,COMPLETED,4,0,3,

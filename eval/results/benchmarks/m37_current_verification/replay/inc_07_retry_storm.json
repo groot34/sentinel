@@ -1,0 +1,555 @@
+{
+  "incident_id": "inc_07_retry_storm",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "pipeline_status": "COMPLETED",
+  "hypotheses_total": 3,
+  "results": [
+    {
+      "incident_id": "inc_07_retry_storm",
+      "hypothesis_id": "HYP-001",
+      "claim": "The recent code change that raised MAX_RETRIES to 10 and set BACKOFF_BASE_SECONDS to 0.0 caused immediate, rapid retries, producing the outbound request surge and downstream overload.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-002",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-CODE-005",
+        "EV-CODE-006",
+        "EV-LOG-004",
+        "EV-LOG-005",
+        "EV-LOG-006",
+        "EV-LOG-002",
+        "EV-MET-001"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "CONFIRMED",
+      "verdict_changed": false,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-007",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; service/app.py:22-26; service/app.py:14; logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 6",
+          "detail": "9 of 11 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-002",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-CODE-005",
+            "EV-CODE-006",
+            "EV-LOG-004",
+            "EV-LOG-005",
+            "EV-LOG-006",
+            "EV-LOG-002",
+            "EV-MET-001"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']",
+          "check_type": "config_validation",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "Mechanism-specific deterministic check(s) passed: Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST). (references: service\\app.py:22)",
+      "replay_confidence": 0.72
+    },
+    {
+      "incident_id": "inc_07_retry_storm",
+      "hypothesis_id": "HYP-002",
+      "claim": "The downstream payment gateway\u2019s rate\u2011limiting (HTTP\u202f429) and service\u2011unavailable responses (HTTP\u202f503) triggered the client\u2019s retry loop, and the gateway\u2019s capacity limits amplified the stampede independently of client configuration.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-003",
+        "EV-LOG-002",
+        "EV-MET-002",
+        "EV-MET-003",
+        "EV-MET-007"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-007",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": "logs/application.log:10; logs/application.log:5; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv",
+          "detail": "6 of 6 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-003",
+            "EV-LOG-002",
+            "EV-MET-002",
+            "EV-MET-003",
+            "EV-MET-007"
+          ],
+          "reference": null,
+          "detail": null,
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    },
+    {
+      "incident_id": "inc_07_retry_storm",
+      "hypothesis_id": "HYP-003",
+      "claim": "The surge was caused by synchronized, jitter\u2011free retries due to the zero back\u2011off setting, not by increased inbound traffic, as evidenced by the drop in ingress rate concurrent with the outbound spike.",
+      "evidence_ids": [
+        "EV-MET-004",
+        "EV-MET-001",
+        "EV-MET-007",
+        "EV-CODE-002",
+        "EV-CODE-006"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "CONFIRMED",
+      "verdict_changed": false,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv; git_diff.patch:hunk 1",
+          "detail": "4 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": null,
+          "detail": null
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv; git_diff.patch:hunk 1",
+          "detail": "4 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv; git_diff.patch:hunk 1",
+          "detail": "4 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv; git_diff.patch:hunk 1",
+          "detail": "4 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-007",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv; git_diff.patch:hunk 1",
+          "detail": "4 of 5 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "service\\app.py:22",
+          "detail": "zero backoff: [{'lineno': 16, 'line': 'BACKOFF_BASE_SECONDS = 0.0'}] | retry loops: ['service\\\\app.py:22']",
+          "check_type": "config_validation",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv:row 6; metrics/metrics.csv; git_diff.patch:hunk 1",
+          "detail": "4 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-MET-004",
+            "EV-MET-001",
+            "EV-MET-007",
+            "EV-CODE-002",
+            "EV-CODE-006"
+          ],
+          "reference": null,
+          "detail": null,
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "Mechanism-specific deterministic check(s) passed: Aggressive retry configuration detected (high MAX_RETRIES or zero backoff or retry loop AST). (references: service\\app.py:22)",
+      "replay_confidence": 0.65
+    }
+  ],
+  "errors": []
+}

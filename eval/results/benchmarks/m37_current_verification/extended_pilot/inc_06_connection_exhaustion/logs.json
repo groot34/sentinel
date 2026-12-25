@@ -1,0 +1,51 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_06_connection_exhaustion",
+    "agent": "logs_agent",
+    "summary": "Multiple user\u2011provided date filters generated warnings, followed shortly by pool exhaustion errors. At 14:06 the connection pool reached its maximum (10/10) and a subsequent request failed with a timeout error indicating the QueuePool limit was hit. No retry logs are present, suggesting the service could not recover the failed request automatically.",
+    "evidence": [
+      {
+        "evidence_id": "EV-LOG-001",
+        "source": "logs",
+        "reference": "logs/application.log:5",
+        "timestamp": "2026-08-28T14:05:00Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:00Z WARN [reporting-service] Invalid date filter provided by user 109: '2026-99-99' -> raising ValueError",
+        "interpretation": "User input caused a ValueError; indicates malformed request handling before the pool issue."
+      },
+      {
+        "evidence_id": "EV-LOG-002",
+        "source": "logs",
+        "reference": "logs/application.log:6",
+        "timestamp": "2026-08-28T14:05:01Z",
+        "type": "warning",
+        "excerpt": "2026-08-28T14:05:01Z WARN [reporting-service] Invalid date filter provided by user 110: 'INVALID_DATE' -> raising ValueError",
+        "interpretation": "Another malformed date filter, showing a pattern of input validation warnings."
+      },
+      {
+        "evidence_id": "EV-LOG-003",
+        "source": "logs",
+        "reference": "logs/application.log:7",
+        "timestamp": "2026-08-28T14:06:00Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:06:00Z ERROR [reporting-service] Active pool connections: 10/10. Available: 0.",
+        "interpretation": "Connection pool reached full capacity; no idle connections available at this moment."
+      },
+      {
+        "evidence_id": "EV-LOG-004",
+        "source": "logs",
+        "reference": "logs/application.log:8",
+        "timestamp": "2026-08-28T14:06:30Z",
+        "type": "error",
+        "excerpt": "2026-08-28T14:06:30Z ERROR [reporting-service] GET /api/v1/reports 500 INTERNAL_SERVER_ERROR - TimeoutError: QueuePool limit of size 10 overflow 0 reached, connection timed out, timeout 30.00",
+        "interpretation": "A request failed due to the pool limit being hit, resulting in a timeout and 500 response."
+      }
+    ]
+  }
+}

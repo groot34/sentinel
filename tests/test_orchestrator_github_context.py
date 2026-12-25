@@ -54,6 +54,7 @@ from agents.orchestrator import (
     GitHubContextSource,
     IncidentOrchestrator,
     _next_code_evidence_index,
+    _save_cache,
     _validate_evidence_fusion,
 )
 from core.domain.models import IncidentStatus
@@ -418,7 +419,7 @@ def test_cached_code_stage_output_does_not_contain_github_evidence(tmp_path: Pat
     cache_file = cache_root / bundle.name / "code.json"
     assert cache_file.is_file()
     cached = json.loads(cache_file.read_text(encoding="utf-8"))
-    assert all("github" not in ev for ev in cached["evidence"])
+    assert all("github" not in ev for ev in cached["output"]["evidence"])
 
 
 # ============================================================================
@@ -476,9 +477,7 @@ def test_reused_code_stage_result_receives_enrichment(tmp_path: Path):
     cache_root = tmp_path / "stage-cache"
     cache_dir = cache_root / bundle.name
     cache_dir.mkdir(parents=True, exist_ok=True)
-    (cache_dir / "code.json").write_text(
-        json.dumps(_mk_code(bundle.name)), encoding="utf-8"
-    )
+    _save_cache(cache_dir / "code.json", _mk_code(bundle.name))
 
     client = _client(_handler({"service/app.py": PATTERN_SOURCE}))
     orch = IncidentOrchestrator(

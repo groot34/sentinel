@@ -1,0 +1,76 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_06_connection_exhaustion",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "claim": "The early ValueError raised during date\u2011filter validation prevents the acquired DB connection from being released, creating a connection leak that exhausts the pool.",
+        "evidence_ids": [
+          "EV-CODE-001",
+          "EV-CODE-002",
+          "EV-CODE-003",
+          "EV-LOG-001",
+          "EV-LOG-002"
+        ],
+        "supporting_reasoning": "Code evidence shows the function acquires a connection, then validates the date and raises ValueError before any explicit release. The pool acquire method increments the active counter without a guaranteed release, so each failed validation leaves the connection counted as active. Log warnings confirm such validation failures occur.",
+        "falsification_criteria": [
+          "Static analysis of service/app.py reveals a finally block or explicit conn.release() before raising ValueError",
+          "The acquire method is wrapped in a context manager that guarantees release regardless of exception"
+        ],
+        "verification_plan": [
+          "Inspect service/app.py lines 24\u201130 (EV-CODE-002) to confirm no conn.release() after the raise statement",
+          "Inspect service/app.py lines 8\u201112 (EV-CODE-003) to verify acquire increments active without a guaranteed release path",
+          "Search the repository for any finally/finalizer that calls conn.release() on exception paths"
+        ],
+        "causal_role": "root_cause"
+      },
+      {
+        "hypothesis_id": "HYP-002",
+        "claim": "A surge of malformed date\u2011filter requests increased the frequency of the early\u2011exit path, amplifying the connection leak and driving the pool to exhaustion.",
+        "evidence_ids": [
+          "EV-LOG-001",
+          "EV-LOG-002",
+          "EV-MET-004",
+          "EV-MET-006"
+        ],
+        "supporting_reasoning": "Two consecutive warning logs record invalid date filters. Metrics show a spike in invalid_request_count and a strong positive correlation (r\u22480.98) with active_connections, indicating that more bad requests coincide with more active connections.",
+        "falsification_criteria": [
+          "Recomputed correlation between invalid_request_count and active_connections over the window is weak (r < 0.5)",
+          "The spike in invalid_request_count occurs after the pool has already reached max active connections"
+        ],
+        "verification_plan": [
+          "Count warning entries EV-LOG-001 and EV-LOG-002 in the time window and compare to the invalid_request_count spike in EV-MET-004",
+          "Re\u2011calculate Pearson correlation between columns invalid_request_count and active_connections in metrics/metrics.csv and verify it is not strongly positive"
+        ],
+        "causal_role": "contributing_factor"
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "claim": "The exhausted connection pool manifested as timeout errors and 500 responses observed in the service logs.",
+        "evidence_ids": [
+          "EV-LOG-003",
+          "EV-LOG-004",
+          "EV-MET-001",
+          "EV-MET-002",
+          "EV-MET-003"
+        ],
+        "supporting_reasoning": "Error logs record pool limit reached (active 10/10) and subsequent request timeouts. Metrics show active_connections peaked at the pool size (10) while idle_connections dropped to 0, and pool_timeout_errors spiked concurrently.",
+        "falsification_criteria": [
+          "Timeout errors occur while active_connections are well below the pool size",
+          "Error logs do not reference pool limits"
+        ],
+        "verification_plan": [
+          "Match timestamps of EV-LOG-003/EV-LOG-004 with rows in metrics/metrics.csv where active_connections = 10 and idle_connections = 0 (EV-MET-001, EV-MET-002)",
+          "Confirm that pool_timeout_errors spike in EV-MET-003 aligns with the same timestamps"
+        ],
+        "causal_role": "symptom"
+      }
+    ]
+  }
+}

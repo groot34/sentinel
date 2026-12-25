@@ -1,0 +1,147 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "agent": "metrics_agent",
+  "summary": "During 14:00\u201114:15\u202fUTC the system shows extreme spikes in latency, DB queries per request, CPU usage and error rate, accompanied by a drop in request throughput. CPU usage exceeds the 90\u202f% threshold and both CPU and error rate increase sharply compared to baseline. Strong positive correlations are observed between active DB connections, DB queries per request and CPU usage, and between latency and error rate, while request rate is negatively correlated with error rate.",
+  "evidence": [
+    {
+      "evidence_id": "EV-MET-001",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 9",
+      "timestamp": "2026-08-28T14:12:00Z",
+      "metric": "latency_p95_ms",
+      "value": 10000.0,
+      "type": "spike",
+      "interpretation": "95th\u2011percentile latency jumps to 10\u202fs, far above the normal ~13\u202fms baseline."
+    },
+    {
+      "evidence_id": "EV-MET-002",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 8",
+      "timestamp": "2026-08-28T14:11:00Z",
+      "metric": "db_cpu_percent",
+      "value": 99.1,
+      "type": "spike",
+      "interpretation": "Database CPU usage spikes to ~99\u202f%, indicating near\u2011full saturation."
+    },
+    {
+      "evidence_id": "EV-MET-003",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "error_rate_pct",
+      "value": 78.1,
+      "type": "spike",
+      "interpretation": "Error rate rises to 78\u202f%, a dramatic increase from the zero baseline."
+    },
+    {
+      "evidence_id": "EV-MET-004",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 7",
+      "timestamp": "2026-08-28T14:10:00Z",
+      "metric": "db_queries_per_req",
+      "value": 250.0,
+      "type": "spike",
+      "interpretation": "Queries per request surge to 250, far above the normal ~1.07."
+    },
+    {
+      "evidence_id": "EV-MET-005",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 7",
+      "timestamp": "2026-08-28T14:10:00Z",
+      "metric": "active_db_connections",
+      "value": 20.0,
+      "type": "spike",
+      "interpretation": "Active DB connections rise to 20, well above the typical ~2.3."
+    },
+    {
+      "evidence_id": "EV-MET-006",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 5",
+      "timestamp": "2026-08-28T14:07:00Z",
+      "metric": "req_per_sec",
+      "value": 52.1,
+      "type": "spike",
+      "interpretation": "Request rate briefly spikes to 52.1\u202frps, modestly above the baseline 46.4\u202frps."
+    },
+    {
+      "evidence_id": "EV-MET-007",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "req_per_sec",
+      "value": 35.0,
+      "type": "drop",
+      "interpretation": "Request rate drops to 35\u202frps, a significant decline from the baseline."
+    },
+    {
+      "evidence_id": "EV-MET-008",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "db_cpu_percent",
+      "value": 99.0,
+      "type": "threshold",
+      "interpretation": "CPU usage exceeds the 90\u202f% alert threshold."
+    },
+    {
+      "evidence_id": "EV-MET-009",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 8",
+      "timestamp": "2026-08-28T14:11:00Z",
+      "metric": "db_cpu_percent",
+      "value": 99.1,
+      "type": "period_change",
+      "interpretation": "CPU mean jumps from ~8.6\u202f% to ~84.4\u202f% in this window."
+    },
+    {
+      "evidence_id": "EV-MET-010",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv:row 10",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "metric": "error_rate_pct",
+      "value": 78.1,
+      "type": "period_change",
+      "interpretation": "Error rate mean rises from 0\u202f% to ~34\u202f% compared to baseline."
+    },
+    {
+      "evidence_id": "EV-MET-011",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv",
+      "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+      "metric": "active_db_connections~db_cpu_percent",
+      "value": 0.996675266278448,
+      "type": "correlation",
+      "interpretation": "Active DB connections and CPU usage are almost perfectly positively correlated."
+    },
+    {
+      "evidence_id": "EV-MET-012",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv",
+      "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+      "metric": "db_queries_per_req~db_cpu_percent",
+      "value": 0.9733594034700669,
+      "type": "correlation",
+      "interpretation": "Higher query counts per request align closely with higher CPU usage."
+    },
+    {
+      "evidence_id": "EV-MET-013",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv",
+      "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+      "metric": "latency_p95_ms~error_rate_pct",
+      "value": 0.9555315012990383,
+      "type": "correlation",
+      "interpretation": "Latency and error rate move together strongly."
+    },
+    {
+      "evidence_id": "EV-MET-014",
+      "source": "metrics",
+      "reference": "metrics/metrics.csv",
+      "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:15:00Z",
+      "metric": "error_rate_pct~req_per_sec",
+      "value": -0.9061195516635708,
+      "type": "correlation",
+      "interpretation": "Error rate rises as request rate falls, showing a strong negative relationship."
+    }
+  ]
+}

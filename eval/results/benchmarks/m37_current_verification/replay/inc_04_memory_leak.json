@@ -1,0 +1,411 @@
+{
+  "incident_id": "inc_04_memory_leak",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "pipeline_status": "COMPLETED",
+  "hypotheses_total": 3,
+  "results": [
+    {
+      "incident_id": "inc_04_memory_leak",
+      "hypothesis_id": "HYP-001",
+      "claim": "The newly introduced global AUDIT_TRACE_REGISTRY dict that stores raw bytes of each uploaded file causes unbounded memory growth, leading to the OOM kill.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-MET-001",
+        "EV-MET-005",
+        "EV-MET-003"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "CONFIRMED",
+      "verdict_changed": false,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]"
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]"
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]"
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]"
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]"
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly.",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "service\\app.py:5",
+          "detail": "[{\"name\": \"AUDIT_TRACE_REGISTRY\", \"class\": \"DocumentProcessor\", \"lineno\": 5, \"file\": \"service\\\\app.py\"}]",
+          "check_type": "code_invariant",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-CODE-004",
+            "EV-MET-001",
+            "EV-MET-005",
+            "EV-MET-003"
+          ],
+          "reference": "git_diff.patch:hunk 1; git_diff.patch:hunk 1; service/app.py:5; metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "Mechanism-specific deterministic check(s) passed: Source contains class-level or module-level mutable collection (dict/list) that may grow unboundedly. (references: service\\app.py:5)",
+      "replay_confidence": 0.72
+    },
+    {
+      "incident_id": "inc_04_memory_leak",
+      "hypothesis_id": "HYP-002",
+      "claim": "A sudden increase in concurrent upload requests saturated the container\u2019s memory limit, causing the OOM kill independent of code changes.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-003"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-003"
+          ],
+          "reference": "logs/application.log:6; logs/application.log:7; logs/application.log:8; logs/application.log:9; metrics/metrics.csv:row 7; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    },
+    {
+      "incident_id": "inc_04_memory_leak",
+      "hypothesis_id": "HYP-003",
+      "claim": "The GC pause time explosion indicates a pathological garbage\u2011collection behavior that prevented memory reclamation, contributing to the OOM condition.",
+      "evidence_ids": [
+        "EV-MET-002",
+        "EV-MET-005",
+        "EV-MET-001"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": null,
+          "detail": null
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "3 of 3 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "3 of 3 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": "metrics/metrics.csv:row 7; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "3 of 3 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "No candidate metric spikes could be ordered.",
+          "result": "INCONCLUSIVE",
+          "evidence": [
+            "EV-MET-002",
+            "EV-MET-005",
+            "EV-MET-001"
+          ],
+          "reference": null,
+          "detail": null,
+          "check_type": "code_invariant",
+          "discriminating": true
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    }
+  ],
+  "errors": []
+}
+

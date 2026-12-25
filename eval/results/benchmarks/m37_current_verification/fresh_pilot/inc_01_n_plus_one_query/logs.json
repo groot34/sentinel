@@ -1,0 +1,70 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "agent": "logs_agent",
+  "summary": "Observed rising latency for bulk order API calls, repeated DB pool latency warnings, pool exhaustion, high DB query queue depth, and multiple HTTP timeouts. A network retransmission warning is present but appears unrelated to the primary symptoms.",
+  "evidence": [
+    {
+      "evidence_id": "EV-LOG-001",
+      "source": "logs",
+      "reference": "logs/application.log:8",
+      "timestamp": "2026-08-28T14:10:05Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:10:05Z ERROR [order-service] [http-worker-4] GET /api/v1/orders/bulk?page=3 504 GATEWAY_TIMEOUT - 10002ms (queries executed: 184 before timeout)",
+      "interpretation": "Shows a bulk order request timing out after >10s, indicating severe latency or downstream failure."
+    },
+    {
+      "evidence_id": "EV-LOG-002",
+      "source": "logs",
+      "reference": "logs/application.log:9",
+      "timestamp": "2026-08-28T14:10:30Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:10:30Z ERROR [order-service] [db-pool] Pool exhausted: 20/20 active connections held by bulk order serializer",
+      "interpretation": "DB connection pool reached its maximum, preventing new queries from acquiring a connection."
+    },
+    {
+      "evidence_id": "EV-LOG-003",
+      "source": "logs",
+      "reference": "logs/application.log:12",
+      "timestamp": "2026-08-28T14:15:00Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:15:00Z ERROR [order-service] [http-worker-1] Healthcheck degraded: DB query queue depth = 142",
+      "interpretation": "Healthcheck reports a large backlog of pending DB queries, suggesting sustained contention."
+    },
+    {
+      "evidence_id": "EV-LOG-004",
+      "source": "logs",
+      "reference": "logs/application.log:7",
+      "timestamp": "2026-08-28T14:09:12Z",
+      "type": "warning",
+      "excerpt": "2026-08-28T14:09:12Z WARN [order-service] [db-pool] Query pool latency exceeding threshold: 450ms avg wait",
+      "interpretation": "Average wait time for DB connections exceeds the configured threshold, indicating growing pressure on the pool."
+    },
+    {
+      "evidence_id": "EV-LOG-005",
+      "source": "logs",
+      "reference": "logs/application.log:6",
+      "timestamp": "2026-08-28T14:08:45Z",
+      "type": "warning",
+      "excerpt": "2026-08-28T14:08:45Z WARN [order-service] [http-worker-1] GET /api/v1/orders/bulk?page=2 200 OK - 890ms (queries: 250)",
+      "interpretation": "Bulk order request completed successfully but took 890ms, higher than typical single\u2011query latency."
+    },
+    {
+      "evidence_id": "EV-LOG-006",
+      "source": "logs",
+      "reference": "logs/application.log:11",
+      "timestamp": "2026-08-28T14:12:15Z",
+      "type": "error",
+      "excerpt": "2026-08-28T14:12:15Z ERROR [order-service] [http-worker-2] GET /api/v1/orders/1002 500 INTERNAL_SERVER_ERROR - TimeoutAcquiringConnection: pool empty",
+      "interpretation": "Request failed because no DB connections were available at the time of execution."
+    },
+    {
+      "evidence_id": "EV-LOG-007",
+      "source": "logs",
+      "reference": "logs/application.log:10",
+      "timestamp": "2026-08-28T14:11:00Z",
+      "type": "warning",
+      "excerpt": "2026-08-28T14:11:00Z WARN [order-service] [network-monitor] TCP retransmissions observed on replica bond0 (packet_loss=0.01%) - distractor",
+      "interpretation": "Minor network retransmissions noted; low packet loss suggests limited impact on observed service latency."
+    }
+  ]
+}

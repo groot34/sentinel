@@ -1,0 +1,26 @@
+{
+  "mission": "m37.1-verification-replay",
+  "run_id": "20261224T140230-replay-6bfb42",
+  "git_sha": "ab98d65e6e7b4bd44bd57d12dede2a9f69bd3ed0",
+  "timestamp": "2026-12-24T14:02:30.341679+00:00",
+  "dataset_version": "sentinel-cached-eval-v1",
+  "labels_dataset_version": "incident-labels-v1",
+  "verification_implementation": "agents/verification_agent.py + agents/verification_tools.py",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "llm_calls": 0,
+  "estimated_tokens": 0,
+  "incidents": [
+    "inc_01_n_plus_one_query",
+    "inc_02_cache_stampede",
+    "inc_03_consumer_lag",
+    "inc_04_memory_leak",
+    "inc_05_race_condition",
+    "inc_06_connection_exhaustion",
+    "inc_07_retry_storm",
+    "inc_08_cascading_timeout",
+    "inc_09_dropped_index",
+    "inc_10_multi_symptom_cascade"
+  ],
+  "inc10_provenance_caveat": "inc_10 stage data is stitched across runs (most stages REUSED from an earlier investigation; fix_proposals ran fresh and hit a Groq 429). Its cached record has incomplete single-run provenance."
+}

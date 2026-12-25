@@ -46,6 +46,8 @@ Safety contract:
 from __future__ import annotations
 
 import argparse
+import functools
+import hashlib
 import json
 import logging
 import re
@@ -517,25 +519,117 @@ def _github_failure_snapshot(source: GitHubContextSource, exc: BaseException) ->
     }
 
 
+# ---------------------------------------------------------------------------
+# Stage-cache provenance (Mission 37.6)
+#
+# Cache files are envelopes::
+#
+#     {"_cache_version": 1,
+#      "_provenance": {"provider": ..., "model": ..., "pipeline_fingerprint": ...},
+#      "output": <stage output dict>}
+#
+# A cached stage output is reused only when the recorded provider, model and
+# pipeline fingerprint all match the current execution environment. Files
+# written before this format (flat stage output, no envelope) are treated as
+# incompatible and re-run — their provenance is unknowable, so reuse would be
+# unsafe. ``pipeline_fingerprint`` hashes the prompt-bearing and
+# verification-relevant source trees (agents/, core/llm/) so prompt or
+# checker-logic changes also invalidate stale stage caches.
+# ---------------------------------------------------------------------------
+
+_CACHE_VERSION = 1
+_CACHE_SOURCE_DIRS = ("agents", "core/llm")
+
+
+@functools.lru_cache(maxsize=1)
+def _pipeline_fingerprint() -> str:
+    """Hash of pipeline-relevant source files (prompts, checkers, agents)."""
+    repo_root = Path(__file__).resolve().parent.parent
+    h = hashlib.sha256()
+    for rel in _CACHE_SOURCE_DIRS:
+        base = repo_root / rel
+        if not base.is_dir():
+            continue
+        for p in sorted(base.rglob("*.py")):
+            h.update(str(p.relative_to(repo_root)).replace("\\", "/").encode())
+            h.update(b"\0")
+            try:
+                h.update(p.read_bytes())
+            except OSError:
+                h.update(b"<unreadable>")
+            h.update(b"\0")
+    return h.hexdigest()[:16]
+
+
+def _cache_provenance() -> Dict[str, Any]:
+    """Identity under which stage caches are written and validated."""
+    # Local import keeps agents/ free of a hard eval-package dependency.
+    from eval.quality import benchmark_model, benchmark_provider
+
+    return {
+        "provider": benchmark_provider(),
+        "model": benchmark_model(),
+        "pipeline_fingerprint": _pipeline_fingerprint(),
+    }
+
+
 def _load_cache(path: Path, incident_id: str) -> Optional[Dict[str, Any]]:
-    """Load a cached stage output if it exists and belongs to this incident."""
+    """Load a cached stage output if it exists, belongs to this incident, and
+    was produced under a compatible provider/model/pipeline fingerprint."""
     if not path.exists():
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            return None
-        if data.get("incident_id") != incident_id:
-            return None
-        return data
     except Exception:
+        print(f"  [cache-skip] {path.name}: unreadable cache file — re-running stage")
         return None
+    if not isinstance(data, dict):
+        print(f"  [cache-skip] {path.name}: malformed cache — re-running stage")
+        return None
+    # Legacy flat stage output (pre-Mission-37.6): no provenance envelope.
+    if data.get("_cache_version") != _CACHE_VERSION or not isinstance(
+        data.get("_provenance"), dict
+    ):
+        print(
+            f"  [cache-skip] {path.name}: legacy cache without provenance "
+            "metadata — re-running stage"
+        )
+        return None
+    cached_incident = data.get("incident_id")
+    output = data.get("output")
+    if not isinstance(output, dict):
+        print(f"  [cache-skip] {path.name}: cache envelope missing output — re-running stage")
+        return None
+    # incident_id may live inside the output payload for stage outputs.
+    effective_id = cached_incident or output.get("incident_id")
+    if effective_id is not None and effective_id != incident_id:
+        print(f"  [cache-skip] {path.name}: cache belongs to {effective_id}, not {incident_id}")
+        return None
+    expected = _cache_provenance()
+    prov = data["_provenance"]
+    mismatches = {
+        k: {"cached": prov.get(k), "current": expected[k]}
+        for k in ("provider", "model", "pipeline_fingerprint")
+        if prov.get(k) != expected[k]
+    }
+    if mismatches:
+        print(
+            f"  [cache-skip] {path.name}: incompatible provenance {mismatches} "
+            "— re-running stage"
+        )
+        return None
+    return output
 
 
 def _save_cache(path: Path, data: Dict[str, Any]) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        envelope = {
+            "_cache_version": _CACHE_VERSION,
+            "_provenance": _cache_provenance(),
+            "output": data,
+        }
+        path.write_text(json.dumps(envelope, indent=2), encoding="utf-8")
     except Exception:
         pass  # cache write failure is not fatal
 

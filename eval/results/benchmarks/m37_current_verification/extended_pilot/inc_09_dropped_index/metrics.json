@@ -1,0 +1,125 @@
+{
+  "_cache_version": 1,
+  "_provenance": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "pipeline_fingerprint": "6be2aaa232924c81"
+  },
+  "output": {
+    "incident_id": "inc_09_dropped_index",
+    "agent": "metrics_agent",
+    "summary": "At 2026-08-28T14:08:00Z the system exhibits extreme spikes in p95_search_latency_ms, db_disk_read_mb_sec, db_cpu_pct and db_seq_scans_per_sec. CPU usage also crosses the 90% threshold and its period mean rises sharply compared to baseline. Pairwise correlations among these metrics are very high (r\u202f\u2248\u202f0.97\u20110.998), indicating they moved together during the observed window.",
+    "evidence": [
+      {
+        "evidence_id": "EV-MET-001",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "p95_search_latency_ms",
+        "value": 3500.0,
+        "type": "spike",
+        "interpretation": "Search latency 95th percentile spikes to 3500\u202fms, far above normal range."
+      },
+      {
+        "evidence_id": "EV-MET-002",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_disk_read_mb_sec",
+        "value": 310.0,
+        "type": "spike",
+        "interpretation": "Database disk read rate jumps to 310\u202fMB/s, a massive increase over baseline."
+      },
+      {
+        "evidence_id": "EV-MET-003",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_cpu_pct",
+        "value": 99.5,
+        "type": "spike",
+        "interpretation": "Database CPU utilization spikes to 99.5%, near full saturation."
+      },
+      {
+        "evidence_id": "EV-MET-004",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_cpu_pct",
+        "value": 99.5,
+        "type": "threshold",
+        "interpretation": "CPU usage exceeds the 90% alert threshold."
+      },
+      {
+        "evidence_id": "EV-MET-005",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_cpu_pct",
+        "value": 99.5,
+        "type": "period_change",
+        "interpretation": "Mean CPU pct rises from baseline 12.25% to 69.875% (\u0394\u202f57.625%)."
+      },
+      {
+        "evidence_id": "EV-MET-006",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv:row 7",
+        "timestamp": "2026-08-28T14:08:00Z",
+        "metric": "db_seq_scans_per_sec",
+        "value": 140.0,
+        "type": "spike",
+        "interpretation": "Sequential scans per second increase to 140, whereas baseline is zero."
+      },
+      {
+        "evidence_id": "EV-MET-007",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "db_seq_scans_per_sec~db_disk_read_mb_sec",
+        "value": 0.9983126747233649,
+        "type": "correlation",
+        "interpretation": "Very strong positive correlation (r\u22480.998) between sequential scans and disk read rate."
+      },
+      {
+        "evidence_id": "EV-MET-008",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "p95_search_latency_ms~db_seq_scans_per_sec",
+        "value": 0.9800489958491045,
+        "type": "correlation",
+        "interpretation": "High correlation (r\u22480.98) between search latency and sequential scans."
+      },
+      {
+        "evidence_id": "EV-MET-009",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "db_disk_read_mb_sec~db_cpu_pct",
+        "value": 0.9793060475690416,
+        "type": "correlation",
+        "interpretation": "Strong correlation (r\u22480.979) between disk read rate and CPU usage."
+      },
+      {
+        "evidence_id": "EV-MET-010",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "p95_search_latency_ms~db_disk_read_mb_sec",
+        "value": 0.9669665473809926,
+        "type": "correlation",
+        "interpretation": "High correlation (r\u22480.967) between search latency and disk read rate."
+      },
+      {
+        "evidence_id": "EV-MET-011",
+        "source": "metrics",
+        "reference": "metrics/metrics.csv",
+        "timestamp": "2026-08-28T14:00:00Z/2026-08-28T14:08:00Z",
+        "metric": "db_seq_scans_per_sec~db_cpu_pct",
+        "value": 0.9665774313520425,
+        "type": "correlation",
+        "interpretation": "Strong correlation (r\u22480.967) between sequential scans and CPU usage."
+      }
+    ]
+  }
+}

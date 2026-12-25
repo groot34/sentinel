@@ -1,0 +1,132 @@
+{
+  "hypotheses_discovered": 30,
+  "replayed_successfully": 30,
+  "failed_or_unreplayable": 0,
+  "incidents_processed": 10,
+  "historical_verdicts": {
+    "CONFIRMED": 30
+  },
+  "replay_verdicts": {
+    "INCONCLUSIVE": 21,
+    "CONFIRMED": 8,
+    "REJECTED": 1
+  },
+  "verdict_changes": 22,
+  "by_incident": {
+    "inc_01_n_plus_one_query": {
+      "hypotheses": 1,
+      "errors": 0,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 1
+      }
+    },
+    "inc_02_cache_stampede": {
+      "hypotheses": 4,
+      "errors": 0,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 4
+      }
+    },
+    "inc_03_consumer_lag": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 3
+      }
+    },
+    "inc_04_memory_leak": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "CONFIRMED": 1,
+        "INCONCLUSIVE": 2
+      }
+    },
+    "inc_05_race_condition": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 3
+      }
+    },
+    "inc_06_connection_exhaustion": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 2,
+        "CONFIRMED": 1
+      }
+    },
+    "inc_07_retry_storm": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "CONFIRMED": 2,
+        "INCONCLUSIVE": 1
+      }
+    },
+    "inc_08_cascading_timeout": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 3
+      }
+    },
+    "inc_09_dropped_index": {
+      "hypotheses": 3,
+      "errors": 0,
+      "replay_verdicts": {
+        "CONFIRMED": 2,
+        "INCONCLUSIVE": 1
+      }
+    },
+    "inc_10_multi_symptom_cascade": {
+      "hypotheses": 4,
+      "errors": 0,
+      "replay_verdicts": {
+        "CONFIRMED": 2,
+        "REJECTED": 1,
+        "INCONCLUSIVE": 1
+      }
+    }
+  },
+  "by_label_kind": {
+    "expected_confirmed": {
+      "total": 21,
+      "original_confirmed": 21,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 15,
+        "CONFIRMED": 6
+      }
+    },
+    "expected_rejected": {
+      "total": 5,
+      "original_confirmed": 5,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 5
+      }
+    },
+    "unlabelled": {
+      "total": 4,
+      "original_confirmed": 4,
+      "replay_verdicts": {
+        "INCONCLUSIVE": 1,
+        "CONFIRMED": 2,
+        "REJECTED": 1
+      }
+    }
+  },
+  "true_mechanism_confirmation_rate": 0.2857,
+  "distractor_confirmation_rate": 0.0,
+  "expected_hypothesis_coverage": {
+    "incidents_with_expected_labels": 10,
+    "incidents_with_confirmed_expected": 5,
+    "rate": 0.5,
+    "note": "Incident-level: at least one expected_confirmed-labelled hypothesis replayed to CONFIRMED. Not root-cause accuracy."
+  },
+  "limitations": [
+    "Verification-component replay only \u2014 hypotheses/evidence are frozen historical LLM outputs; says nothing about fresh-generation quality.",
+    "Label matching is keyword-based (AND-of-OR groups); paraphrases may be under-credited.",
+    "inc_10 cached record is stitched across runs (see manifest caveat)."
+  ]
+}

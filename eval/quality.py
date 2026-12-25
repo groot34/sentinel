@@ -31,9 +31,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from core.domain.plan_quality import summarize_plans
 
 EVAL_VERSION = "m31-quality-v1"
 DEFAULT_LABELS_PATH = Path(__file__).parent / "incident_labels.json"
@@ -237,6 +240,7 @@ def compute_incident_quality(
             "distractor_confirmed": 0, "distractor_confirmed_ids": [],
             "unsupported_confirmed": 0, "unsupported_confirmed_ids": [],
             "label_agreement_rate": None, "label_outcomes": [], "rows": [],
+            "plan_quality": summarize_plans([]),
         }
         quality["verification"] = {
             "results_total": 0, "checks_total": 0, "checks_with_evidence": 0,
@@ -383,6 +387,7 @@ def compute_incident_quality(
         ),
         "label_outcomes": label_outcomes,
         "rows": hyp_rows,
+        "plan_quality": summarize_plans(hyps),
     }
 
     # -- Verification --------------------------------------------------------
@@ -512,6 +517,31 @@ def aggregate_quality(qualities: List[Dict[str, Any]]) -> Dict[str, Any]:
                 h.get("unsupported_confirmed") or 0 for h in hyp
             ),
         },
+        "plan_quality": {
+            "steps_total": sum(
+                (h.get("plan_quality") or {}).get("steps_total") or 0
+                for h in hyp
+            ),
+            "weak_hypotheses": sum(
+                (h.get("plan_quality") or {}).get("weak_hypotheses") or 0
+                for h in hyp
+            ),
+            "artifact_grounded_ratio": _avg(
+                [(h.get("plan_quality") or {}).get("artifact_grounded_ratio")
+                 for h in hyp]
+            ),
+            "counts": {
+                kind: sum(
+                    ((h.get("plan_quality") or {}).get("counts") or {})
+                    .get(kind) or 0
+                    for h in hyp
+                )
+                for kind in (
+                    "artifact_grounded", "operational", "generic",
+                    "unmapped_language",
+                )
+            },
+        },
         "verification": {
             "results_total": sum(v.get("results_total") or 0 for v in ver),
             "checks_total": sum(v.get("checks_total") or 0 for v in ver),
@@ -622,11 +652,62 @@ def git_sha(repo_root: Path) -> str:
     return "unknown"
 
 
+def git_state(repo_root: Path) -> Dict[str, Any]:
+    """Working-tree provenance: HEAD SHA, dirty flag and a deterministic
+    hash of the tracked diff plus untracked file names.
+
+    ``git_sha`` alone cannot identify uncommitted source — the fingerprint
+    prompt changes live in the working tree. The diff hash covers content
+    changes to tracked files; untracked paths are hashed by name only
+    (contents are not read, keeping secrets in e.g. an untracked env file
+    out of the hash input — ``.env`` is gitignored regardless).
+    """
+    state: Dict[str, Any] = {
+        "git_sha": git_sha(repo_root),
+        "git_dirty": None,
+        "git_diff_sha256": None,
+    }
+    try:
+        status = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=repo_root, capture_output=True, text=True, timeout=15,
+        )
+        if status.returncode != 0:
+            return state
+        porcelain = status.stdout
+        state["git_dirty"] = bool(porcelain.strip())
+        if not state["git_dirty"]:
+            return state
+        diff = subprocess.run(
+            ["git", "diff", "HEAD", "--binary"],
+            cwd=repo_root, capture_output=True, text=True, timeout=30,
+        )
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=repo_root, capture_output=True, text=True, timeout=15,
+        )
+        material = (
+            (diff.stdout or "")
+            + "\0"
+            + "\n".join(sorted((untracked.stdout or "").splitlines()))
+        )
+        state["git_diff_sha256"] = _sha256_text(material)
+    except Exception:
+        pass  # provenance degrades to git_sha only; never fails a run
+    return state
+
+
+def _sha256_text(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
 def build_benchmark(
     repo_root: Path,
     incidents_dir: Path,
     labels: Optional[Dict[str, Any]] = None,
     run_id: Optional[str] = None,
+    prompt_fingerprint: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Benchmark provenance block recorded in every eval summary.
 
@@ -661,7 +742,15 @@ def build_benchmark(
             )
         },
         "prompt_version": "unversioned (git_sha is the proxy)",
-        "git_sha": git_sha(repo_root),
+        # Mission 37.6: real prompt fingerprint for live runs; None means
+        # unavailable (e.g. offline rescoring of historical records) — never
+        # back-filled with the current fingerprint.
+        "prompt_fingerprint": prompt_fingerprint,
+        "prompt_fingerprint_source": (
+            "agents/hypothesis_engine.py rules+system prompt"
+            if prompt_fingerprint else "unavailable"
+        ),
+        **git_state(repo_root),
         "dataset": "incidents/",
         "dataset_incidents": len(inc_names),
         "labels_dataset_version": labels.get("dataset_version"),

@@ -1,0 +1,403 @@
+{
+  "incident_id": "inc_06_connection_exhaustion",
+  "mode": "verification_replay",
+  "source": "historical_cached_results",
+  "pipeline_status": "COMPLETED",
+  "hypotheses_total": 3,
+  "results": [
+    {
+      "incident_id": "inc_06_connection_exhaustion",
+      "hypothesis_id": "HYP-001",
+      "claim": "Invalid date filters cause unhandled ValueError exceptions that prevent connection release, leaking pool connections and leading to exhaustion.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-LOG-002",
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-MET-006",
+        "EV-MET-004"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-LOG-001",
+            "EV-LOG-002",
+            "EV-CODE-001",
+            "EV-CODE-003",
+            "EV-MET-006",
+            "EV-MET-004"
+          ],
+          "reference": "logs/application.log:5; logs/application.log:6; git_diff.patch:hunk 1; service/app.py:24-30; metrics/metrics.csv; metrics/metrics.csv:row 7",
+          "detail": "6 of 6 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    },
+    {
+      "incident_id": "inc_06_connection_exhaustion",
+      "hypothesis_id": "HYP-002",
+      "claim": "The connection pool's acquire method increments the active counter without a guaranteed release, causing leaks across all code paths and eventual pool exhaustion.",
+      "evidence_ids": [
+        "EV-CODE-002",
+        "EV-LOG-003",
+        "EV-LOG-004",
+        "EV-MET-001",
+        "EV-MET-002"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "CONFIRMED",
+      "verdict_changed": false,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]"
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]"
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]"
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]"
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]"
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]"
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Source file contains acquire() without release() call (AST name-count heuristic).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service\\app.py",
+          "detail": "[{\"file\": \"service\\\\app.py\", \"detail\": {\"acquire_count\": 1, \"release_count\": 1, \"has_pattern\": true, \"no_guaranteed_release\": [{\"func\": \"generate_report\", \"lineno\": 24, \"acquire_lines\": [25]}]}}]",
+          "check_type": "code_invariant",
+          "discriminating": true
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-CODE-002",
+            "EV-LOG-003",
+            "EV-LOG-004",
+            "EV-MET-001",
+            "EV-MET-002"
+          ],
+          "reference": "service/app.py:8-12; logs/application.log:7; logs/application.log:8; metrics/metrics.csv:row 6; metrics/metrics.csv:row 6",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "Mechanism-specific deterministic check(s) passed: Source file contains acquire() without release() call (AST name-count heuristic). (references: service\\app.py)",
+      "replay_confidence": 0.72
+    },
+    {
+      "incident_id": "inc_06_connection_exhaustion",
+      "hypothesis_id": "HYP-003",
+      "claim": "A sudden surge in legitimate request traffic exceeded the pool's capacity, causing connection exhaustion independent of invalid inputs.",
+      "evidence_ids": [
+        "EV-MET-001",
+        "EV-MET-003",
+        "EV-MET-005",
+        "EV-LOG-003",
+        "EV-LOG-004"
+      ],
+      "original_verdict": "CONFIRMED",
+      "replay_verdict": "INCONCLUSIVE",
+      "verdict_changed": true,
+      "replay_status": "success",
+      "error": null,
+      "original_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-002",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-003",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-004",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-005",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        },
+        {
+          "check_id": "CHK-006",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded."
+        }
+      ],
+      "replayed_checks": [
+        {
+          "check_id": "CHK-001",
+          "description": "Referenced evidence excerpts verified against source/logs/metrics files (grounding fallback).",
+          "result": "PASS",
+          "evidence": [
+            "EV-MET-001",
+            "EV-MET-003",
+            "EV-MET-005",
+            "EV-LOG-003",
+            "EV-LOG-004"
+          ],
+          "reference": "metrics/metrics.csv:row 6; metrics/metrics.csv:row 8; metrics/metrics.csv; logs/application.log:7; logs/application.log:8",
+          "detail": "5 of 5 referenced evidence items grounded.",
+          "check_type": "evidence_grounding",
+          "discriminating": false
+        }
+      ],
+      "replay_reasoning": "No deterministic check discriminating the claimed mechanism decided this hypothesis. Checks that ran either only confirmed that the referenced evidence exists, or tested a mechanism the claim does not assert; neither confirms nor rejects a root cause.",
+      "replay_confidence": 0.25
+    }
+  ],
+  "errors": []
+}

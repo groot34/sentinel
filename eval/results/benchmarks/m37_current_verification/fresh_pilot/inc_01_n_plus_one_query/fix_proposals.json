@@ -1,0 +1,88 @@
+{
+  "incident_id": "inc_01_n_plus_one_query",
+  "proposals": [
+    {
+      "proposal_id": "FIX-001",
+      "hypothesis_id": "HYP-001",
+      "incident_id": "inc_01_n_plus_one_query",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Replace per-item address queries with a single batch query to eliminate N+1 queries.",
+      "rationale": "The confirmed root cause is a loop that calls query_address_by_id for each order item, generating hundreds of queries per request. By collecting all shipping_address_id values and fetching them in one batch via query_addresses_batch, the number of database calls is reduced to a single query regardless of item count, directly addressing the N+1 query explosion.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Modify OrderSerializer.serialize to use batch address lookup instead of per-item queries.",
+          "before": "    def serialize(self, order: MockOrder, db_session: MockDatabaseSession) -> Dict[str, Any]:\n        data = {\n            \"id\": order.id,\n            \"total\": order.total,\n            \"item_count\": len(order.items),\n            \"items\": []\n        }\n        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n        return data",
+          "after": "    def serialize(self, order: MockOrder, db_session: MockDatabaseSession) -> Dict[str, Any]:\n        data = {\n            \"id\": order.id,\n            \"total\": order.total,\n            \"item_count\": len(order.items),\n            \"items\": []\n        }\n        address_ids = [item.shipping_address_id for item in order.items]\n        address_map = db_session.query_addresses_batch(address_ids)\n        for item in order.items:\n            address = address_map.get(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n        return data"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@ -20,9 +20,13 @@ class OrderSerializer:\n-        data = {\n-            \"id\": order.id,\n-            \"total\": order.total,\n-            \"item_count\": len(order.items),\n-            \"items\": []\n-        }\n-        for item in order.items:\n-            address = db_session.query_address_by_id(item.shipping_address_id)\n-            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n-        return data\n+        data = {\n+            \"id\": order.id,\n+            \"total\": order.total,\n+            \"item_count\": len(order.items),\n+            \"items\": []\n+        }\n+        address_ids = [item.shipping_address_id for item in order.items]\n+        address_map = db_session.query_addresses_batch(address_ids)\n+        for item in order.items:\n+            address = address_map.get(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n+        return data",
+      "expected_effect": "Queries per request drop from ~250 to 1, reducing latency, CPU usage, and DB connection contention; overall service stability improves.",
+      "risks": [
+        "Batch query may increase memory usage for very large orders",
+        "If address_map lookup fails for a missing address, behavior remains unchanged but logging may differ"
+      ],
+      "validation_plan": [
+        "Run unit test with an order containing multiple items and assert MockDatabaseSession.query_count == 1",
+        "Execute integration load test simulating bulk order requests and verify queries per request metric returns to ~1",
+        "Monitor latency, CPU, and DB connection pool metrics to confirm they return to baseline levels"
+      ],
+      "rollback_plan": "Revert the OrderSerializer.serialize method to the original implementation using per-item query_address_by_id calls, restoring the previous code snippet provided in the 'before' field.",
+      "evidence_ids": [
+        "EV-CODE-001",
+        "EV-CODE-003",
+        "EV-CODE-004",
+        "EV-LOG-005",
+        "EV-MET-004"
+      ]
+    },
+    {
+      "proposal_id": "FIX-002",
+      "hypothesis_id": "HYP-003",
+      "incident_id": "inc_01_n_plus_one_query",
+      "status": "PROPOSED",
+      "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+      "summary": "Replace per\u2011item address lookups with a single batch query to eliminate the N+1 pattern.",
+      "rationale": "The N+1 query loop exhausts the DB connection pool, causing timeouts and high latency; batching address retrieval reduces query count to one per request, preventing pool exhaustion and restoring normal response times.",
+      "changes": [
+        {
+          "file": "service/app.py",
+          "start_line": null,
+          "end_line": null,
+          "description": "Use batch address query instead of per\u2011item query to remove N+1 pattern.",
+          "before": "        for item in order.items:\n            address = db_session.query_address_by_id(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})",
+          "after": "        # Batch fetch addresses to avoid N+1 queries\n        address_map = db_session.query_addresses_batch([item.shipping_address_id for item in order.items])\n        for item in order.items:\n            address = address_map.get(item.shipping_address_id)\n            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})"
+        }
+      ],
+      "patch": "--- a/service/app.py\n+++ b/service/app.py\n@@\n-        for item in order.items:\n-            address = db_session.query_address_by_id(item.shipping_address_id)\n-            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n+        # Batch fetch addresses to avoid N+1 queries\n+        address_map = db_session.query_addresses_batch([item.shipping_address_id for item in order.items])\n+        for item in order.items:\n+            address = address_map.get(item.shipping_address_id)\n+            data[\"items\"].append({\"item_id\": item.id, \"shipping_to\": address.city if address else None})\n",
+      "expected_effect": "DB query count per request drops from O(N) to O(1), reducing connection pool pressure, lowering latency, and eliminating 504 timeouts.",
+      "risks": [
+        "Increased memory usage for the address map if orders contain many items",
+        "Potential change in error handling if some addresses are missing (now resolved to None)"
+      ],
+      "validation_plan": [
+        "Run unit test with an order of 10 items and assert MockDatabaseSession.query_count == 1",
+        "Execute integration load test simulating bulk order requests and verify 95th\u2011percentile latency returns to <100\u202fms",
+        "Monitor DB connection pool metrics to confirm active connections stay below threshold during peak load",
+        "Check that serialized output still contains correct shipping_to values for all items"
+      ],
+      "rollback_plan": "Revert service/app.py to the original code block (restore the three lines removed) and redeploy the previous version.",
+      "evidence_ids": [
+        "EV-LOG-001",
+        "EV-MET-001",
+        "EV-MET-003",
+        "EV-MET-014"
+      ]
+    }
+  ],
+  "validation_errors": {},
+  "skipped_hypotheses": [
+    {
+      "hypothesis_id": "HYP-002",
+      "verdict": "INCONCLUSIVE"
+    }
+  ]
+}
