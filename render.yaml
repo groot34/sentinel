@@ -55,3 +55,7 @@ services:
       # RAG stays disabled unless deliberately enabled with a populated store.
       - key: SENTINEL_KNOWLEDGE_RAG_ENABLED
         value: "false"
+      # Optional read-only GitHub token: raises anonymous rate limits and
+      # enables private-repo resolution/collection for saved connections.
+      - key: SENTINEL_GITHUB_TOKEN
+        sync: false
