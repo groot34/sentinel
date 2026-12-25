@@ -36,7 +36,6 @@ from core.integrations.github_client import (
     GitHubBranch,
     GitHubClient,
     GitHubCommit,
-    GitHubConfigurationError,
     GitHubError,
     GitHubFileContent,
     GitHubInvalidResponseError,
@@ -116,19 +115,32 @@ def test_visibility_falls_back_to_private_flag_when_absent():
 # Credential configuration
 # ============================================================================
 
-def test_missing_token_raises_configuration_error_without_request(monkeypatch):
+def test_missing_token_uses_anonymous_access(monkeypatch):
+    """No token → unauthenticated request (public repos stay usable)."""
     monkeypatch.delenv(ENV_GITHUB_TOKEN, raising=False)
-    calls: List[httpx.Request] = []
+    seen: dict = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
+        seen["auth"] = request.headers.get("authorization")
+        seen["url"] = str(request.url)
         return httpx.Response(200, json=_repo_payload())
 
     client = _client(handler, token=None)
-    with pytest.raises(GitHubConfigurationError):
-        client.validate_repository("octo", "demo")
-    # No unauthenticated fallback: the request is never attempted.
-    assert calls == []
+    repo = client.validate_repository("octo", "demo")
+    assert repo.full_name == "octo/demo"
+    # Anonymous: no Authorization header is ever sent.
+    assert seen["auth"] is None
+    assert TOKEN not in seen["url"]
+
+
+def test_anonymous_private_repo_surfaces_not_found():
+    """Private repos answer 404 without credentials — never pretend success."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers.get("authorization") is None
+        return httpx.Response(404, json={"message": "Not Found"})
+
+    with pytest.raises(GitHubNotFoundError):
+        _client(handler, token=None).validate_repository("octo", "private-repo")
 
 
 def test_token_is_resolved_from_environment(monkeypatch):

@@ -152,7 +152,7 @@ describe("ConnectionsPage", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /credential before repositories can be connected/i,
+      /not wired on this server/i,
     );
   });
 
@@ -296,7 +296,7 @@ describe("ConnectionsPage", () => {
       await screen.findByText("Could not load GitHub connections"),
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      /credential before repositories can be connected/i,
+      /not wired on this server/i,
     );
 
     await user.click(screen.getByRole("button", { name: /try again/i }));

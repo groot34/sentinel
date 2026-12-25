@@ -9,6 +9,7 @@
 
 import type {
   AcceptedInvestigation,
+  IncidentBundleIngestResponse,
   ApprovalSnapshotResponse,
   AuthMeResponse,
   AuthUser,
@@ -195,6 +196,29 @@ export function createInvestigation(
       Prefer: "respond-async",
     },
     body: JSON.stringify(body),
+  });
+}
+
+/**
+ * `POST /incidents` — ingest a JSON-inline incident bundle.
+ *
+ * `files` maps bundle-relative POSIX paths to UTF-8 text content. The backend
+ * enforces a strict path allowlist (`logs/application.log`,
+ * `metrics/metrics.csv`, `git_diff.patch`, `docker-compose.yml`, `service/**`)
+ * and rejects evaluation artefacts such as `ground_truth.md`. Ingestion never
+ * starts an investigation — call {@link createInvestigation} afterwards.
+ *
+ * Requires the deployment to enable `SENTINEL_ALLOW_INCIDENT_INGESTION`;
+ * otherwise the endpoint answers 404 `ingestion_disabled`.
+ */
+export function ingestIncidentBundle(
+  incidentId: string,
+  files: Record<string, string>,
+): Promise<IncidentBundleIngestResponse> {
+  return request<IncidentBundleIngestResponse>("/incidents", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ incident_id: incidentId, files }),
   });
 }
 

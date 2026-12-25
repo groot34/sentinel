@@ -1,0 +1,23 @@
+2026-12-20T08:00:00Z INFO webhook-worker starting pid=4412 queue=webhooks region=us-east
+2026-12-20T08:00:01Z INFO loaded signing secret version=v2 (rotated 2026-12-19T22:00:00Z)
+2026-12-20T08:00:02Z INFO consumer attached queue=webhooks prefetch=8
+2026-12-20T08:05:12Z INFO delivered webhook id=wh_88213 endpoint=https://hooks.acme.io/pay status=200 latency_ms=184
+2026-12-20T08:05:47Z INFO delivered webhook id=wh_88214 endpoint=https://hooks.acme.io/pay status=200 latency_ms=192
+2026-12-20T08:11:03Z WARN delivered webhook id=wh_88231 endpoint=https://hooks.acme.io/pay status=401 latency_ms=96 body="signature mismatch"
+2026-12-20T08:11:04Z WARN delivered webhook id=wh_88232 endpoint=https://hooks.acme.io/pay status=401 latency_ms=88 body="signature mismatch"
+2026-12-20T08:12:19Z WARN delivered webhook id=wh_88240 endpoint=https://hooks.acme.io/inventory status=401 latency_ms=102 body="signature mismatch"
+2026-12-20T08:13:55Z WARN retry scheduled webhook id=wh_88231 attempt=2 backoff_s=30
+2026-12-20T08:14:25Z WARN delivered webhook id=wh_88231 endpoint=https://hooks.acme.io/pay status=401 latency_ms=91 body="signature mismatch"
+2026-12-20T08:15:02Z WARN delivered webhook id=wh_88255 endpoint=https://hooks.acme.io/pay status=401 latency_ms=97 body="signature mismatch"
+2026-12-20T08:16:44Z INFO delivered webhook id=wh_88260 endpoint=https://status.acme.io/health status=502 latency_ms=2100 body="upstream connect timeout" (unrelated probe endpoint)
+2026-12-20T08:17:10Z WARN delivered webhook id=wh_88271 endpoint=https://hooks.acme.io/pay status=401 latency_ms=94 body="signature mismatch"
+2026-12-20T08:18:33Z ERROR dead-letter webhook id=wh_88280 endpoint=https://hooks.acme.io/pay attempts=5 reason="persistent 401 signature mismatch"
+2026-12-20T08:19:01Z WARN delivered webhook id=wh_88291 endpoint=https://hooks.acme.io/inventory status=401 latency_ms=99 body="signature mismatch"
+2026-12-20T08:20:15Z WARN retry scheduled webhook id=wh_88255 attempt=2 backoff_s=30
+2026-12-20T08:21:02Z ERROR dead-letter webhook id=wh_88301 endpoint=https://hooks.acme.io/pay attempts=5 reason="persistent 401 signature mismatch"
+2026-12-20T08:22:47Z WARN delivered webhook id=wh_88312 endpoint=https://hooks.acme.io/pay status=401 latency_ms=93 body="signature mismatch"
+2026-12-20T08:24:10Z INFO metrics exporter ok queue_depth=1432 oldest_age_s=812
+2026-12-20T08:25:36Z WARN delivered webhook id=wh_88330 endpoint=https://hooks.acme.io/pay status=401 latency_ms=96 body="signature mismatch"
+2026-12-20T08:26:58Z ERROR dead-letter webhook id=wh_88344 endpoint=https://hooks.acme.io/inventory attempts=5 reason="persistent 401 signature mismatch"
+2026-12-20T08:28:20Z WARN queue_depth rising 1432 -> 1890 oldest_age_s=1104
+2026-12-20T08:30:00Z WARN delivered webhook id=wh_88360 endpoint=https://hooks.acme.io/pay status=401 latency_ms=95 body="signature mismatch"

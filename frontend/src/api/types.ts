@@ -663,3 +663,14 @@ export interface AuthMeResponse {
 export interface AuthUserResponse {
   user: AuthUser;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Incident bundle ingestion (POST /incidents).
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** `POST /incidents` response (`IncidentBundleIngestResponse`). */
+export interface IncidentBundleIngestResponse {
+  incident_id: string;
+  bundle_path: string;
+  evidence_sources: string[];
+}

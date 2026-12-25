@@ -685,15 +685,22 @@ def test_sync_and_async_receive_same_github_context(incidents_dir, build_client)
 # 5. Failure handling
 # ============================================================================
 
-def test_missing_server_side_token_handled_safely(incidents_dir, build_client, tmp_path) -> None:
-    """A token-less server client fails safely: no request, no credential leak."""
-    calls: List[httpx.Request] = []
+def test_missing_server_side_token_uses_anonymous_access(
+    incidents_dir, build_client, tmp_path
+) -> None:
+    """No SENTINEL_GITHUB_TOKEN → anonymous API access for public repos.
+
+    Requests are issued without an Authorization header; a reachable public
+    repository enriches the investigation exactly like a tokened one. Private
+    repositories still fail honestly with 404 (covered in the client tests).
+    """
+    requests: List[httpx.Request] = []
     store = FilesystemIntegrationStore(tmp_path / "persistence")
     _seed_connection(store)
     repository = FakeRepository()
 
     client = build_client(
-        _handler(requests=calls),
+        _handler(contents={"service/app.py": PATTERN_SOURCE}, requests=requests),
         store=store,
         token=None,  # no server-side SENTINEL_GITHUB_TOKEN
         repository=repository,
@@ -709,12 +716,12 @@ def test_missing_server_side_token_handled_safely(incidents_dir, build_client, t
     assert resp.status_code == 200
     assert resp.json()["pipeline_status"] == "COMPLETED"
     assert TOKEN not in resp.text
-    # No unauthenticated fallback request is ever issued.
-    assert calls == []
+    # Anonymous access: requests were issued, none carried credentials.
+    assert requests
+    assert all(r.headers.get("authorization") is None for r in requests)
 
     snapshot = repository.load("inc_api_01").metadata[GITHUB_CONTEXT_METADATA_KEY]
-    assert snapshot["status"] == GITHUB_STATUS_FAILURE
-    assert snapshot["error"]["reason"] == "configuration_error"
+    assert snapshot["status"] == "success"
     assert TOKEN not in str(snapshot)
 
 

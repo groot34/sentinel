@@ -290,19 +290,34 @@ class TestConnectRepository:
         assert resp.status_code == 403
         assert resp.json()["error"] == "github_permission_denied"
 
-    def test_connect_missing_token_is_not_configured_and_no_request(self, build_client) -> None:
-        calls: List[httpx.Request] = []
+    def test_connect_without_token_uses_anonymous_access(self, build_client) -> None:
+        """Public repos connect without SENTINEL_GITHUB_TOKEN (anonymous API)."""
+        seen_auth: List[Optional[str]] = []
 
         def handler(request: httpx.Request) -> httpx.Response:
-            calls.append(request)
+            seen_auth.append(request.headers.get("authorization"))
             return httpx.Response(200, json=_repo_payload())
 
         client = build_client(handler, token=None)
         resp = _connect(client)
 
-        assert resp.status_code == 503
-        assert resp.json()["error"] == "github_not_configured"
-        assert calls == []  # no unauthenticated fallback request
+        assert resp.status_code == 201
+        assert resp.json()["owner"] == "octo"
+        # Anonymous requests carry no Authorization header.
+        assert seen_auth and all(a is None for a in seen_auth)
+
+    def test_connect_private_repo_without_token_is_not_found(self, build_client) -> None:
+        """Without a token a private repo answers 404 — honest failure."""
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert request.headers.get("authorization") is None
+            return httpx.Response(404, json={"message": "Not Found"})
+
+        client = build_client(handler, token=None)
+        resp = _connect(client)
+
+        assert resp.status_code == 404
+        assert resp.json()["error"] == "github_not_found"
 
     def test_connect_rejects_client_supplied_token(self, build_client) -> None:
         client = build_client(_handler(_ok_mapping()))

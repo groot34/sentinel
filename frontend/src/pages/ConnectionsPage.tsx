@@ -23,8 +23,26 @@ export function describeGitHubError(error: unknown): string {
     switch (error.code) {
       case "github_integration_unavailable":
         return (
-          `${error.message} The server must be configured with a GitHub ` +
-          "credential before repositories can be connected."
+          `${error.message} The GitHub integration is not wired on this ` +
+          "server. Public repositories can still be investigated by pasting " +
+          "source files directly into a new investigation."
+        );
+      case "github_rate_limited":
+        return (
+          `${error.message} Anonymous GitHub access is limited to about ` +
+          "60 requests per hour. Wait and retry, or connect fewer " +
+          "repositories."
+        );
+      case "github_not_found":
+        return (
+          `${error.message} The repository was not found — check the owner ` +
+          "and name. Private repositories require server-side GitHub " +
+          "credentials that this deployment may not have."
+        );
+      case "github_permission_denied":
+        return (
+          `${error.message} The configured GitHub credential cannot read ` +
+          "this repository."
         );
       case "duplicate_connection":
         return `${error.message} This repository is already connected.`;
@@ -192,9 +210,11 @@ export function ConnectionsPage() {
         <div>
           <h1>GitHub connections</h1>
           <p className="page__subtitle">
-            Read-only repository connections the pipeline can use to enrich an
-            investigation. Credentials are configured on the server and are
-            never shown here.
+            Read-only repository connections that can enrich an investigation
+            with code context. Public repositories connect without any
+            credential; private repositories require access configured on the
+            server. Enrichment is always optional — investigations work with
+            logs, metrics and diffs alone.
           </p>
         </div>
       </div>

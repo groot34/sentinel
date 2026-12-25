@@ -258,6 +258,13 @@ export function WorkspacePage() {
         </div>
       </div>
 
+      <nav className="workspace-nav" aria-label="Investigation sections">
+        {stages.length > 0 && <a href="#pipeline">Pipeline</a>}
+        <a href="#events">Activity</a>
+        <a href="#github-context">GitHub</a>
+        {result && <a href="#diagnosis">Diagnosis</a>}
+      </nav>
+
       {detail.error && (
         <div className="alert alert--error" role="alert">
           {detail.error}
@@ -265,7 +272,7 @@ export function WorkspacePage() {
       )}
 
       {stages.length > 0 && (
-        <section className="panel">
+        <section className="panel" id="pipeline">
           <div className="panel__head">
             <h2>Pipeline stages</h2>
             <span className="muted">

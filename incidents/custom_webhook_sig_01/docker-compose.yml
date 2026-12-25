@@ -1,0 +1,6 @@
+services:
+  webhook-worker:
+    build: ./service
+    environment:
+      - SIGNING_SECRET=rotated-v2-secret
+    restart: unless-stopped

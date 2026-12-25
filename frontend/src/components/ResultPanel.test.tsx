@@ -336,3 +336,36 @@ describe("ResultPanel", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("inconclusive investigations", () => {
+  it("explains honestly when no hypothesis reached a confirmed verdict", () => {
+    render(
+      <ResultPanel
+        result={makeResult({
+          hypotheses: [makeHypothesis()],
+          verification: [
+            makeVerification({
+              verdict: "INCONCLUSIVE",
+              reasoning: "Required evidence was not collected.",
+            }),
+          ],
+          proposals: [],
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText(/no root cause was confirmed/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/honest outcome, not a hidden failure/i),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the notice when a hypothesis was confirmed", () => {
+    render(<ResultPanel result={makeResult()} />);
+    expect(
+      screen.queryByText(/no root cause was confirmed/i),
+    ).not.toBeInTheDocument();
+  });
+});

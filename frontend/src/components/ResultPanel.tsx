@@ -105,6 +105,8 @@ export function ResultPanel({
   const index = useMemo(() => buildEvidenceIndex(result), [result]);
   const outcomes = useMemo(() => hypothesisOutcomes(result), [result]);
   const sections = useMemo(() => certaintySections(result), [result]);
+  const counts = useMemo(() => verificationCounts(result), [result]);
+  const rootCauseEstablished = Boolean(result.explanation?.root_cause);
   const proposals = useMemo(
     () => proposalViews(result.proposals, approvals),
     [result.proposals, approvals],
@@ -138,6 +140,23 @@ export function ResultPanel({
       </div>
 
       <DiagnosisSummary result={result} />
+
+      {result.result_available &&
+        counts.confirmed === 0 &&
+        !rootCauseEstablished &&
+        (counts.inconclusive > 0 ||
+          counts.unverified > 0 ||
+          result.hypotheses.length > 0) && (
+          <div className="alert alert--warn" role="note">
+            <strong>No root cause was confirmed.</strong> The pipeline finished
+            without a hypothesis passing deterministic verification — either the
+            collected evidence was insufficient, or the checks could not reach a
+            conclusive verdict. Review the hypothesis verdicts and evidence
+            below; providing richer logs, metrics, or source code and
+            investigating again may resolve the ambiguity. This is an honest
+            outcome, not a hidden failure.
+          </div>
+        )}
 
       <RootCausePanel result={result} onFocusEvidence={setFocusedEvidenceId} />
 

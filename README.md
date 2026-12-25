@@ -299,6 +299,35 @@ incidents/my_incident/
     └── application.log
 ```
 
+### Investigating your own incident (web UI)
+
+The benchmark bundles are examples, not a requirement. Any signed-in user can investigate
+their own incident from **New investigation** (`/new`):
+
+1. Choose **New incident — paste or upload your own diagnostic data**.
+2. Pick an incident ID (letters, digits, `-`/`_`; it names the stored bundle).
+3. Supply whatever evidence exists — every channel is individually optional, but at least
+   one is required:
+   - **Application logs** → `logs/application.log`
+   - **Metrics CSV** → `metrics/metrics.csv` (`timestamp` column in ISO-8601 UTC ending
+     in `Z`; all other columns numeric)
+   - **Code diff** → `git_diff.patch`
+   - **Source folder** → uploaded under `service/` (structure preserved)
+4. Optionally enable **GitHub enrichment** and pick a connected repository.
+5. Submit — the bundle is ingested (`POST /incidents`), then the investigation runs
+   (`POST /investigations`) with live SSE progress in the workspace.
+
+GitHub connections work **without any server token for public repositories** (anonymous
+GitHub API, ~60 req/hr). Private repositories require the deployment operator to set
+`SENTINEL_GITHUB_TOKEN` to a read-only token that can read them; without it they answer
+404 — never a pretend success. GitHub is always optional: bundle-only investigations are
+fully supported.
+
+Ingestion requires `SENTINEL_ALLOW_INCIDENT_INGESTION=true` on the deployment (enabled on
+the cloud blueprint). The path allowlist is strict — `logs/application.log`,
+`metrics/metrics.csv`, `git_diff.patch`, `docker-compose.yml`, `service/**` — and
+evaluation artefacts (`ground_truth.md`, baseline files) can never be submitted.
+
 ## 7. Evaluation
 
 Sentinel is evaluated against a fair baseline across 10 canonical synthetic production incidents.

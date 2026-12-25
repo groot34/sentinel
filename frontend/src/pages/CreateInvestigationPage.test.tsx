@@ -88,6 +88,7 @@ describe("CreateInvestigationPage", () => {
     const user = userEvent.setup();
 
     renderPage();
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/required/i);
@@ -108,6 +109,7 @@ describe("CreateInvestigationPage", () => {
 
     renderPage();
     await user.type(screen.getByLabelText(/incident id/i), "inc_02");
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     expect(await screen.findByText("Workspace for inc_02")).toBeInTheDocument();
@@ -127,6 +129,7 @@ describe("CreateInvestigationPage", () => {
 
     renderPage();
     await user.type(screen.getByLabelText(/incident id/i), "nope");
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     await waitFor(() => {
@@ -152,6 +155,7 @@ describe("CreateInvestigationPage GitHub integration", () => {
 
     renderPage();
     await user.type(screen.getByLabelText(/incident id/i), "inc_02");
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     expect(await screen.findByText("Workspace for inc_02")).toBeInTheDocument();
@@ -183,6 +187,7 @@ describe("CreateInvestigationPage GitHub integration", () => {
 
     // A single connection is auto-selected once the list loads.
     expect(await screen.findByRole("option", { name: "acme/checkout" })).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     expect(await screen.findByText("Workspace for inc_02")).toBeInTheDocument();
@@ -206,6 +211,7 @@ describe("CreateInvestigationPage GitHub integration", () => {
     await screen.findByRole("option", { name: "acme/checkout" });
 
     await user.type(screen.getByLabelText(/reference \(optional\)/i), "release/2026.08");
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     expect(await screen.findByText("Workspace for inc_02")).toBeInTheDocument();
@@ -231,6 +237,7 @@ describe("CreateInvestigationPage GitHub integration", () => {
     await screen.findByRole("option", { name: "acme/checkout" });
 
     // Two usable connections => no auto-selection; the operator must choose.
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -273,6 +280,7 @@ describe("CreateInvestigationPage GitHub integration", () => {
     await user.type(screen.getByLabelText(/incident id/i), "inc_02");
     await user.click(screen.getByLabelText(/enrich with a github repository/i));
     await screen.findByRole("option", { name: "acme/checkout" });
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     await waitFor(() => {
@@ -431,6 +439,7 @@ describe("CreateInvestigationPage GitHub integration", () => {
     // The unusable connection is never selected...
     expect(screen.getByLabelText(/github connection/i)).toHaveValue("");
 
+    await user.click(screen.getByLabelText(/existing bundle/i));
     await user.click(screen.getByRole("button", { name: /start investigation/i }));
 
     // ...submission is blocked with a validation message, and no POST is sent.
@@ -441,5 +450,65 @@ describe("CreateInvestigationPage GitHub integration", () => {
       fetchMock.mock.calls.some(([, init]) => init?.method === "POST"),
     ).toBe(false);
     expect(screen.queryByText(/Workspace for/)).not.toBeInTheDocument();
+  });
+});
+
+describe("CreateInvestigationPage custom incident mode", () => {
+  it("ingests a pasted bundle before submitting the investigation", async () => {
+    const fetchMock = makeApiMock([]);
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    renderPage();
+    // "New incident" is the default mode.
+    await user.type(screen.getByLabelText(/incident id/i), "my_checkout_timeout");
+    await user.type(
+      screen.getByLabelText(/application logs/i),
+      "ERROR charge timed out after 30000ms",
+    );
+    await user.type(
+      screen.getByLabelText(/metrics \(csv\)/i),
+      "timestamp,cpu_percent\n2026-12-25T10:00:00Z,97.2",
+    );
+    await user.click(screen.getByRole("button", { name: /start investigation/i }));
+
+    await screen.findByText(/Workspace for/);
+
+    const calls = fetchMock.mock.calls.map(([url, init]) => ({
+      url: String(url),
+      method: init?.method ?? "GET",
+      body: init?.body ? String(init.body) : "",
+    }));
+    const ingest = calls.find((c) => c.url.endsWith("/incidents"));
+    const investigate = calls.find((c) => c.url.endsWith("/investigations"));
+
+    expect(ingest).toBeDefined();
+    expect(ingest?.method).toBe("POST");
+    expect(ingest?.body).toContain("logs/application.log");
+    expect(ingest?.body).toContain("charge timed out");
+    expect(ingest?.body).toContain("metrics/metrics.csv");
+    expect(investigate?.method).toBe("POST");
+    // Investigation is submitted only after ingestion completes.
+    expect(calls.indexOf(ingest!)).toBeLessThan(calls.indexOf(investigate!));
+    expect(investigate?.body).toContain("my_checkout_timeout");
+  });
+
+  it("blocks submission when the custom bundle has no diagnostic data", async () => {
+    const fetchMock = makeApiMock([]);
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    renderPage();
+    await user.type(screen.getByLabelText(/incident id/i), "empty_incident");
+    await user.click(screen.getByRole("button", { name: /start investigation/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /at least one evidence source/i,
+    );
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url).endsWith("/incidents") && init?.method === "POST",
+      ),
+    ).toBe(false);
   });
 });

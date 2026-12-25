@@ -1,0 +1,90 @@
+{
+  "incident_id": "custom_webhook_sig_01",
+  "pipeline_status": "PARTIAL",
+  "human_approval_notice": "AWAITING HUMAN APPROVAL \u2014 this fix has not been applied.",
+  "llm_call_count": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "total_tokens": 0,
+  "stages": {
+    "logs": {
+      "status": "FAILED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "error": "LLMRateLimitError: Groq API rate limit exceeded after 3 attempts: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m16kp04teaesa8aw30r059za` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199107, Requested 5448. Please try again in 32m47.76s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+    },
+    "metrics": {
+      "status": "FAILED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "error": "LLMRateLimitError: Groq API rate limit exceeded after 3 attempts: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m16kp04teaesa8aw30r059za` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199100, Requested 5226. Please try again in 31m8.832s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+    },
+    "code": {
+      "status": "FAILED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "error": "LLMRateLimitError: Groq API rate limit exceeded after 3 attempts: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m16kp04teaesa8aw30r059za` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199092, Requested 4248. Please try again in 24m2.88s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+    },
+    "evidence_fusion": {
+      "status": "SUCCEEDED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "output": {
+        "incident_id": "custom_webhook_sig_01",
+        "evidence": [],
+        "evidence_ids": [],
+        "sources": {
+          "logs": false,
+          "metrics": false,
+          "code": false
+        }
+      }
+    },
+    "hypotheses": {
+      "status": "SKIPPED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "error": "No evidence collected; cannot generate hypotheses."
+    },
+    "verification": {
+      "status": "SKIPPED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0
+    },
+    "fix_proposals": {
+      "status": "SKIPPED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0
+    },
+    "approvals": {
+      "status": "SKIPPED",
+      "llm_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0
+    }
+  },
+  "summary": {
+    "confirmed_hypotheses": 0,
+    "rejected_hypotheses": 0,
+    "inconclusive_hypotheses": 0,
+    "proposals_generated": 0,
+    "proposals_approved": 0,
+    "proposals_rejected": 0
+  },
+  "error": "No evidence extracted from any source."
+}

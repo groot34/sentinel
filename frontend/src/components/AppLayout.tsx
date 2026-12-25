@@ -4,7 +4,14 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { ApiError } from "../api/client";
 
-/** Application shell: header, primary navigation and page outlet. */
+function navClass(isActive: boolean): string {
+  return isActive ? "side__link side__link--active" : "side__link";
+}
+
+/**
+ * Application shell: branded sidebar navigation on desktop, compact top bar
+ * on mobile, with the routed page in the content column.
+ */
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -28,65 +35,70 @@ export function AppLayout() {
 
   return (
     <div className="app">
-      <header className="app__header">
+      <aside className="sidebar">
         <Link to="/" className="brand">
           <span className="brand__mark" aria-hidden="true" />
           <span className="brand__name">Sentinel</span>
-          <span className="brand__tag">Incident Investigator</span>
         </Link>
-        <nav className="nav" aria-label="Primary">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => (isActive ? "nav__link nav__link--active" : "nav__link")}
-          >
-            Investigations
-          </NavLink>
-          <NavLink
-            to="/new"
-            className={({ isActive }) => (isActive ? "nav__link nav__link--active" : "nav__link")}
-          >
-            New investigation
-          </NavLink>
-          <NavLink
-            to="/connections"
-            className={({ isActive }) => (isActive ? "nav__link nav__link--active" : "nav__link")}
-          >
-            GitHub connections
-          </NavLink>
-          <NavLink
-            to="/knowledge"
-            className={({ isActive }) => (isActive ? "nav__link nav__link--active" : "nav__link")}
-          >
-            Knowledge
-          </NavLink>
+
+        <nav className="side__nav" aria-label="Primary">
+          <div className="side__group">
+            <span className="side__label">Investigate</span>
+            <NavLink to="/" end className={({ isActive }) => navClass(isActive)}>
+              Investigations
+            </NavLink>
+            <NavLink to="/new" className={({ isActive }) => navClass(isActive)}>
+              New investigation
+            </NavLink>
+          </div>
+          <div className="side__group">
+            <span className="side__label">Workspace</span>
+            <NavLink
+              to="/knowledge"
+              className={({ isActive }) => navClass(isActive)}
+            >
+              Knowledge
+            </NavLink>
+            <NavLink
+              to="/connections"
+              className={({ isActive }) => navClass(isActive)}
+            >
+              GitHub connections
+            </NavLink>
+          </div>
         </nav>
-        <div className="nav__account">
+
+        <div className="sidebar__account">
           {user?.email && (
-            <span className="nav__user" title={user.user_id}>
+            <span className="sidebar__user" title={user.user_id}>
               {user.email}
             </span>
           )}
           <button
             type="button"
-            className="button button--ghost"
+            className="button button--ghost button--block"
             onClick={() => void handleLogout()}
           >
             Log out
           </button>
         </div>
+      </aside>
+
+      <div className="app__body">
+        <main className="app__main">
+          <Outlet />
+        </main>
+        <footer className="app__footer">
+          <span>
+            Sentinel 2.0 — read-only diagnosis; fixes require human approval.
+          </span>
+        </footer>
         {logoutError && (
           <div className="alert alert--error app__logout-error" role="alert">
             {logoutError}
           </div>
         )}
-      </header>
-      <main className="app__main">
-        <Outlet />
-      </main>
-      <footer className="app__footer">
-        <span>Sentinel 2.0 — read-only diagnosis; fixes require human approval.</span>
-      </footer>
+      </div>
     </div>
   );
 }

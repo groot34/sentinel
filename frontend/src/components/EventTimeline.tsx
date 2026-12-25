@@ -135,7 +135,7 @@ export function EventTimeline({
   const progress = stageProgress(groups);
 
   return (
-    <section className="panel">
+    <section className="panel" id="events">
       <div className="panel__head">
         <h2>Agent activity</h2>
         <span className={`conn conn--${connection}`} role="status" aria-live="polite">

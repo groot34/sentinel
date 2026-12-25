@@ -12,10 +12,14 @@ Design principles
   write files, create commits, branches or pull requests, or deploy anything.
 * **Fail-closed.** Requests are only issued against ``api.github.com`` with
   redirects disabled, explicit connect/read timeouts, bounded response sizes
-  and bounded pagination. There is no fallback to unauthenticated requests.
-* **Credential hygiene.** The token is read from ``SENTINEL_GITHUB_TOKEN`` and
-  is only ever sent in the ``Authorization`` header - never in a URL or query
-  string, never logged, and never included in error messages.
+  and bounded pagination.
+* **Optional credential.** When ``SENTINEL_GITHUB_TOKEN`` is configured it is
+  sent in the ``Authorization`` header (raising the rate limit and enabling
+  private-repository access the token may read). When it is absent, requests
+  are issued *unauthenticated* — public repositories remain fully usable under
+  GitHub's anonymous rate limit, while private repositories simply answer 404.
+  There is never a silent pretend-success: every response is a real GitHub
+  API result.
 * **Safe errors.** Every raised exception carries a fixed, sanitised message;
   raw response bodies and request headers are never surfaced, and any token
   value found in an error string is redacted defensively.
@@ -384,19 +388,25 @@ class GitHubClient:
 
     # -- credential handling ------------------------------------------------
 
-    def _resolve_token(self) -> str:
-        """Return the configured token or raise a clear configuration error."""
+    def _resolve_token(self) -> Optional[str]:
+        """Return the configured token, or ``None`` for anonymous access.
+
+        Public repositories are reachable without a credential; a missing
+        token is no longer an error — it only means anonymous rate limits
+        apply and private repositories will answer 404.
+        """
         token = self._token if self._token is not None else os.getenv(ENV_GITHUB_TOKEN)
         if not token or not token.strip():
-            raise GitHubConfigurationError(
-                f"Missing required {ENV_GITHUB_TOKEN} environment variable. "
-                "Configure a read-only GitHub token before using the GitHub integration."
-            )
+            return None
         return token.strip()
 
     def _build_headers(self) -> Dict[str, str]:
-        # The token is only ever placed in the Authorization header.
-        return {"Authorization": f"Bearer {self._resolve_token()}"}
+        # The token is only ever placed in the Authorization header; without
+        # one the request goes out anonymously.
+        token = self._resolve_token()
+        if token is None:
+            return {}
+        return {"Authorization": f"Bearer {token}"}
 
     # -- HTTP plumbing ------------------------------------------------------
 
