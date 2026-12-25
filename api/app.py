@@ -25,6 +25,7 @@ from api.errors import (
     invalid_bundle_exception_handler,
     persistence_exception_handler,
 )
+from api.provider_routes import collect_github_evidence, resolve_github_url
 from api.routes import (
     connect_repository,
     create_incident,
@@ -498,6 +499,18 @@ def create_app(
             endpoint=delete_knowledge_source,
             methods=["DELETE"],
         ),
+        # Provider abstraction (Phase 44): GitHub URL resolution and evidence
+        # collection. Public repos work without SENTINEL_GITHUB_TOKEN.
+        Route(
+            "/providers/github/resolve",
+            endpoint=resolve_github_url,
+            methods=["POST"],
+        ),
+        Route(
+            "/providers/github/collect",
+            endpoint=collect_github_evidence,
+            methods=["POST"],
+        ),
     ]
 
     # Optional single-page-application static serving (SENTINEL_WEB_ROOT).
@@ -522,7 +535,7 @@ def create_app(
         # route — answer 404 JSON rather than the SPA shell.
         _API_PREFIXES = frozenset(
             {"health", "ready", "auth", "incidents", "investigations",
-             "integrations", "knowledge"}
+             "integrations", "knowledge", "providers"}
         )
 
         async def _serve_spa(request):

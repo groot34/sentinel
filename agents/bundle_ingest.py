@@ -181,6 +181,11 @@ ALLOWED_EXACT_FILES: frozenset = frozenset({
     "metrics/metrics.csv",
     "git_diff.patch",
     "docker-compose.yml",
+    # Optional provenance manifest written by connected-evidence flows
+    # (e.g. GitHub URL paste): records provider, repo, requested ref and the
+    # resolved commit SHA for every imported file. Ignored by the pipeline;
+    # purely an auditable record of where evidence came from.
+    "provenance.json",
 })
 
 #: Every file beneath this prefix is permitted (e.g. ``service/app.py``).
