@@ -69,3 +69,9 @@ Thumbs.db
 
 # IDE/Tool metadata
 .kiro/
+
+# Deployment secrets (Phase 39) — never commit
+.env.deploy
+
+# Deployment artefacts (Phase 39 pilot) — never commit
+deploy/

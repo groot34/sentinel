@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 from pathlib import Path
 from typing import AsyncIterator, Optional
 
@@ -18,6 +19,7 @@ from api.auth_routes import login, logout, me as auth_me, register
 from api.session_auth import SessionAuthMiddleware, load_session_auth_config
 from api.errors import (
     concurrency_exception_handler,
+    error_json_response,
     generic_exception_handler,
     http_exception_handler,
     invalid_bundle_exception_handler,
@@ -72,6 +74,67 @@ from core.persistence import (
 from core.persistence.factory import DEFAULT_PERSISTENCE_ROOT
 
 logger = logging.getLogger(__name__)
+
+
+def _is_spa_document_path(path: str) -> bool:
+    """Whether ``path`` is a client-side route that must serve the SPA shell.
+
+    Only paths that collide with real API GET routes need this check — every
+    other unknown extensionless path already reaches the catch-all SPA route.
+    The set mirrors ``frontend/src/App.tsx``: ``/``, ``/login``, ``/register``,
+    ``/new``, ``/connections``, ``/knowledge``, ``/investigations`` and
+    ``/investigations/<id>`` (single segment). Deeper paths
+    (``.../result``, ``.../events``, ``/knowledge/sources``) are API endpoints
+    and are never rewritten.
+    """
+    p = path.rstrip("/") or "/"
+    if p == "/":
+        return True
+    segments = [s for s in p.split("/") if s]
+    if not segments:
+        return True
+    head = segments[0]
+    if head in ("login", "register", "new", "connections"):
+        return len(segments) == 1
+    if head == "investigations":
+        return len(segments) <= 2
+    if head == "knowledge":
+        return len(segments) == 1
+    return False
+
+
+class _SPAHtmlMiddleware:
+    """Content negotiation for browser navigations.
+
+    API GET routes (``/investigations``, ``/investigations/{id}``, …) shadow
+    same-named SPA routes: a browser address-bar navigation or refresh sends
+    ``Accept: text/html`` and would receive raw JSON instead of the app.
+    This outermost middleware serves ``index.html`` for document requests on
+    SPA paths only. API clients (``Accept: */*``, ``application/json``,
+    ``text/event-stream`` for SSE) always pass through untouched.
+    """
+
+    def __init__(self, app, index_path: Path) -> None:
+        self.app = app
+        self._index_path = index_path
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and scope.get("method") == "GET":
+            path = scope.get("path", "")
+            headers = dict(scope.get("headers") or [])
+            accept = headers.get(b"accept", b"").decode("latin-1")
+            if "text/html" in accept and _is_spa_document_path(path):
+                from starlette.responses import FileResponse
+
+                # The same URL can return JSON (API) or HTML (SPA shell)
+                # depending on Accept. Without Vary, shared/browser caches
+                # may serve the HTML shell to API fetches (and vice versa).
+                resp = FileResponse(self._index_path)
+                resp.headers["Vary"] = "Accept"
+                resp.headers["Cache-Control"] = "no-cache"
+                await resp(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
 
 
 async def _shutdown_application(app: Starlette) -> None:
@@ -143,6 +206,7 @@ def create_app(
     knowledge_store=None,
     knowledge_ingestion_service=None,
     knowledge_github_ingestion_service=None,
+    web_root: Optional[Path | str] = None,
 ) -> Starlette:
     """Create and configure a Starlette API instance.
 
@@ -221,6 +285,13 @@ def create_app(
             is built on them — same lazy FastEmbed convention, no startup
             GitHub or embedding calls. Missing dependencies degrade the
             endpoint to 503.
+        web_root: Optional directory containing a built single-page
+            application (e.g. ``frontend/dist``). When set — or when the
+            ``SENTINEL_WEB_ROOT`` environment variable is set — GET requests
+            that match no API route are served from this directory, with
+            unknown paths falling back to ``index.html`` (SPA routing). The
+            directory must exist and contain ``index.html`` or startup fails.
+            Unset (the default) preserves the API-only behaviour exactly.
 
     Returns:
         Configured Starlette application.
@@ -354,6 +425,60 @@ def create_app(
         ),
     ]
 
+    # Optional single-page-application static serving (SENTINEL_WEB_ROOT).
+    # Appended LAST so every API route above keeps precedence; only safe
+    # methods reach it, and API namespaces are never shadowed by the SPA
+    # fallback. Disabled entirely when no web root is configured.
+    resolved_web_root = web_root if web_root is not None else os.getenv("SENTINEL_WEB_ROOT")
+    if resolved_web_root:
+        from starlette.responses import FileResponse, PlainTextResponse
+
+        _spa_root = Path(resolved_web_root).expanduser().resolve()
+        _spa_index = _spa_root / "index.html"
+        if not _spa_root.is_dir() or not _spa_index.is_file():
+            raise ValueError(
+                f"SENTINEL_WEB_ROOT points to {_spa_root!s}, which is not a "
+                "directory containing index.html. Build the frontend "
+                "(cd frontend && npm run build) or unset SENTINEL_WEB_ROOT."
+            )
+
+        # First path segment of every API namespace. A GET that lands here
+        # under one of these prefixes is an unknown API path, not a client
+        # route — answer 404 JSON rather than the SPA shell.
+        _API_PREFIXES = frozenset(
+            {"health", "ready", "auth", "incidents", "investigations",
+             "integrations", "knowledge"}
+        )
+
+        async def _serve_spa(request):
+            rel = request.path_params.get("spa_path") or ""
+            first = rel.split("/", 1)[0] if rel else ""
+            if first in _API_PREFIXES:
+                return error_json_response(404, "not_found", "Not found.")
+            candidate = (_spa_root / rel).resolve()
+            try:
+                candidate.relative_to(_spa_root)
+            except ValueError:
+                candidate = _spa_index
+            if candidate.is_file() and candidate != _spa_index:
+                return FileResponse(candidate)
+            # A miss on a path that looks like a static asset (has a file
+            # extension) must not silently return the SPA shell — browsers
+            # would execute HTML as JS/CSS and real 404s would be masked.
+            if candidate != _spa_index and "." in rel.rsplit("/", 1)[-1]:
+                return PlainTextResponse("Not found.", status_code=404)
+            # index.html: same URL may also back API content negotiation, so
+            # caches must key on Accept and always revalidate.
+            index_response = FileResponse(_spa_index)
+            index_response.headers["Vary"] = "Accept"
+            index_response.headers["Cache-Control"] = "no-cache"
+            return index_response
+
+        routes.append(Route("/{spa_path:path}", endpoint=_serve_spa, methods=["GET"]))
+        _spa_middleware_index = _spa_index
+    else:
+        _spa_middleware_index = None
+
     exception_handlers = {
         HTTPException: http_exception_handler,
         ConcurrencyError: concurrency_exception_handler,
@@ -414,6 +539,11 @@ def create_app(
         # SessionAuthMiddleware is listed FIRST so it is the outermost layer:
         # it resolves the cookie principal before the API-key guard runs.
         middleware=[
+            # Outermost: browser document requests (Accept: text/html) on SPA
+            # routes get index.html even where an API GET route shares the
+            # path. API/SSE clients are unaffected (different Accept).
+            *([Middleware(_SPAHtmlMiddleware, index_path=_spa_middleware_index)]
+              if _spa_middleware_index is not None else []),
             Middleware(SessionAuthMiddleware, config=session_auth_config),
             Middleware(ApiKeyAuthMiddleware, config=auth_config),
         ],

@@ -1,0 +1,49 @@
+# Sentinel 2.0 — Production overlay (Phase 39 pilot deployment)
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Requires these host environment variables (never commit real values):
+#   POSTGRES_PASSWORD            must match the password the pgdata volume
+#                                was initialised with
+#   SENTINEL_API_KEY             Bearer key for non-browser API clients
+#   SENTINEL_TRUSTED_ORIGINS     exact public origin, e.g. https://<tunnel>
+#   SENTINEL_WEB_ROOT            container path of the built SPA
+#
+# Optional:
+#   SENTINEL_API_HOST_PORT       host port for the API (default 8000)
+#   SENTINEL_ALLOW_REGISTRATION  'true' to allow public sign-up
+#
+# This overlay does NOT change the database service: the existing named
+# volume and its credentials are reused untouched.
+
+services:
+  sentinel-api:
+    environment:
+      # Same-origin SPA serving: dist/ bind-mounted read-only below.
+      SENTINEL_WEB_ROOT: ${SENTINEL_WEB_ROOT:-/app/web}
+      # Browser session auth (PostgreSQL-backed stores already active).
+      SENTINEL_ALLOW_REGISTRATION: ${SENTINEL_ALLOW_REGISTRATION:-true}
+      SENTINEL_TRUSTED_ORIGINS: ${SENTINEL_TRUSTED_ORIGINS:-}
+      SENTINEL_COOKIE_SECURE: "true"
+      # API-key guard for non-browser clients (server refuses to start
+      # without a key when enabled).
+      SENTINEL_API_AUTH_ENABLED: "true"
+      SENTINEL_API_KEY: ${SENTINEL_API_KEY:-}
+      # Identity mapping for API-key callers (never "legacy").
+      SENTINEL_API_KEY_USER_ID: ${SENTINEL_API_KEY_USER_ID:-api-service}
+      SENTINEL_DEFAULT_USER_ID: ${SENTINEL_DEFAULT_USER_ID:-local}
+      # Incident bundles: host-managed read-only directory (deploy/incidents)
+      # instead of the named volume, so bundles survive container recreation
+      # and are reviewable on the host. Populate via docker cp or git.
+      INCIDENTS_DIR: /app/deploy_incidents
+    volumes:
+      - ./frontend/dist:/app/web:ro
+      - ./deploy/incidents:/app/deploy_incidents:ro
+
+  sentinel-worker:
+    environment:
+      SENTINEL_PERSISTENCE_BACKEND: postgres
+      INCIDENTS_DIR: /app/deploy_incidents
+    volumes:
+      - ./deploy/incidents:/app/deploy_incidents:ro

@@ -38,6 +38,12 @@ API-key authentication is DISABLED unless explicitly enabled:
 When the guard is enabled, every method other than GET/HEAD/OPTIONS must send
 ``Authorization: Bearer <SENTINEL_API_KEY>``.
 
+    SENTINEL_READINESS_TIMEOUT_SECONDS   HTTP deadline for GET /ready
+                                        (default: 2.0)
+    SENTINEL_WEB_ROOT                    Optional dir with a built SPA
+                                        (e.g. frontend/dist); serves it
+                                        same-origin when set
+
 Cookie-session authentication (Mission 28.1.3.2) is configured with:
     SENTINEL_ALLOW_REGISTRATION         '1'/'true'/'yes'/'on' enables POST /auth/register
     SENTINEL_TRUSTED_ORIGINS            Comma-separated origins allowed to make
