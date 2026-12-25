@@ -40,13 +40,17 @@ def test_preflight_allowed_origin(tmp_path):
         headers={
             "Origin": ALLOWED,
             "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type",
+            "Access-Control-Request-Headers": "content-type, prefer",
         },
     )
     assert r.status_code == 204
     assert r.headers["access-control-allow-origin"] == ALLOWED
     assert r.headers["access-control-allow-credentials"] == "true"
-    assert "content-type" in r.headers["access-control-allow-headers"]
+    allowed = r.headers["access-control-allow-headers"]
+    assert "content-type" in allowed
+    # `Prefer: respond-async` is sent by the frontend on POST /investigations;
+    # omitting it makes browsers block the request at preflight.
+    assert "prefer" in allowed
 
 
 def test_preflight_disallowed_origin_gets_no_cors(tmp_path):

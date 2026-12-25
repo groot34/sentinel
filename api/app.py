@@ -116,7 +116,10 @@ class _CORSMiddleware:
     """
 
     _ALLOW_METHODS = "GET, POST, DELETE, OPTIONS"
-    _ALLOW_HEADERS = "content-type, authorization"
+    # `prefer` is required: the frontend sends `Prefer: respond-async` on
+    # POST /investigations; without it the browser blocks the request at
+    # preflight in split-origin deployments.
+    _ALLOW_HEADERS = "content-type, authorization, prefer"
 
     def __init__(self, app, allowed_origins) -> None:
         self.app = app
