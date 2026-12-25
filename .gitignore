@@ -75,3 +75,7 @@ Thumbs.db
 
 # Deployment artefacts (Phase 39 pilot) — never commit
 deploy/
+
+# Python boilerplate 'lib/' must not hide the frontend source lib dir
+!frontend/src/lib/
+!frontend/src/lib/**
