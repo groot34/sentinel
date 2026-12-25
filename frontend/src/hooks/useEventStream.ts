@@ -101,7 +101,13 @@ export function useEventStream(
     }
 
     setConnection("connecting");
-    const source = new EventSource(eventStreamUrl(investigationId));
+    // withCredentials sends the session cookie on cross-origin deployments
+    // (e.g. Vercel frontend → Render API). Same-origin it is a no-op; the
+    // backend CORS layer only allows credentialed requests from configured
+    // exact origins.
+    const source = new EventSource(eventStreamUrl(investigationId), {
+      withCredentials: true,
+    });
 
     // `onopen` fires on the initial connect and on every transparent reconnect.
     source.onopen = () => {

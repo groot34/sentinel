@@ -77,6 +77,7 @@ logger = logging.getLogger(__name__)
 ENV_ALLOW_REGISTRATION = "SENTINEL_ALLOW_REGISTRATION"
 ENV_TRUSTED_ORIGINS = "SENTINEL_TRUSTED_ORIGINS"
 ENV_COOKIE_SECURE = "SENTINEL_COOKIE_SECURE"
+ENV_COOKIE_SAMESITE = "SENTINEL_COOKIE_SAMESITE"
 
 #: Cookie name. Host-only (no Domain attribute is ever emitted).
 SESSION_COOKIE_NAME = "sentinel_session"
@@ -158,6 +159,7 @@ class SessionAuthConfig:
     trusted_origins: FrozenSet[str] = DEFAULT_TRUSTED_ORIGINS
     cookie_name: str = SESSION_COOKIE_NAME
     cookie_secure: bool = True
+    cookie_samesite: str = "lax"
     cookie_max_age: int = SESSION_COOKIE_MAX_AGE_SECONDS
     login_rate_limiter: Optional[LoginRateLimiter] = None
 
@@ -169,9 +171,30 @@ def load_session_auth_config(
     allow_registration: Optional[bool] = None,
     trusted_origins=None,
     cookie_secure: Optional[bool] = None,
+    cookie_samesite: Optional[str] = None,
     login_rate_limiter: Optional[LoginRateLimiter] = None,
 ) -> SessionAuthConfig:
     """Resolve session-auth configuration from args or environment."""
+    secure = (
+        _env_flag(ENV_COOKIE_SECURE, True)
+        if cookie_secure is None
+        else bool(cookie_secure)
+    )
+    samesite = (
+        (os.getenv(ENV_COOKIE_SAMESITE) or "lax").strip().lower()
+        if cookie_samesite is None
+        else cookie_samesite.strip().lower()
+    )
+    if samesite not in ("lax", "strict", "none"):
+        raise ValueError(
+            f"{ENV_COOKIE_SAMESITE} must be 'lax', 'strict' or 'none', got {samesite!r}."
+        )
+    if samesite == "none" and not secure:
+        # SameSite=None is only honoured by browsers over HTTPS.
+        raise ValueError(
+            f"{ENV_COOKIE_SAMESITE}=none requires {ENV_COOKIE_SECURE}=true "
+            "(Secure cookies). Refusing an insecure cross-site cookie."
+        )
     return SessionAuthConfig(
         session_store=session_store,
         user_store=user_store,
@@ -185,11 +208,8 @@ def load_session_auth_config(
             if trusted_origins is not None
             else validate_trusted_origins(os.getenv(ENV_TRUSTED_ORIGINS))
         ),
-        cookie_secure=(
-            _env_flag(ENV_COOKIE_SECURE, True)
-            if cookie_secure is None
-            else bool(cookie_secure)
-        ),
+        cookie_secure=secure,
+        cookie_samesite=samesite,
         login_rate_limiter=login_rate_limiter or LoginRateLimiter(),
     )
 
@@ -383,9 +403,12 @@ class SessionAuthMiddleware:
 def set_session_cookie(response, token: str, config: SessionAuthConfig) -> None:
     """Attach the session cookie to *response*.
 
-    Host-only (no Domain), HttpOnly, SameSite=Lax, Path=/, Max-Age = absolute
+    Host-only (no Domain), HttpOnly, Path=/, Max-Age = absolute
     session lifetime. ``Secure`` follows ``config.cookie_secure`` — true by
     default, disabled only by explicit development configuration.
+    ``SameSite`` follows ``config.cookie_samesite`` — ``lax`` for
+    same-origin deployments, ``none`` (requires Secure) only for
+    credentialed cross-origin frontends.
     """
     response.set_cookie(
         key=config.cookie_name,
@@ -393,7 +416,7 @@ def set_session_cookie(response, token: str, config: SessionAuthConfig) -> None:
         max_age=config.cookie_max_age,
         path="/",
         httponly=True,
-        samesite="lax",
+        samesite=config.cookie_samesite,
         secure=config.cookie_secure,
     )
 
@@ -404,7 +427,7 @@ def clear_session_cookie(response, config: SessionAuthConfig) -> None:
         key=config.cookie_name,
         path="/",
         httponly=True,
-        samesite="lax",
+        samesite=config.cookie_samesite,
         secure=config.cookie_secure,
     )
 

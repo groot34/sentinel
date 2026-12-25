@@ -1,0 +1,57 @@
+# Sentinel 2.0 — Render blueprint (split deployment: Vercel frontend +
+# Render API + Neon PostgreSQL). See docs/CLOUD_DEPLOYMENT.md.
+#
+# Deploy: Render dashboard → New → Blueprint → point at this repo.
+# Secrets marked sync:false must be filled in the Render dashboard —
+# never commit real values.
+services:
+  - type: web
+    name: sentinel-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    # Free instance sleeps after ~15 min idle (cold start ~1 min) — fine for
+    # demos, plan around it. Upgrade to a paid instance for always-on use.
+    plan: free
+    envVars:
+      - key: SENTINEL_ENV
+        value: production
+      - key: SENTINEL_PERSISTENCE_BACKEND
+        value: postgres
+      # Neon connection string, e.g.
+      # postgresql://user:pass@ep-xxx.neon.tech/sentinel?sslmode=require
+      - key: SENTINEL_DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      # API-key guard for non-browser clients (server refuses to start without it).
+      - key: SENTINEL_API_AUTH_ENABLED
+        value: "true"
+      - key: SENTINEL_API_KEY
+        sync: false
+      - key: SENTINEL_API_KEY_USER_ID
+        value: api-service
+      - key: SENTINEL_ALLOW_REGISTRATION
+        value: "false"
+      # Exact Vercel origin, e.g. https://sentinel-xyz.vercel.app
+      - key: SENTINEL_TRUSTED_ORIGINS
+        sync: false
+      # Same origin value as TRUSTED_ORIGINS — enables credentialed CORS.
+      - key: SENTINEL_CORS_ORIGINS
+        sync: false
+      # Cross-origin session cookies require SameSite=None + Secure.
+      - key: SENTINEL_COOKIE_SAMESITE
+        value: "none"
+      - key: SENTINEL_COOKIE_SECURE
+        value: "true"
+      # Incident bundles are ingested via POST /incidents (JSON-inline) into
+      # the container filesystem — ephemeral on Render; re-ingest after
+      # redeploy. Investigations/results persist in Neon.
+      - key: SENTINEL_ALLOW_INCIDENT_INGESTION
+        value: "true"
+      # RAG stays disabled unless deliberately enabled with a populated store.
+      - key: SENTINEL_KNOWLEDGE_RAG_ENABLED
+        value: "false"

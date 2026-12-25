@@ -56,9 +56,10 @@ EXPOSE 8000
 # A 503/connection failure raises and exits non-zero; sys.tracebacklimit keeps
 # the container log free of stack traces.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD python -c "import sys, urllib.request; sys.tracebacklimit = 0; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4).status == 200 else 1)"
+  CMD ["sh", "-c", "python -c \"import sys, urllib.request; sys.tracebacklimit = 0; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:' + __import__('os').environ.get('PORT', '8000') + '/ready', timeout=4).status == 200 else 1)\""]
 
 # Start the existing entry point, bound to all interfaces for container use.
-# Exec form keeps python as PID 1 so uvicorn receives SIGTERM directly and can
-# shut down gracefully.
-CMD ["python", "-m", "api", "--host", "0.0.0.0", "--port", "8000"]
+# PORT is honoured for platforms that assign it (e.g. Render); defaults to the
+# documented API port 8000. `exec` keeps python as PID 1 so uvicorn receives
+# SIGTERM directly and can shut down gracefully.
+CMD ["sh", "-c", "exec python -m api --host 0.0.0.0 --port ${PORT:-8000}"]

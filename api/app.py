@@ -103,6 +103,73 @@ def _is_spa_document_path(path: str) -> bool:
     return False
 
 
+class _CORSMiddleware:
+    """Exact-origin CORS for credentialed cross-origin deployments.
+
+    Disabled unless ``allowed_origins`` is non-empty (env
+    ``SENTINEL_CORS_ORIGINS``, comma-separated exact origins such as a
+    ``https://app.vercel.app`` frontend). Never uses ``*`` — credentialed
+    CORS forbids it. Preflight ``OPTIONS`` is answered here, before auth
+    middleware, for allowed origins only; every other request passes
+    through and matching responses gain ``Access-Control-Allow-Origin`` /
+    ``Access-Control-Allow-Credentials`` plus ``Vary: Origin``.
+    """
+
+    _ALLOW_METHODS = "GET, POST, DELETE, OPTIONS"
+    _ALLOW_HEADERS = "content-type, authorization"
+
+    def __init__(self, app, allowed_origins) -> None:
+        self.app = app
+        if isinstance(allowed_origins, str):
+            allowed_origins = allowed_origins.split(",")
+        self._origins = frozenset(
+            o.strip().rstrip("/") for o in (allowed_origins or []) if o.strip()
+        )
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or not self._origins:
+            await self.app(scope, receive, send)
+            return
+        headers = dict(scope.get("headers") or [])
+        origin = headers.get(b"origin", b"").decode("latin-1")
+        if origin not in self._origins:
+            await self.app(scope, receive, send)
+            return
+        if scope.get("method") == "OPTIONS":
+            from starlette.responses import PlainTextResponse
+
+            resp = PlainTextResponse("", status_code=204)
+            self._apply(resp, origin)
+            await resp(scope, receive, send)
+            return
+
+        async def send_with_cors(message):
+            if message["type"] == "http.response.start":
+                hdrs = list(message.get("headers") or [])
+                existing = {k.lower() for k, _ in hdrs}
+                for k, v in self._cors_headers(origin).items():
+                    if k.lower().encode() not in existing:
+                        hdrs.append((k.lower().encode(), v.encode()))
+                message["headers"] = hdrs
+            await send(message)
+
+        await self.app(scope, receive, send_with_cors)
+
+    def _cors_headers(self, origin: str) -> dict:
+        return {
+            "access-control-allow-origin": origin,
+            "access-control-allow-credentials": "true",
+            "vary": "Origin",
+        }
+
+    def _apply(self, response, origin: str) -> None:
+        for k, v in self._cors_headers(origin).items():
+            response.headers[k] = v
+        response.headers["access-control-allow-methods"] = self._ALLOW_METHODS
+        response.headers["access-control-allow-headers"] = self._ALLOW_HEADERS
+        response.headers["access-control-max-age"] = "600"
+
+
 class _SPAHtmlMiddleware:
     """Content negotiation for browser navigations.
 
@@ -202,6 +269,7 @@ def create_app(
     allow_registration: Optional[bool] = None,
     trusted_origins=None,
     cookie_secure: Optional[bool] = None,
+    cors_origins=None,
     knowledge_retriever=None,
     knowledge_store=None,
     knowledge_ingestion_service=None,
@@ -236,6 +304,10 @@ def create_app(
             SENTINEL_API_KEY_USER_ID, then falls back to default_user_id. The
             static key authenticates a trusted client, not an individual —
             this names the service account it acts as.
+        cors_origins: Exact origins allowed for credentialed CORS
+            (split-origin deployments, e.g. Vercel frontend → Render API).
+            When None the value is read from SENTINEL_CORS_ORIGINS
+            (comma-separated). Empty/None disables CORS entirely.
         integration_store: Persistence store for GitHub connections. When None a
             filesystem store rooted at the default persistence directory is used
             (the PostgreSQL backend is selected by the entry point via the
@@ -539,7 +611,18 @@ def create_app(
         # SessionAuthMiddleware is listed FIRST so it is the outermost layer:
         # it resolves the cookie principal before the API-key guard runs.
         middleware=[
-            # Outermost: browser document requests (Accept: text/html) on SPA
+            # Outermost: CORS preflight + credentialed headers for
+            # split-origin deployments (SENTINEL_CORS_ORIGINS). Disabled
+            # unless explicitly configured — never emits '*'.
+            Middleware(
+                _CORSMiddleware,
+                allowed_origins=(
+                    cors_origins
+                    if cors_origins is not None
+                    else os.getenv("SENTINEL_CORS_ORIGINS", "")
+                ),
+            ),
+            # Browser document requests (Accept: text/html) on SPA
             # routes get index.html even where an API GET route shares the
             # path. API/SSE clients are unaffected (different Accept).
             *([Middleware(_SPAHtmlMiddleware, index_path=_spa_middleware_index)]
