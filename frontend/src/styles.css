@@ -301,6 +301,12 @@ a:hover {
   background: transparent;
 }
 
+.button--secondary {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong, var(--border));
+  color: var(--text);
+}
+
 /* ── Badges ──────────────────────────────────────────────────────────── */
 
 .badge {
@@ -342,6 +348,52 @@ a:hover {
   color: var(--text-muted);
   background: var(--bg-subtle);
   border-color: var(--border);
+}
+
+/* ── Provider cards (New investigation) ──────────────────────────────── */
+
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.provider-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.provider-card--soon {
+  opacity: 0.65;
+}
+
+.provider-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.provider-card__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.provider-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.provider-card__meta {
+  font-size: 0.75rem !important;
+  color: var(--text-faint, var(--text-muted)) !important;
 }
 
 /* ── States ──────────────────────────────────────────────────────────── */
@@ -591,6 +643,22 @@ a:hover {
   background: var(--warn-soft);
   border-color: var(--warn-line);
   color: var(--warn);
+}
+
+.alert--ok {
+  background: var(--ok-soft);
+  border-color: var(--ok-line);
+  color: var(--ok);
+}
+
+.collection-warnings {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+
+.collection-warnings li {
+  margin: 2px 0;
 }
 
 /* Screen-reader-only text (labels for icon-less controls). */

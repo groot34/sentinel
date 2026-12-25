@@ -302,7 +302,43 @@ incidents/my_incident/
 ### Investigating your own incident (web UI)
 
 The benchmark bundles are examples, not a requirement. Any signed-in user can investigate
-their own incident from **New investigation** (`/new`):
+their own incident from **New investigation** (`/new`). The page is organised around
+evidence sources — a source-code folder is never required, and **logs alone are a
+supported starting point**.
+
+**Evidence source cards.** The page shows what each integration can provide:
+
+| Provider | Status | What it retrieves |
+|---|---|---|
+| GitHub | Available | Read-only repository context (public repos anonymously, private via saved connection) |
+| Manual evidence | Available | Pasted logs, metrics CSV, code diff, source folder |
+| GitLab | Coming soon | Planned via the same provider contract |
+| Vercel | Coming soon | Deployment/runtime logs — planned |
+| Render | Coming soon | Service logs — planned |
+
+**GitHub by URL.** Enable *Enrich with a GitHub repository* and paste a repository URL —
+`https://github.com/owner/repo`, optionally `/tree/<branch>` or `/commit/<sha>`. Sentinel
+validates the URL, fetches repository metadata (default branch, visibility, description)
+from the public GitHub API, then collects source files into the bundle automatically.
+Discovery covers common layouts — a top-level `service/` directory, root-level source
+trees (`src/`, `app/`, `lib/`, ...) and root code files — while skipping dependencies,
+generated assets, binaries and oversized files under strict file-count and size caps.
+The requested branch/tag/commit is resolved to an immutable commit SHA and collection
+runs against that SHA; the bundle records the repo URL, requested ref, resolved SHA and
+per-file list in `provenance.json`. No owner/repo typing, no token needed for public
+repos. Saved connections (Connections page) still work for private repos and feed the
+existing pinned-commit enrichment pipeline. Collection is previewed before submission —
+file count, resolved SHA and any warnings or errors are shown — and a failed collection
+never blocks the investigation; it proceeds on the remaining evidence with a clear
+notice that GitHub context was not included.
+
+**Provider API.** `POST /providers/github/resolve` parses a URL and returns repository
+metadata; `POST /providers/github/collect` fetches source files for a resolved
+`owner/repo` resource at a pinned commit SHA. Both sit behind the same auth as the rest of the API and reuse the
+read-only `GitHubClient` (fixed `api.github.com` origin, size caps, no redirects, token
+never leaves the server). Vercel/Render/GitLab are declared in the provider contract
+(`core/providers/`) but intentionally unimplemented — the UI labels them "Coming soon"
+rather than faking connectivity.
 
 1. Choose **New incident — paste or upload your own diagnostic data**.
 2. Pick an incident ID (letters, digits, `-`/`_`; it names the stored bundle).
@@ -313,7 +349,7 @@ their own incident from **New investigation** (`/new`):
      in `Z`; all other columns numeric)
    - **Code diff** → `git_diff.patch`
    - **Source folder** → uploaded under `service/` (structure preserved)
-4. Optionally enable **GitHub enrichment** and pick a connected repository.
+4. Optionally enable **GitHub enrichment** — paste a public URL or pick a saved connection.
 5. Submit — the bundle is ingested (`POST /incidents`), then the investigation runs
    (`POST /investigations`) with live SSE progress in the workspace.
 

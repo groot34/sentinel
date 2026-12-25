@@ -9,7 +9,13 @@ import {
   listGitHubConnections,
 } from "../api/client";
 import type { GitHubConnection } from "../api/types";
-import { githubRepoLabel } from "../lib/github";
+import { GitHubUrlInput } from "../components/GitHubUrlInput";
+import { githubRepoLabel, shortCommitSha } from "../lib/github";
+import {
+  collectGitHubEvidence,
+  type GitHubCollectionResult,
+  type GitHubRepoMetadata,
+} from "../lib/githubProvider";
 import {
   EMPTY_BUNDLE_DRAFT,
   buildBundleFiles,
@@ -124,6 +130,12 @@ export function CreateInvestigationPage() {
   const [connectionsError, setConnectionsError] = useState<string | null>(null);
   const [selectedConnectionId, setSelectedConnectionId] = useState("");
   const [githubRef, setGithubRef] = useState("");
+  const [githubUrlMetadata, setGithubUrlMetadata] = useState<GitHubRepoMetadata | null>(null);
+  const [githubCollection, setGithubCollection] = useState<{
+    status: "idle" | "loading" | "ok" | "error";
+    result: GitHubCollectionResult | null;
+    error: string | null;
+  }>({ status: "idle", result: null, error: null });
 
   const validationError = useMemo(() => validateIncidentId(incidentId), [incidentId]);
   const bundleError = useMemo(
@@ -132,10 +144,14 @@ export function CreateInvestigationPage() {
   );
   const showValidationError = touched && validationError !== null;
 
-  const githubValidationError = useMemo(
-    () => validateGitHubSelection(githubEnabled, selectedConnectionId),
-    [githubEnabled, selectedConnectionId],
-  );
+  const githubValidationError = useMemo(() => {
+    if (!githubEnabled) return null;
+    // Allow either a connection OR a resolved URL
+    if (!selectedConnectionId.trim() && !githubUrlMetadata) {
+      return "Select a GitHub connection or paste a repository URL.";
+    }
+    return null;
+  }, [githubEnabled, selectedConnectionId, githubUrlMetadata]);
 
   const loadConnections = useCallback(async () => {
     setConnectionsLoading(true);
@@ -184,6 +200,24 @@ export function CreateInvestigationPage() {
     setCodeInputKey((k) => k + 1);
   }
 
+  async function handleCollectGitHub() {
+    if (!githubUrlMetadata) return;
+    setGithubCollection({ status: "loading", result: null, error: null });
+    try {
+      const result = await collectGitHubEvidence(
+        `${githubUrlMetadata.owner}/${githubUrlMetadata.repo}`,
+        githubUrlMetadata.ref || githubUrlMetadata.default_branch,
+      );
+      setGithubCollection({ status: "ok", result, error: null });
+    } catch (error) {
+      setGithubCollection({
+        status: "error",
+        result: null,
+        error: error instanceof Error ? error.message : "Collection failed.",
+      });
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTouched(true);
@@ -194,10 +228,53 @@ export function CreateInvestigationPage() {
     setSubmitting(true);
     try {
       if (mode === "new") {
-        await ingestIncidentBundle(incidentId.trim(), buildBundleFiles(draft));
+        const files = buildBundleFiles(draft);
+
+        // A collected GitHub URL (no saved connection) merges into the
+        // bundle as service/ files plus a provenance.json manifest.
+        // Manual uploads win on path collisions; a failed or skipped
+        // collection never blocks the supplied evidence.
+        const collected =
+          githubEnabled && githubUrlMetadata && !selectedConnectionId
+            ? githubCollection.result
+            : null;
+        if (collected) {
+          for (const item of collected.evidence) {
+            if (!(item.source_path in files)) {
+              files[item.source_path] = item.content;
+            }
+          }
+          files["provenance.json"] = JSON.stringify(
+            {
+              version: 1,
+              sources: [
+                {
+                  type: "github",
+                  url: `https://github.com/${githubUrlMetadata!.owner}/${githubUrlMetadata!.repo}`,
+                  owner: githubUrlMetadata!.owner,
+                  repo: githubUrlMetadata!.repo,
+                  requested_ref:
+                    githubUrlMetadata!.ref || githubUrlMetadata!.default_branch || null,
+                  commit_sha: collected.commit_sha ?? null,
+                  collected_files: collected.evidence.map(
+                    (e) => e.provenance.repo_path ?? e.source_path,
+                  ),
+                  warnings: collected.warnings,
+                  retrieved_at: new Date().toISOString(),
+                },
+              ],
+            },
+            null,
+            2,
+          );
+        }
+
+        await ingestIncidentBundle(incidentId.trim(), files);
       }
       const accepted = await createInvestigation(incidentId.trim(), {
-        ...(githubEnabled ? { githubConnectionId: selectedConnectionId } : {}),
+        ...(githubEnabled && selectedConnectionId
+          ? { githubConnectionId: selectedConnectionId }
+          : {}),
         ...(githubEnabled && githubRef.trim() ? { githubRef: githubRef.trim() } : {}),
       });
       navigate(`/investigations/${encodeURIComponent(accepted.investigation_id)}`);
@@ -214,10 +291,57 @@ export function CreateInvestigationPage() {
         <div>
           <h1>New investigation</h1>
           <p className="page__subtitle">
-            Submit an incident bundle for the Sentinel pipeline to investigate.
+            Connect evidence sources or paste logs directly — a source-code
+            folder is never required.
           </p>
         </div>
       </div>
+
+      <section className="provider-grid" aria-label="Evidence sources">
+        <article className="provider-card">
+          <header className="provider-card__head">
+            <h2>GitHub</h2>
+            <span className="badge badge--ok">Available</span>
+          </header>
+          <p>
+            Paste a public repository URL — Sentinel fetches read-only source
+            context automatically. Saved connections enable private repos.
+          </p>
+          <p className="provider-card__meta">Read-only · public repos anonymous</p>
+        </article>
+        <article className="provider-card">
+          <header className="provider-card__head">
+            <h2>Manual evidence</h2>
+            <span className="badge badge--ok">Available</span>
+          </header>
+          <p>
+            Paste logs, metrics, diffs or a source folder below. Logs alone are
+            enough to start an investigation.
+          </p>
+          <p className="provider-card__meta">No account needed</p>
+        </article>
+        <article className="provider-card provider-card--soon">
+          <header className="provider-card__head">
+            <h2>GitLab</h2>
+            <span className="badge badge--muted">Coming soon</span>
+          </header>
+          <p>Repository context from GitLab — planned via the same provider contract.</p>
+        </article>
+        <article className="provider-card provider-card--soon">
+          <header className="provider-card__head">
+            <h2>Vercel</h2>
+            <span className="badge badge--muted">Coming soon</span>
+          </header>
+          <p>Deployment and runtime logs from Vercel projects — planned.</p>
+        </article>
+        <article className="provider-card provider-card--soon">
+          <header className="provider-card__head">
+            <h2>Render</h2>
+            <span className="badge badge--muted">Coming soon</span>
+          </header>
+          <p>Service logs from Render — planned.</p>
+        </article>
+      </section>
 
       <form className="card form" onSubmit={handleSubmit} noValidate>
         <fieldset className="field">
@@ -406,14 +530,100 @@ export function CreateInvestigationPage() {
             Enrich with a GitHub repository (optional)
           </label>
           <p className="field__help">
-            Adds read-only repository context to the diagnosis. Requires a
-            connection configured on the{" "}
-            <Link to="/connections">GitHub connections</Link> page.
+            Adds read-only repository context to the diagnosis. Paste a public
+            GitHub URL above, or select a saved connection for private repos.
           </p>
         </div>
 
         {githubEnabled && (
           <>
+            <GitHubUrlInput
+              onResolved={(metadata) => {
+                setGithubUrlMetadata(metadata);
+                // A new resolution invalidates any previous collection.
+                setGithubCollection({ status: "idle", result: null, error: null });
+                // Clear connection selection when URL is used
+                setSelectedConnectionId("");
+              }}
+              disabled={submitting}
+            />
+
+            {githubUrlMetadata && (
+              <div className="alert alert--info" role="status">
+                <strong>Resolved:</strong> {githubUrlMetadata.owner}/{githubUrlMetadata.repo}
+                {githubUrlMetadata.ref && ` @ ${githubUrlMetadata.ref}`}
+                {githubUrlMetadata.default_branch && !githubUrlMetadata.ref &&
+                  ` (default: ${githubUrlMetadata.default_branch})`}
+                {githubUrlMetadata.description && (
+                  <span className="muted"> — {githubUrlMetadata.description}</span>
+                )}
+              </div>
+            )}
+
+            {githubUrlMetadata && !selectedConnectionId && (
+              <div className="field">
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={handleCollectGitHub}
+                  disabled={submitting || githubCollection.status === "loading"}
+                >
+                  {githubCollection.status === "loading"
+                    ? "Collecting repository evidence…"
+                    : githubCollection.result
+                      ? "Re-collect repository evidence"
+                      : "Collect repository evidence"}
+                </button>
+                <p className="field__help">
+                  Fetches read-only source files (bounded) from the resolved
+                  commit and merges them into this investigation's evidence.
+                  Optional — your pasted evidence works without it.
+                </p>
+              </div>
+            )}
+
+            {githubCollection.status === "ok" && githubCollection.result && (
+              <div className="alert alert--ok" role="status">
+                <strong>Collected {githubCollection.result.count} file
+                {githubCollection.result.count === 1 ? "" : "s"}</strong>
+                {githubCollection.result.commit_sha && (
+                  <span className="muted">
+                    {" "}at commit{" "}
+                    <code>{shortCommitSha(githubCollection.result.commit_sha)}</code>
+                  </span>
+                )}
+                {githubCollection.result.requested_ref && (
+                  <span className="muted">
+                    {" "}(ref {githubCollection.result.requested_ref})
+                  </span>
+                )}
+                {githubCollection.result.warnings.length > 0 && (
+                  <ul className="collection-warnings">
+                    {githubCollection.result.warnings.map((w, i) => (
+                      <li key={i} className="muted">{w}</li>
+                    ))}
+                  </ul>
+                )}
+                {githubCollection.result.count === 0 && (
+                  <p className="muted">
+                    No collectable source files found — the repository will not
+                    add code context, but the investigation can still proceed.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {githubCollection.status === "error" && (
+              <div className="alert alert--warn" role="alert">
+                <strong>GitHub collection failed:</strong> {githubCollection.error}
+                <p className="muted">
+                  Repository resolution succeeded, but source files were not
+                  imported. Your manually supplied evidence is unaffected —
+                  you can still start the investigation, or retry collection.
+                </p>
+              </div>
+            )}
+
             {connectionsLoading && (
               <p className="muted" role="status">
                 Loading GitHub connections…
@@ -429,22 +639,26 @@ export function CreateInvestigationPage() {
 
             {!connectionsLoading && !connectionsError && connections && connections.length === 0 && (
               <div className="alert alert--info" role="status">
-                No GitHub connections are configured. Add one on the{" "}
-                <Link to="/connections">GitHub connections</Link> page, or turn
-                GitHub integration off.
+                No saved GitHub connections. Paste a public repository URL above,
+                or add a connection on the{" "}
+                <Link to="/connections">GitHub connections</Link> page for private repos.
               </div>
             )}
 
             {!connectionsLoading && !connectionsError && connections && connections.length > 0 && (
               <>
                 <div className="field">
-                  <label htmlFor="github_connection">GitHub connection</label>
+                  <label htmlFor="github_connection">GitHub connection — saved</label>
                   <select
                     id="github_connection"
                     name="github_connection"
                     className="input"
                     value={selectedConnectionId}
-                    onChange={(event) => setSelectedConnectionId(event.target.value)}
+                    onChange={(event) => {
+                      setSelectedConnectionId(event.target.value);
+                      // Clear URL metadata when a connection is selected
+                      if (event.target.value) setGithubUrlMetadata(null);
+                    }}
                     disabled={submitting}
                   >
                     <option value="">Select a connection…</option>
@@ -463,32 +677,34 @@ export function CreateInvestigationPage() {
                   </select>
                 </div>
 
-                <div className="field">
-                  <label htmlFor="github_ref">Reference (optional)</label>
-                  <input
-                    id="github_ref"
-                    name="github_ref"
-                    type="text"
-                    autoComplete="off"
-                    placeholder={selectedConnection?.default_branch ?? "main"}
-                    value={githubRef}
-                    aria-describedby="github_ref_help"
-                    onChange={(event) => setGithubRef(event.target.value)}
-                    disabled={submitting}
-                  />
-                  <p id="github_ref_help" className="field__help">
-                    A branch, tag or commit SHA. Leave blank to use the
-                    connection's default branch
-                    {selectedConnection ? ` (${selectedConnection.default_branch})` : ""}.
-                  </p>
-                </div>
-
-                {githubValidationError && (
-                  <p className="field__error" role="alert">
-                    {githubValidationError}
-                  </p>
+                {selectedConnectionId && (
+                  <div className="field">
+                    <label htmlFor="github_ref">Reference (optional)</label>
+                    <input
+                      id="github_ref"
+                      name="github_ref"
+                      type="text"
+                      autoComplete="off"
+                      placeholder={selectedConnection?.default_branch ?? "main"}
+                      value={githubRef}
+                      aria-describedby="github_ref_help"
+                      onChange={(event) => setGithubRef(event.target.value)}
+                      disabled={submitting}
+                    />
+                    <p id="github_ref_help" className="field__help">
+                      A branch, tag or commit SHA. Leave blank to use the
+                      connection's default branch
+                      {selectedConnection ? ` (${selectedConnection.default_branch})` : ""}.
+                    </p>
+                  </div>
                 )}
               </>
+            )}
+
+            {githubValidationError && (
+              <p className="field__error" role="alert">
+                {githubValidationError}
+              </p>
             )}
           </>
         )}

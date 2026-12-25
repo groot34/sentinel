@@ -7,6 +7,49 @@
  * investigation is never rendered as if it had GitHub context.
  */
 
+/** Parsed GitHub repository reference extracted from a pasted URL. */
+export interface ParsedGitHubUrl {
+  owner: string;
+  repo: string;
+  ref?: string;
+}
+
+/**
+ * Parse a GitHub repository URL into owner/repo[/ref].
+ *
+ * Accepts `https://github.com/owner/repo`, `.../tree/<ref>` and
+ * `.../commit/<ref>` forms. Throws on non-GitHub hosts and on sub-paths that
+ * do not identify a repository revision (blob, issues, pulls, ...).
+ */
+export function parseGitHubUrl(url: string): ParsedGitHubUrl {
+  const trimmed = url.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("Enter a valid GitHub URL, e.g. https://github.com/owner/repo");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host !== "github.com" && host !== "www.github.com") {
+    throw new Error("Only github.com repository URLs are supported");
+  }
+  const segments = parsed.pathname.split("/").filter(Boolean);
+  if (segments.length < 2) {
+    throw new Error("GitHub URL must include an owner and repository name");
+  }
+  const [owner, repo, kind, ref] = segments;
+  if (!owner || !repo) {
+    throw new Error("GitHub URL must include an owner and repository name");
+  }
+  if (segments.length === 2) {
+    return { owner, repo };
+  }
+  if ((kind === "tree" || kind === "commit") && ref && segments.length === 4) {
+    return { owner, repo, ref };
+  }
+  throw new Error("Unsupported GitHub URL — use the repository, /tree/<branch> or /commit/<sha> form");
+}
+
 /** Shorten a full commit SHA for display, or null when absent. */
 export function shortCommitSha(sha?: string | null): string | null {
   if (!sha) return null;

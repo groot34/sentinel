@@ -17,6 +17,7 @@ const proxiedPrefixes = [
   "/investigations",
   "/integrations",
   "/knowledge",
+  "/providers",
 ];
 
 const proxy = Object.fromEntries(
