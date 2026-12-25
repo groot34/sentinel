@@ -26,8 +26,10 @@ pytest.ini
 # --- Frontend (own build pipeline; not part of the API image) --------------
 frontend/
 
-# --- Incident datasets + evaluation artefacts -----------------------------
-incidents/
+# --- Evaluation artefacts ---------------------------------------------------
+# NOTE: incidents/ is intentionally NOT excluded — the sample incident bundles
+# are tracked in git and must ship in the image so cloud deployments (Render)
+# can resolve incident IDs without a bind mount.
 eval/
 trajectories/
 

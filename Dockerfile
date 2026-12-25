@@ -11,8 +11,10 @@
 #   agents/   investigation pipeline used by the routes
 #   core/     domain, events, LLM and persistence (incl. persistence/sql/)
 #   schemas/  JSON schemas read from disk at runtime by the agents
-# Tests, incident datasets, evaluation fixtures and local secrets are excluded
-# via .dockerignore and are deliberately never copied in.
+# Tests, evaluation fixtures and local secrets are excluded via .dockerignore
+# and are deliberately never copied in. The tracked sample incident bundles in
+# incidents/ ARE copied — the API resolves incident IDs from /app/incidents by
+# default, and cloud hosts have no bind mount to supply them.
 
 FROM python:3.12-slim
 
@@ -33,6 +35,7 @@ COPY api/ ./api/
 COPY agents/ ./agents/
 COPY core/ ./core/
 COPY schemas/ ./schemas/
+COPY incidents/ ./incidents/
 
 # Dedicated unprivileged runtime user. Only the runtime data directories need to
 # be writable; the copied application files stay root-owned but world-readable.
