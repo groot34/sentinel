@@ -105,6 +105,7 @@ a:hover {
 .nav {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .nav__link {
@@ -1312,6 +1313,12 @@ a:hover {
 @media (max-width: 640px) {
   .app__main {
     padding: 16px;
+  }
+
+  /* Let wide tables scroll inside their card instead of clipping content
+     or forcing page-level horizontal overflow. */
+  .table-wrap {
+    overflow-x: auto;
   }
 
   .table th:nth-child(3),

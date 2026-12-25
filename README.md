@@ -1204,6 +1204,11 @@ inspection only:
 ## 14. Documentation & Verification References
 
 - **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Comprehensive architecture specification for Sentinel 1.0 (multi-agent verification engine) and Sentinel 2.0 (distributed state, OCC, outbox, leasing, ingestion, SSE, containerised deployment, and lifecycle hardening).
+- **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — Production deployment guide: environment variables, Docker/Compose, migrations, health checks, frontend serving (`SENTINEL_WEB_ROOT`), troubleshooting and rollback.
+- **[docs/OPERATIONS.md](docs/OPERATIONS.md)** — Day-2 operations: logs, PostgreSQL backup/restore, investigation and outbox recovery, rate limits, failure scenarios, maintenance.
+- **[docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md)** — Phase 38 release assessment: findings, fixes, security/reliability evaluation and validation results.
+- **[docs/PHASE_41_FINAL_HANDOFF.md](docs/PHASE_41_FINAL_HANDOFF.md)** — Final handoff: live deployment URL and restart procedure, 6-minute demonstration guide using existing investigations, validation evidence, limitations and Git checkpoint.
+- **[docs/EVALUATION.md](docs/EVALUATION.md)** — Offline evaluation, rescoring, stage-cache provenance and benchmark methodology (Missions 30–37).
 - **[docs/CURRENT_STATE_AUDIT.md](docs/CURRENT_STATE_AUDIT.md)** — Exhaustive repository state audit, current test counts, verified capabilities, and unresolved items.
 - **[CHANGELOG.md](CHANGELOG.md)** — Full chronological release history from initial skeleton through Sentinel 2.0 Mission 23.
 - **[REPRODUCE.md](REPRODUCE.md)** — Complete guide for setting up, running offline tests, launching the API server, querying endpoints, and executing benchmark evaluations.
